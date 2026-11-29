@@ -3,7 +3,7 @@
 // Production-grade real-time verification of Bot, Webhook, Approvals, & Channel
 // ============================================================================
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   getTelegramConfig,
   getSanitizedTelegramBotToken,
