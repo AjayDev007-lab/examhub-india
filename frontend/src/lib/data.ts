@@ -3355,7 +3355,7 @@ if (!global.__examhubStore) {
     categories: [...initialCategories],
     states: [...initialStates],
     exams: [...initialExams],
-    students: [],
+    students: [...initialStudents],
     auditLogs: [...initialAuditLogs],
     tickets: [...initialSupportTickets],
     settings: [...initialSystemSettings],
