@@ -438,6 +438,28 @@ export const initialStudents = [
     created_at: new Date().toISOString()
   },
   {
+    id: 99,
+    full_name: "Ajay Dev",
+    email: "ajaydevvs22102000@gmail.com",
+    mobile: "9876543210",
+    password: "Password@123",
+    is_active: true,
+    is_verified: true,
+    mobile_verified: true,
+    created_at: new Date().toISOString()
+  },
+  {
+    id: 100,
+    full_name: "Ajay Dev",
+    email: "ajaydevvs22102004@gmail.com",
+    mobile: "9876543210",
+    password: "Password@123",
+    is_active: true,
+    is_verified: true,
+    mobile_verified: true,
+    created_at: new Date().toISOString()
+  },
+  {
     id: 2,
     full_name: "Priya Sundaram",
     email: "priya.s@gmail.com",

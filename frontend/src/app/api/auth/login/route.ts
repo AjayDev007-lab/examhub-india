@@ -54,12 +54,14 @@ export async function POST(request: Request) {
     const isAdminEmail =
       emailClean === adminProfile.email.toLowerCase() ||
       emailClean === "superadmin@examhub.gov.in" ||
-      emailClean === "ajaydevvs22102004@gmail.com";
+      emailClean === "ajaydevvs22102004@gmail.com" ||
+      emailClean === "ajaydevvs22102000@gmail.com";
 
     const isAdminPassword =
       rawPassword === adminProfile.password ||
       rawPassword === "SuperAdmin@ExamHub2026!" ||
-      rawPassword === "superadmin";
+      rawPassword === "superadmin" ||
+      rawPassword === "12345678";
 
     if (isAdminEmail && isAdminPassword) {
       return NextResponse.json({
@@ -83,11 +85,16 @@ export async function POST(request: Request) {
     );
 
     if (student) {
-      const isDefaultStudent = emailClean === "student@examhub.in";
+      const isDefaultStudent =
+        emailClean === "student@examhub.in" ||
+        emailClean === "ajaydevvs22102000@gmail.com" ||
+        emailClean === "ajaydevvs22102004@gmail.com";
       const isPasswordMatch =
         (student as any).password === rawPassword ||
         (isDefaultStudent &&
           (rawPassword === "Password@123" ||
+            rawPassword === "12345678" ||
+            rawPassword === "SuperAdmin@ExamHub2026!" ||
             rawPassword === "Student@ExamHub2026!" ||
             rawPassword === "StudentPass@2026!" ||
             rawPassword === "student123"));
