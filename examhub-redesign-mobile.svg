@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="1360" viewBox="0 0 390 1360" role="img" aria-labelledby="title desc">
+  <title id="title">ExamHub India mobile homepage redesign concept</title>
+  <desc id="desc">A mobile-first student guide with a simple search, large touch-friendly task cards, upcoming dates, and bottom navigation.</desc>
+  <defs>
+    <linearGradient id="heroM" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2F7FF"/>
+      <stop offset="1" stop-color="#E8F1FF"/>
+    </linearGradient>
+    <linearGradient id="blueM" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <filter id="shadowM" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="7" flood-color="#193B6A" flood-opacity=".08"/>
+    </filter>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .ink { fill: #152B4B; }
+      .muted { fill: #62748C; }
+      .blue { fill: #245FDB; }
+    </style>
+  </defs>
+
+  <rect width="390" height="1360" fill="#F8FAFD"/>
+
+  <!-- Mobile status/header -->
+  <rect width="390" height="28" fill="#FFFFFF"/>
+  <text x="20" y="18" class="ink" font-size="11" font-weight="700">9:41</text>
+  <path d="M335 15h15M337 12h11M339 9h7" stroke="#152B4B" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M357 10h13v9h-13zM370 13h2v4h-2" fill="none" stroke="#152B4B" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect y="28" width="390" height="66" fill="#FFFFFF"/>
+  <path d="M0 93.5H390" stroke="#E8EDF4"/>
+  <g transform="translate(18 42)">
+    <rect width="36" height="36" rx="11" fill="#245FDB"/>
+    <path d="M9 12h18M9 18h12M9 24h15" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="27" cy="26" r="5" fill="#F4B740" stroke="#fff" stroke-width="1.4"/>
+  </g>
+  <text x="64" y="59" class="ink" font-size="17" font-weight="800" letter-spacing="-.4">ExamHub <tspan fill="#245FDB">India</tspan></text>
+  <text x="64" y="75" class="muted" font-size="10">A clear guide to what’s next</text>
+  <circle cx="352" cy="60" r="19" fill="#F4F7FB"/>
+  <circle cx="352" cy="55" r="5" fill="none" stroke="#365477" stroke-width="1.5"/>
+  <path d="M343 67c1.5-5 5-7 9-7s7.5 2 9 7" fill="none" stroke="#365477" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Hero -->
+  <rect x="14" y="108" width="362" height="330" rx="20" fill="url(#heroM)"/>
+  <circle cx="344" cy="152" r="72" fill="#D8E7FF" opacity=".7"/>
+  <circle cx="349" cy="218" r="43" fill="#C9DCFF" opacity=".6"/>
+  <g transform="translate(30 130)">
+    <rect width="173" height="25" rx="12.5" fill="#FFFFFF" stroke="#D8E4F6"/>
+    <circle cx="13" cy="12.5" r="3.5" fill="#2B9B6B"/>
+    <text x="24" y="16.5" fill="#435D7B" font-size="9.1" font-weight="700" letter-spacing=".3">A HELPFUL GUIDE FOR STUDENTS</text>
+  </g>
+  <text x="30" y="199" class="ink" font-size="29" font-weight="800" letter-spacing="-1">What do you need</text>
+  <text x="30" y="235" class="ink" font-size="29" font-weight="800" letter-spacing="-1">help with today?</text>
+  <text x="31" y="263" class="muted" font-size="12.5">Find exam dates, results, jobs, and</text>
+  <text x="31" y="281" class="muted" font-size="12.5">study resources in one place.</text>
+  <rect x="28" y="301" width="334" height="54" rx="13" fill="#FFFFFF" stroke="#CFD9E7" filter="url(#shadowM)"/>
+  <circle cx="51" cy="327" r="7" fill="none" stroke="#6D7F95" stroke-width="1.7"/>
+  <path d="m56 332 5 5" stroke="#6D7F95" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="73" y="332" fill="#7A8AA0" font-size="12.5">Search exams, results, or jobs</text>
+  <rect x="28" y="368" width="334" height="48" rx="12" fill="url(#blueM)"/>
+  <text x="195" y="398" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="750">Find what I need</text>
+
+  <!-- Task cards -->
+  <text x="20" y="479" class="ink" font-size="19" font-weight="800" letter-spacing="-.4">Start here</text>
+  <text x="20" y="500" class="muted" font-size="11.5">Choose what you’re trying to do</text>
+  <g filter="url(#shadowM)">
+    <rect x="18" y="518" width="171" height="112" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="201" y="518" width="171" height="112" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="18" y="642" width="171" height="112" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="201" y="642" width="171" height="112" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+  </g>
+  <g>
+    <rect x="31" y="531" width="31" height="31" rx="10" fill="#EAF1FF"/>
+    <path d="M40 539h13v16H40zM43 543h7M43 547h7M43 551h4" fill="none" stroke="#3166D2" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="31" y="582" class="ink" font-size="13" font-weight="750">Find an exam</text>
+    <text x="31" y="601" class="muted" font-size="10.5">Dates and how to apply</text>
+    <text x="172" y="585" class="blue" font-size="19">›</text>
+
+    <rect x="214" y="531" width="31" height="31" rx="10" fill="#E9F6EF"/>
+    <path d="M222 547l4 4 8-9M222 539h12M222 555h12" fill="none" stroke="#26845D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="214" y="582" class="ink" font-size="13" font-weight="750">Check a result</text>
+    <text x="214" y="601" class="muted" font-size="10.5">Go to the official page</text>
+    <text x="355" y="585" class="blue" font-size="19">›</text>
+
+    <rect x="31" y="655" width="31" height="31" rx="10" fill="#FFF3DF"/>
+    <path d="M39 664h15v13H39zM43 661h8M43 668h7M43 672h4" fill="none" stroke="#B57812" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="31" y="706" class="ink" font-size="13" font-weight="750">Find a job</text>
+    <text x="31" y="725" class="muted" font-size="10.5">Open roles and last dates</text>
+    <text x="172" y="709" class="blue" font-size="19">›</text>
+
+    <rect x="214" y="655" width="31" height="31" rx="10" fill="#F2ECFF"/>
+    <path d="M222 662h15v17h-15zM225 666h9M225 670h9M225 674h6" fill="none" stroke="#7654BE" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="214" y="706" class="ink" font-size="13" font-weight="750">Study help</text>
+    <text x="214" y="725" class="muted" font-size="10.5">Notes and past papers</text>
+    <text x="355" y="709" class="blue" font-size="19">›</text>
+  </g>
+
+  <!-- Upcoming dates -->
+  <text x="20" y="803" class="ink" font-size="19" font-weight="800" letter-spacing="-.4">Don’t miss these dates</text>
+  <text x="20" y="824" class="muted" font-size="11.5">Applications and opportunities ending soon</text>
+  <g filter="url(#shadowM)">
+    <rect x="18" y="841" width="354" height="111" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+    <rect x="18" y="963" width="354" height="111" rx="15" fill="#FFFFFF" stroke="#E4EAF2"/>
+  </g>
+  <rect x="31" y="856" width="48" height="48" rx="11" fill="#F2F6FC"/>
+  <text x="55" y="875" text-anchor="middle" class="muted" font-size="9" font-weight="700" letter-spacing=".6">JUN</text>
+  <text x="55" y="894" text-anchor="middle" class="ink" font-size="16" font-weight="800">18</text>
+  <text x="91" y="865" class="ink" font-size="12.5" font-weight="750">Central Sector Scholarship</text>
+  <text x="91" y="884" class="muted" font-size="10.5">For undergraduate students</text>
+  <circle cx="95" cy="902" r="3" fill="#2A9368"/><text x="103" y="906" fill="#39745D" font-size="9.5" font-weight="650">Official website link</text>
+  <text x="31" y="933" fill="#A56300" font-size="10.5" font-weight="700">Last day to apply: 18 Jun</text>
+  <path d="m349 875 5 5-5 5" fill="none" stroke="#8796A9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="31" y="978" width="48" height="48" rx="11" fill="#F2F6FC"/>
+  <text x="55" y="997" text-anchor="middle" class="muted" font-size="9" font-weight="700" letter-spacing=".6">JUN</text>
+  <text x="55" y="1016" text-anchor="middle" class="ink" font-size="16" font-weight="800">24</text>
+  <text x="91" y="987" class="ink" font-size="12.5" font-weight="750">UPSC Civil Services Exam</text>
+  <text x="91" y="1006" class="muted" font-size="10.5">Graduates can apply</text>
+  <circle cx="95" cy="1024" r="3" fill="#2A9368"/><text x="103" y="1028" fill="#39745D" font-size="9.5" font-weight="650">Official website link</text>
+  <text x="31" y="1055" fill="#A56300" font-size="10.5" font-weight="700">Last day to apply: 24 Jun</text>
+  <path d="m349 997 5 5-5 5" fill="none" stroke="#8796A9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="20" y="1105" class="blue" font-size="12" font-weight="700">See all important dates <tspan font-size="16">›</tspan></text>
+
+  <!-- Friendly trust note -->
+  <rect x="18" y="1130" width="354" height="95" rx="15" fill="#F0F5FB"/>
+  <circle cx="39" cy="1154" r="8" fill="#DCE9FF"/>
+  <path d="M39 1149v6M39 1158v.5" stroke="#3566C1" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="55" y="1157" class="ink" font-size="11.5" font-weight="750">A quick reminder</text>
+  <text x="31" y="1182" class="muted" font-size="10.5">ExamHub is an independent guide. Check the</text>
+  <text x="31" y="1199" class="muted" font-size="10.5">official notice before you apply.</text>
+  <text x="31" y="1216" class="blue" font-size="10.5" font-weight="700">How we check information</text>
+
+  <!-- Bottom navigation -->
+  <rect x="0" y="1282" width="390" height="78" fill="#FFFFFF"/>
+  <path d="M0 1282.5H390" stroke="#E3EAF2"/>
+  <g text-anchor="middle" font-size="9.5" font-weight="650">
+    <path d="M37 1306h15v12H37zM40 1302h9" fill="none" stroke="#245FDB" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="44" y="1332" fill="#245FDB">Home</text>
+    <circle cx="141" cy="1309" r="8" fill="none" stroke="#8291A4" stroke-width="1.5"/><path d="m147 1315 5 5" stroke="#8291A4" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="141" y="1332" fill="#62748C">Search</text>
+    <path d="M227 1302h17v16h-17zM231 1307h9M231 1311h9M231 1315h6" fill="none" stroke="#8291A4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="235" y="1332" fill="#62748C">Saved</text>
+    <circle cx="332" cy="1307" r="5" fill="none" stroke="#8291A4" stroke-width="1.5"/><path d="M322 1319c1.5-5 5-7 10-7s8.5 2 10 7" fill="none" stroke="#8291A4" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="332" y="1332" fill="#62748C">Account</text>
+  </g>
+  <rect x="145" y="1346" width="100" height="4" rx="2" fill="#152B4B" opacity=".8"/>
+
+  <!-- Illustrative-only note -->
+  <text x="195" y="1260" text-anchor="middle" fill="#7A8AA0" font-size="9.5">Concept mockup · Example names and dates are not live information</text>
+</svg>

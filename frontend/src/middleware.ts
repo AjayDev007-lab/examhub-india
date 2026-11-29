@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { verifySessionToken } from "@/lib/session";
 
 // In-memory / edge status check helper
 let cachedMode = "ONLINE";
@@ -37,11 +38,13 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/static") ||
-    pathname.includes(".") ||
     pathname === "/favicon.ico"
   ) {
     return NextResponse.next();
   }
+
+  const token = request.cookies.get("examhub_token")?.value;
+  const adminSession = await verifySessionToken(token, "admin");
 
   // 2. Administrative routes protection & RBAC
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
@@ -50,30 +53,12 @@ export async function middleware(request: NextRequest) {
       return NextResponse.next();
     }
 
-    const userTypeCookie = request.cookies.get("examhub_user_type")?.value;
-    const adminToken = request.cookies.get("examhub_admin_token")?.value || request.cookies.get("examhub_token")?.value;
-    const authHeader = request.headers.get("authorization");
-    const bypassCookie = request.cookies.get("examhub_maintenance_bypass")?.value;
-    const bypassHeader = request.headers.get("x-examhub-bypass");
-
-    const hasAdminAuth =
-      userTypeCookie === "admin" ||
-      bypassCookie === "true" ||
-      bypassHeader === "true" ||
-      (authHeader && (authHeader.includes("examhub_superadmin_secure_token") || authHeader.startsWith("Bearer ")));
-
     // For API endpoints under /api/admin/*
     if (pathname.startsWith("/api/admin")) {
-      if (userTypeCookie === "student") {
-        return NextResponse.json(
-          { detail: "Forbidden: Student accounts are strictly prohibited from accessing Administrative APIs." },
-          { status: 403 }
-        );
-      }
-      if (!hasAdminAuth && !adminToken) {
+      if (!adminSession) {
         return NextResponse.json(
           { detail: "Unauthorized: Administrator authentication required." },
-          { status: 401 }
+          { status: token ? 403 : 401 }
         );
       }
       return NextResponse.next();
@@ -81,22 +66,21 @@ export async function middleware(request: NextRequest) {
 
     // For UI pages under /admin/*
     if (pathname.startsWith("/admin")) {
-      if (userTypeCookie === "student") {
-        return NextResponse.redirect(new URL("/dashboard?error=admin_access_denied", request.url));
-      }
-      if (!hasAdminAuth && !adminToken) {
+      if (!adminSession) {
         return NextResponse.redirect(new URL("/admin/login", request.url));
       }
       return NextResponse.next();
     }
   }
 
+  if (pathname.startsWith("/institution") && pathname !== "/institution/login" && !adminSession) {
+    return NextResponse.redirect(new URL("/institution/login", request.url));
+  }
+
   // 3. Student routes protection (Requirement 12)
   if (pathname.startsWith("/dashboard") || pathname.startsWith("/student")) {
-    const userTypeCookie = request.cookies.get("examhub_user_type")?.value;
     const token = request.cookies.get("examhub_token")?.value;
-
-    if (!token && !userTypeCookie) {
+    if (!await verifySessionToken(token, "student")) {
       return NextResponse.redirect(new URL("/auth/login", request.url));
     }
   }
@@ -110,12 +94,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Check for Admin Bypass Cookie / Header
-  const bypassCookie = request.cookies.get("examhub_maintenance_bypass");
-  const bypassHeader = request.headers.get("x-examhub-bypass");
-  if (bypassCookie?.value === "true" || bypassHeader === "true") {
-    return NextResponse.next();
-  }
+  // Signed admin sessions can reach the site during maintenance.
+  if (adminSession) return NextResponse.next();
 
   // 4. Check Current Operating Mode
   const modeCookie = request.cookies.get("examhub_site_mode")?.value;

@@ -109,7 +109,7 @@ export default function AdminMaintenanceDashboardPage() {
             <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
               {data?.metrics?.broken_links || 0}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">All Official Gateways Verified</div>
+            <div className="text-[11px] text-slate-400 mt-1">Reports awaiting review</div>
           </div>
 
           <div className="p-5 bg-white dark:bg-[#102D59]/30 rounded-2xl border border-slate-200 dark:border-blue-900/40 shadow-sm">
@@ -118,9 +118,9 @@ export default function AdminMaintenanceDashboardPage() {
               <Archive className="w-4 h-4 text-purple-500" />
             </div>
             <div className="text-sm font-black text-slate-900 dark:text-white mt-2 truncate">
-              {data?.metrics?.last_backup_status || "SUCCESS"}
+              {data?.metrics?.last_backup_status ?? "UNKNOWN"}
             </div>
-            <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1">SHA-256 Verified</div>
+            <div className="text-[11px] text-slate-400 mt-1">Backup storage status</div>
           </div>
         </div>
 

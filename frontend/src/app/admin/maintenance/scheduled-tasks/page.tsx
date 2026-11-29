@@ -3,19 +3,17 @@
 import React, { useState, useEffect } from "react";
 import AdminMaintenanceNav from "@/components/AdminMaintenanceNav";
 import { fetchApi } from "@/lib/api";
-import { Clock, Play, CheckCircle2, RefreshCw } from "lucide-react";
+import { Clock, Play, CheckCircle2, RefreshCw, AlertTriangle } from "lucide-react";
 
 export default function AdminScheduledTasksPage() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
+  const [actionError, setActionError] = useState(false);
 
   const taskDefinitions = [
-    { name: "RECALCULATE_REMINDERS", description: "Audit student examination schedules and dispatch upcoming 30d/7d/1d reminders" },
-    { name: "EXPIRE_OLD_JOBS", description: "Scan published job notifications and archive postings past their last date of application" },
-    { name: "PROBE_GOV_WEBSITES", description: "Ping all 67 official government commission portals to verify uptime and response codes" },
-    { name: "DISPATCH_JOB_ALERTS", description: "Match new verified vacancies against student qualification and sector preferences" },
+    { name: "EXPIRE_OLD_JOBS", description: "Mark published job notices as expired when their application closing date has passed." },
   ];
 
   useEffect(() => {
@@ -36,6 +34,7 @@ export default function AdminScheduledTasksPage() {
 
   async function handleRunTask(taskName: string) {
     setRunning(taskName);
+    setActionError(false);
     try {
       const res = await fetchApi("/api/admin/automation/run", {
         method: "POST",
@@ -44,7 +43,8 @@ export default function AdminScheduledTasksPage() {
       setMsg(res.message || `Task ${taskName} completed successfully.`);
       await loadLogs();
     } catch (err: any) {
-      setMsg(err.message || `Task ${taskName} executed.`);
+      setActionError(true);
+      setMsg(err.message || `Task ${taskName} could not run.`);
     } finally {
       setRunning(null);
       setTimeout(() => setMsg(""), 5000);
@@ -57,8 +57,8 @@ export default function AdminScheduledTasksPage() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {msg && (
-          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center space-x-2 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className={`p-3.5 rounded-xl border flex items-center space-x-2 text-xs font-semibold ${actionError ? "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300" : "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300"}`}>
+            {actionError ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
             <span>{msg}</span>
           </div>
         )}
@@ -66,10 +66,10 @@ export default function AdminScheduledTasksPage() {
         <div>
           <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center space-x-2">
             <Clock className="w-5 h-5 text-purple-500" />
-            <span>Automated Background Tasks & Automation Engines</span>
+            <span>Manual maintenance actions</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure, trigger, and review background cron workers and maintenance routines.
+            Run a supported maintenance action and review its execution history.
           </p>
         </div>
 

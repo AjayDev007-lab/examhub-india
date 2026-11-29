@@ -59,8 +59,10 @@ Vercel CLI is already verified and ready on your machine.
    - **Root Directory:** Click **Edit** next to Root Directory and select `frontend`.
    - **Build Command:** `pnpm run build` or `npm run build`
    - **Output Directory:** `.next`
-   - **Environment Variables (Optional):**
-     - Add `NEXT_PUBLIC_API_URL` pointing to your hosted FastAPI backend (e.g. `https://api.yourdomain.com`).
+    - **Environment Variables:**
+      - Set `BACKEND_URL` to your hosted FastAPI backend (e.g. `https://api.yourdomain.com`).
+      - Set `SECRET_KEY` to the same unique secret used by FastAPI so the frontend can verify signed sessions.
+      - Set all required production backend variables documented in `.env.example` on the backend host.
 
 4. **Click Deploy:**
    Vercel will build the frontend, optimize assets, generate static routes, and publish the platform to a live HTTPS domain.
@@ -69,7 +71,8 @@ Vercel CLI is already verified and ready on your machine.
 
 ## Connecting the Backend
 
-- The Next.js frontend has dynamic proxy rewrites configured in `next.config.mjs`.
+- The Next.js frontend proxies private API requests through its server routes; do not expose backend URLs or secrets with `NEXT_PUBLIC_*` variables.
 - If you deploy the Python FastAPI backend to a cloud host (such as **Railway**, **Render**, **Koyeb**, or **AWS EC2**):
-  - Set the `NEXT_PUBLIC_API_URL` environment variable in your Vercel project settings to your backend URL.
-  - All calls from the Next.js frontend to `/api/*` will automatically route to your backend.
+  - Set the server-only `BACKEND_URL` environment variable in your Vercel project settings to your backend URL.
+  - Set the same `SECRET_KEY` on both services so frontend routes can validate backend-issued JWTs.
+  - Never set `NEXT_PUBLIC_API_URL`; it can expose the backend URL to browser code and is not used by the server proxy.

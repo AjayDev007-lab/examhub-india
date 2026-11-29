@@ -1,7 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 
 export async function GET(req: NextRequest) {
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+  const backendUrl = process.env.BACKEND_URL;
   const authHeader = req.headers.get("authorization") || "";
 
   try {

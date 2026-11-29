@@ -7,7 +7,7 @@ import {
   Building2, Search, ExternalLink, CheckCircle2, 
   MapPin, ShieldCheck, Award, FileText, RefreshCw,
   Globe, Bookmark, BookmarkCheck, AlertTriangle, Check, X,
-  Shield, Send, Clock, Zap, Landmark, GraduationCap, Briefcase,
+  Shield, Send, Clock, Landmark, GraduationCap, Briefcase,
   Layers, Filter, ChevronRight, Share2, Sparkles
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
@@ -48,8 +48,6 @@ function OfficialWebsitesContent() {
   const [loading, setLoading] = useState(true);
 
   // Verification & probe state
-  const [probingId, setProbingId] = useState<number | null>(null);
-  const [probeResult, setProbeResult] = useState<{ id: number; message: string; latency_ms: number } | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
 
   // Broken Link Reporting Modal State
@@ -87,35 +85,6 @@ function OfficialWebsitesContent() {
     }
   }
 
-  // Handle live verification probe
-  const handleVerify = async (webId: number) => {
-    setProbingId(webId);
-    setProbeResult(null);
-    try {
-      const res = await fetchApi(`/api/directory/websites/${webId}/verify`, { method: "POST" });
-      setProbeResult({
-        id: webId,
-        message: res.message || "Domain verified",
-        latency_ms: res.latency_ms || 42
-      });
-      setWebsites((prev) =>
-        prev.map((w) =>
-          w.id === webId
-            ? { ...w, last_verified_at: res.verified_at, response_time_ms: res.latency_ms, verification_status: res.verification_status }
-            : w
-        )
-      );
-    } catch (err: any) {
-      setProbeResult({
-        id: webId,
-        message: err.message || "Probe failed",
-        latency_ms: 0
-      });
-    } finally {
-      setProbingId(null);
-    }
-  };
-
   // Handle bookmark / favourite
   const handleToggleBookmark = async (web: any) => {
     setSavingId(web.id);
@@ -124,10 +93,8 @@ function OfficialWebsitesContent() {
       setWebsites((prev) =>
         prev.map((w) => (w.id === web.id ? { ...w, is_saved: res.saved } : w))
       );
-    } catch (_) {
-      setWebsites((prev) =>
-        prev.map((w) => (w.id === web.id ? { ...w, is_saved: !w.is_saved } : w))
-      );
+    } catch (error) {
+      console.error("Unable to save this portal. Sign in and try again.", error);
     } finally {
       setSavingId(null);
     }
@@ -205,11 +172,11 @@ function OfficialWebsitesContent() {
           <div className="flex items-center space-x-2">
             <span className="font-bold text-slate-900 uppercase tracking-wide">Official Non-Government Disclaimer</span>
             <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-              ✓ Verified .gov.in & .nic.in Registry
+              Independent directory
             </span>
           </div>
           <p className="text-slate-600 leading-relaxed">
-            ExamHub India is an independent student information directory and examination document platform. It is <strong>not</strong> an official government website and is not affiliated with any union ministry, state public service commission, or examination council. All official links redirect directly to verified portals (<code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.gov.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.nic.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.ac.in</code>).
+            ExamHub India is an independent directory and is <strong>not</strong> affiliated with any government ministry, recruitment agency, or examination authority. We collect links to help you find source websites. Check the destination domain and confirm the details with the authority before applying or sharing personal information.
           </p>
         </div>
       </div>
@@ -221,7 +188,7 @@ function OfficialWebsitesContent() {
           <span>India Official Website Directory</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Verified Government, Examination & Education Directory
+          Government, Examination & Education Links
         </h1>
         <p className="text-sm text-slate-500 leading-relaxed">
           Search and access authentic portals of Central Ministries, Defence Recruitment, Public Service Commissions across all 28 States and 8 Union Territories, Entrance Boards, and Universities.
@@ -313,7 +280,7 @@ function OfficialWebsitesContent() {
                 onChange={(e) => setVerifiedOnly(e.target.checked)}
                 className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              <span>Verified Only</span>
+              <span>Reachable at last check</span>
             </label>
 
             <span className="text-slate-300">|</span>
@@ -482,21 +449,21 @@ function OfficialWebsitesContent() {
                     </div>
                   )}
 
-                  {/* Verification Badge & Latency */}
+                  {/* Recorded reachability status */}
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <span className="inline-flex items-center space-x-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{web.verification_status || "VERIFIED OFFICIAL"}</span>
+                    <span className="inline-flex items-center space-x-1 font-semibold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md">
+                      <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
+                      <span>{!web.last_verified_at ? "Not checked" : web.verification_status === "VERIFIED" ? "Reachable at last check" : web.verification_status === "BROKEN" ? "Not reachable at last check" : web.verification_status}</span>
                     </span>
 
-                    <span className="text-slate-400 text-[10px] flex items-center space-x-1">
+                    {web.last_verified_at && web.response_time_ms != null && <span className="text-slate-400 text-[10px] flex items-center space-x-1">
                       <Clock className="w-3 h-3" />
-                      <span>{web.response_time_ms || 42}ms</span>
-                    </span>
+                      <span>{web.response_time_ms}ms</span>
+                    </span>}
                   </div>
 
                   <p className="text-[10px] text-slate-400 truncate" title={web.verification_source}>
-                    Source: {web.verification_source || "National Informatics Centre (NIC)"}
+                    Source: {web.verification_source || "Not recorded"}
                   </p>
                 </div>
 
@@ -522,24 +489,8 @@ function OfficialWebsitesContent() {
                     </Link>
                   </div>
 
-                  {/* Live Ping Feedback */}
-                  {probeResult && probeResult.id === web.id && (
-                    <div className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md text-center border border-emerald-200 font-medium">
-                      {probeResult.message} ({probeResult.latency_ms}ms)
-                    </div>
-                  )}
-
-                  {/* Bottom tools: Live probe & Report */}
+                  {/* Report link issues */}
                   <div className="flex justify-between items-center text-[11px] text-slate-400 pt-1">
-                    <button
-                      onClick={() => handleVerify(web.id)}
-                      disabled={probingId === web.id}
-                      className="hover:text-blue-600 flex items-center space-x-1"
-                    >
-                      <Zap className={`w-3 h-3 text-amber-500 ${probingId === web.id ? "animate-spin" : ""}`} />
-                      <span>{probingId === web.id ? "Testing..." : "Ping Status"}</span>
-                    </button>
-
                     <button
                       onClick={() => {
                         setReportingWebsite(web);

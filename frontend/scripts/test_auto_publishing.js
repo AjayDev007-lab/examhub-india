@@ -30,7 +30,7 @@ if (fs.existsSync(envPath)) {
   }
 }
 if (!token) {
-  token = '9283986705:AAFxhykii3BFiIBb7asdNH64RX8ryIctj3s';
+  token = '';
 }
 
 const PUBLIC_CHANNEL = '@india102210';

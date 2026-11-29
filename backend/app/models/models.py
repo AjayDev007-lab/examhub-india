@@ -715,6 +715,18 @@ class JobNotification(Base):
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+class TelegramJobDelivery(Base):
+    __tablename__ = "telegram_job_deliveries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    job_id = Column(Integer, ForeignKey("job_notifications.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel = Column(String(255), nullable=False)
+    status = Column(String(32), nullable=False, index=True)  # SENT, FAILED, UNCERTAIN
+    message_id = Column(String(64), nullable=True)
+    error_message = Column(Text, nullable=True)
+    attempted_at = Column(DateTime, default=utc_now, nullable=False, index=True)
+
+
 # 39. OFFICIAL RECRUITMENT SOURCES DIRECTORY
 class JobSource(Base):
     __tablename__ = "job_sources"

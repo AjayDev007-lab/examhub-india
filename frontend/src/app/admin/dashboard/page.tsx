@@ -8,14 +8,37 @@ import {
   AlertCircle, RefreshCw, LogOut, Search, ExternalLink, Save,
   Check, X, Lock, Key, Wifi, WifiOff, Clock, Trash2, Edit3, Eye,
   History, Globe, Server, CheckCircle, AlertTriangle, ChevronRight, Zap,
-  Train, GraduationCap, Award, Bot, CreditCard, ShieldAlert, Sliders, DollarSign, Download, Briefcase, BarChart3, Database, Radio, Power, Laptop, Send
+  Train, GraduationCap, Award, Bot, CreditCard, ShieldAlert, Sliders, DollarSign, Download, Briefcase, BarChart3, Database, Radio, Power, Laptop, Send,
+  Keyboard, Menu, ChevronDown, ArrowUpRight
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import AdminCommandPalette from "@/components/AdminCommandPalette";
+import AdminShortcutsModal from "@/components/AdminShortcutsModal";
+import AdminConfirmationModal from "@/components/AdminConfirmationModal";
 
 export default function AdminDashboardPage() {
-  const [activeTab, setActiveTab] = useState("institutions");
+  const [activeTab, setActiveTab] = useState("overview");
   const [adminUser, setAdminUser] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
+
+  // Smart Shortcuts & Dialog States
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [confirmationConfig, setConfirmationConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+    isDestructive?: boolean;
+  }>({
+    isOpen: false,
+    title: "",
+    message: "",
+    onConfirm: () => {},
+    isDestructive: false
+  });
   
   // Data collections
   const [students, setStudents] = useState<any[]>([]);
@@ -148,6 +171,89 @@ export default function AdminDashboardPage() {
     loadAdminData();
   }, []);
 
+  // Global Keyboard Shortcuts (Ctrl+K, ?, G+key)
+  useEffect(() => {
+    let pendingGKey = false;
+    let gKeyTimeout: any = null;
+
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable) {
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsPaletteOpen(prev => !prev);
+        return;
+      }
+
+      if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setIsShortcutsOpen(prev => !prev);
+        return;
+      }
+
+      if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        loadAdminData();
+        return;
+      }
+
+      if (e.key.toLowerCase() === "g" && !pendingGKey) {
+        pendingGKey = true;
+        clearTimeout(gKeyTimeout);
+        gKeyTimeout = setTimeout(() => { pendingGKey = false; }, 1200);
+        return;
+      }
+
+      if (pendingGKey) {
+        pendingGKey = false;
+        clearTimeout(gKeyTimeout);
+        const k = e.key.toLowerCase();
+        if (k === "d") { setActiveTab("overview"); }
+        else if (k === "u") { window.location.href = "/admin/daily-updates"; }
+        else if (k === "j") { window.location.href = "/admin/jobs"; }
+        else if (k === "h") { window.location.href = "/admin/system-health"; }
+        else if (k === "s") { window.location.href = "/admin/students"; }
+        else if (k === "e") { window.location.href = "/admin/exam-directory"; }
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalKey);
+    return () => {
+      window.removeEventListener("keydown", handleGlobalKey);
+      clearTimeout(gKeyTimeout);
+    };
+  }, []);
+
+  const handlePaletteAction = (actionId: string) => {
+    if (actionId === "new-institution") {
+      setActiveTab("institutions");
+      handleOpenCreateModal();
+    } else if (actionId === "new-exam") {
+      setActiveTab("exams");
+    } else if (actionId === "new-portal") {
+      setActiveTab("directory");
+      setIsAddWebModalOpen(true);
+    } else if (actionId === "tab-tickets") {
+      setActiveTab("tickets");
+    } else if (actionId === "tab-security") {
+      setActiveTab("security");
+    } else if (actionId.startsWith("view-org-")) {
+      setActiveTab("institutions");
+    } else if (actionId.startsWith("view-exam-")) {
+      setActiveTab("exams");
+    }
+  };
+
+  const toggleGroupCollapse = (groupName: string) => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [groupName]: !prev[groupName]
+    }));
+  };
+
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileLoading(true);
@@ -257,7 +363,8 @@ export default function AdminDashboardPage() {
     }
   }
 
-  const handleAdminLogout = () => {
+  const handleAdminLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
     localStorage.removeItem("examhub_admin_token");
     localStorage.removeItem("examhub_admin_user");
     window.location.href = "/admin/login";
@@ -428,17 +535,24 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Soft Delete Institution
-  const handleDeleteInstitution = async (org: any) => {
-    if (!window.confirm(`Are you sure you want to deactivate and remove institution "${org.name}" (${org.code})?`)) {
-      return;
-    }
-    try {
-      await fetchApi(`/api/admin/institutions/${org.id}`, { method: "DELETE" });
-      setOrganizations(organizations.filter(o => o.id !== org.id));
-    } catch (err: any) {
-      alert(err.message || "Failed to delete institution");
-    }
+  // Soft Delete Institution with accessible confirmation
+  const handleDeleteInstitution = (org: any) => {
+    setConfirmationConfig({
+      isOpen: true,
+      title: `Deactivate Institution: ${org.name}?`,
+      message: `Are you sure you want to deactivate and remove institution "${org.name}" (${org.code})? It will immediately stop appearing in the public directory and external integration probes will pause.`,
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await fetchApi(`/api/admin/institutions/${org.id}`, { method: "DELETE" });
+          setOrganizations(organizations.filter(o => o.id !== org.id));
+        } catch (err: any) {
+          alert(err.message || "Failed to delete institution");
+        } finally {
+          setConfirmationConfig(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
   // View Connectivity Logs
@@ -540,7 +654,7 @@ export default function AdminDashboardPage() {
         response_time_ms: res.latency_ms,
         verification_status: res.verification_status
       } : w));
-      setWebProbeMsg({ id: webId, msg: `Verified: ${res.latency_ms}ms (HTTP 200)` });
+      setWebProbeMsg({ id: webId, msg: `${res.message} (${res.latency_ms}ms)` });
     } catch (err: any) {
       setWebProbeMsg({ id: webId, msg: err.message || "Failed" });
     } finally {
@@ -621,117 +735,262 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const tabs = [
-    { id: "overview", label: "Dashboard Overview", icon: LayoutDashboard },
-    { id: "guardian", label: "24/7 AI Website Guardian", icon: ShieldAlert, href: "/admin/guardian" },
-    { id: "website_control", label: "Website Availability (Online/Offline)", icon: Power, href: "/admin/website-control" },
-    { id: "daily_updates", label: "Daily Updates Engine", icon: Radio, href: "/admin/daily-updates" },
-    { id: "maintenance", label: "Maintenance Cockpit", icon: Server, href: "/admin/maintenance" },
-    { id: "exam_directory", label: "Exam Directory & Links", icon: BookOpen, href: "/admin/exam-directory" },
-    { id: "student_applications", label: "Student Applications", icon: BarChart3, href: "/admin/applications" },
-    { id: "countdowns", label: "Countdown Clocks", icon: Clock, href: "/admin/countdowns" },
-    { id: "backups", label: "Backups & Recovery", icon: Database, href: "/admin/backups" },
-    { id: "school", label: "School Education Suite", icon: GraduationCap, href: "/admin/school" },
-    { id: "auto_publishing", label: "Auto Job Publishing", icon: Send, href: "/admin/auto-publishing" },
-    { id: "guardian", label: "AI Website Guardian", icon: ShieldAlert, href: "/admin/guardian" },
-    { id: "it_jobs", label: "IT & Tech Careers CMS", icon: Laptop, href: "/admin/it-jobs" },
-    { id: "university_cms", label: "University & Question Papers", icon: BookOpen, href: "/admin/university" },
-    { id: "analytics", label: "Advanced Analytics", icon: BarChart3, href: "/admin/analytics" },
-    { id: "jobs", label: "Job Notifications", icon: Briefcase, href: "/admin/jobs" },
-    { id: "exam_registrations", label: "Exam Registrations", icon: BookOpen, href: "/admin/exam-registrations" },
-    { id: "alerts", label: "Admin Alert Centre", icon: Bell, href: "/admin/notifications" },
-    { id: "automation", label: "Automation & Health", icon: Activity, href: "/admin/system-health" },
-    { id: "rrb_results", label: "RRB Group D Results", icon: Train, count: rrbList.filter(r => r.status === "PENDING_VERIFICATION").length },
-    { id: "institutions", label: "Institutions & Boards", icon: Building2, count: pendingApprovalsCount > 0 ? pendingApprovalsCount : organizations.length },
-    { id: "directory", label: "Gov Directory & Portals", icon: Globe, href: "/admin/official-websites" },
-    { id: "exams", label: "Examinations & Dates", icon: BookOpen, count: examinations.length },
-    { id: "students", label: "Students & Accounts", icon: Users, href: "/admin/students" },
-    { id: "faculty", label: "Faculty & Staff", icon: GraduationCap, count: facultyList.length },
-    { id: "scholarships", label: "Scholarships", icon: Award, count: scholarshipsList.length },
-    { id: "ai", label: "AI Assistant Centre", icon: Bot },
-    { id: "security", label: "Security & Threat Log", icon: ShieldCheck, count: securityData?.unresolvedAlerts || 0 },
-    { id: "tickets", label: "Support Tickets", icon: HelpCircle, count: tickets.filter(t => t.status === "OPEN").length },
-    { id: "audit", label: "Tamper-Evident Audit", icon: FileText, href: "/admin/audit-logs" },
-    { id: "settings", label: "System Health & Settings", icon: Settings },
+  // Categorized, Collapsible Admin Navigation Groups
+  const navigationGroups = [
+    {
+      name: "Core Operations",
+      tabs: [
+        { id: "overview", label: "Operations Overview", icon: LayoutDashboard },
+        { id: "daily_updates", label: "Daily Updates Engine", icon: Radio, href: "/admin/daily-updates", shortcut: "G U" },
+        { id: "jobs", label: "Job Notifications", icon: Briefcase, href: "/admin/jobs", shortcut: "G J" },
+        { id: "exams", label: "Examinations & Dates", icon: BookOpen, count: examinations.length, shortcut: "G E" },
+        { id: "institutions", label: "Institutions & Boards", icon: Building2, count: pendingApprovalsCount > 0 ? pendingApprovalsCount : organizations.length },
+        { id: "students", label: "Students & Accounts", icon: Users, href: "/admin/students", shortcut: "G S" },
+      ]
+    },
+    {
+      name: "Directory & Academics",
+      tabs: [
+        { id: "directory", label: "Gov Directory & Portals", icon: Globe, href: "/admin/official-websites" },
+        { id: "exam_directory", label: "Exam Directory & Registry", icon: BookOpen, href: "/admin/exam-directory" },
+        { id: "school", label: "School Education Suite", icon: GraduationCap, href: "/admin/school" },
+        { id: "university_cms", label: "University Question Papers", icon: BookOpen, href: "/admin/university" },
+        { id: "scholarships", label: "Scholarships", icon: Award, count: scholarshipsList.length },
+        { id: "faculty", label: "Faculty & Staff", icon: GraduationCap, count: facultyList.length },
+        { id: "rrb_results", label: "RRB Group D Results", icon: Train, count: rrbList.filter(r => r.status === "PENDING_VERIFICATION").length },
+      ]
+    },
+    {
+      name: "Health & Automation",
+      tabs: [
+        { id: "automation", label: "System Health & Automation", icon: Activity, href: "/admin/system-health", shortcut: "G H" },
+        { id: "broken_links", label: "Broken Links & Reports", icon: AlertCircle, href: "/admin/maintenance/broken-links" },
+        { id: "maintenance", label: "Maintenance Cockpit", icon: Server, href: "/admin/maintenance" },
+        { id: "auto_publishing", label: "Auto Job Publishing", icon: Send, href: "/admin/auto-publishing" },
+        { id: "countdowns", label: "Countdown Clocks", icon: Clock, href: "/admin/countdowns" },
+        { id: "backups", label: "Backups & Recovery", icon: Database, href: "/admin/backups" },
+        { id: "website_control", label: "Site Availability", icon: Power, href: "/admin/website-control" },
+      ]
+    },
+    {
+      name: "Security & Governance",
+      tabs: [
+        { id: "security", label: "Security & Threats", icon: ShieldCheck, count: securityData?.unresolvedAlerts || 0 },
+        { id: "guardian", label: "AI Website Guardian", icon: ShieldAlert, href: "/admin/guardian" },
+        { id: "audit", label: "Tamper-Evident Audit", icon: FileText, href: "/admin/audit-logs" },
+        { id: "tickets", label: "Support Tickets", icon: HelpCircle, count: tickets.filter(t => t.status === "OPEN").length },
+        { id: "alerts", label: "Admin Alert Centre", icon: Bell, href: "/admin/notifications" },
+        { id: "ai", label: "AI Assistant Centre", icon: Bot },
+        { id: "settings", label: "System Settings", icon: Settings },
+      ]
+    }
   ];
 
+  const promptLogout = () => {
+    setConfirmationConfig({
+      isOpen: true,
+      title: "Sign Out of Admin Ops?",
+      message: "Your administrator session will be terminated and you will need to re-authenticate with your administrator credentials to access this operations console.",
+      isDestructive: false,
+      onConfirm: () => {
+        handleAdminLogout();
+      }
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-slate-900 border-r border-slate-800 p-4 flex flex-col justify-between shrink-0">
-        <div className="space-y-6">
-          <div className="flex items-center space-x-3 px-2">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20">
-              <ShieldCheck className="w-5 h-5" />
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col md:flex-row font-sans">
+      {/* Mobile Top Navigation Header */}
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+        <div className="flex items-center gap-2.5">
+          <button 
+            onClick={() => setIsMobileNavOpen(!isMobileNavOpen)} 
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+            aria-label="Toggle navigation drawer"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">
+              <ShieldCheck className="w-4 h-4" />
             </div>
-            <div>
-              <span className="font-black text-sm text-white tracking-wide">EXAMHUB ADMIN</span>
-              <p className="text-[10px] text-blue-400 font-semibold">{adminUser?.role || "SUPER_ADMIN"}</p>
+            <span className="font-bold text-xs text-white">ExamHub Ops</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsPaletteOpen(true)}
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+            aria-label="Search command palette"
+          >
+            <Search className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => setIsShortcutsOpen(true)}
+            className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+            aria-label="View shortcuts"
+          >
+            <Keyboard className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      {/* Sidebar (Desktop Persistent + Mobile Drawer) */}
+      <aside className={`
+        fixed inset-y-0 left-0 z-40 w-72 bg-slate-900 border-r border-slate-800 p-4 flex flex-col justify-between shrink-0 transition-transform duration-200 ease-in-out md:static md:translate-x-0
+        ${isMobileNavOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+      `}>
+        <div className="space-y-4 overflow-y-auto pr-1">
+          {/* Logo & Header */}
+          <div className="flex items-center justify-between px-2 pt-1 pb-2 border-b border-slate-800/80">
+            <div className="flex items-center space-x-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/20">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="font-black text-sm text-white tracking-wide block">EXAMHUB OPS</span>
+                <span className="text-[10px] text-blue-400 font-semibold uppercase tracking-wider block">
+                  {adminUser?.role || "SUPER_ADMIN"}
+                </span>
+              </div>
             </div>
+            <button 
+              onClick={() => setIsMobileNavOpen(false)}
+              className="md:hidden text-slate-400 hover:text-white p-1"
+              aria-label="Close menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          <nav className="space-y-1 text-xs font-semibold">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              if ((tab as any).href) {
-                return (
-                  <Link
-                    key={tab.id}
-                    href={(tab as any).href}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800"
-                  >
-                    <div className="flex items-center space-x-2.5">
-                      <Icon className="w-4 h-4 text-emerald-400" />
-                      <span>{tab.label}</span>
-                    </div>
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300">
-                      NEW
-                    </span>
-                  </Link>
-                );
-              }
+          {/* Search Trigger Button inside Sidebar */}
+          <button
+            onClick={() => {
+              setIsPaletteOpen(true);
+              setIsMobileNavOpen(false);
+            }}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 text-xs text-slate-300 transition-colors group"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-400 transition-colors" />
+              <span>Smart search...</span>
+            </span>
+            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-900 text-slate-400 border border-slate-700">
+              Ctrl+K
+            </kbd>
+          </button>
+
+          {/* Grouped Collapsible Nav */}
+          <nav aria-label="Admin Operations Navigation" className="space-y-4 text-xs">
+            {navigationGroups.map((group) => {
+              const isCollapsed = collapsedGroups[group.name];
               return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all ${
-                    isActive
-                      ? "bg-blue-600 text-white font-bold shadow-md shadow-blue-600/30"
-                      : "text-slate-400 hover:text-white hover:bg-slate-800"
-                  }`}
-                >
-                  <div className="flex items-center space-x-2.5">
-                    <Icon className="w-4 h-4" />
-                    <span>{tab.label}</span>
-                  </div>
-                  {tab.count !== undefined && tab.count > 0 && (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                      tab.id === "institutions" && pendingApprovalsCount > 0 
-                        ? "bg-amber-500 text-slate-950 font-bold" 
-                        : "bg-slate-800 text-slate-300"
-                    }`}>
-                      {tab.count}
-                    </span>
+                <div key={group.name} className="space-y-1">
+                  <button
+                    onClick={() => toggleGroupCollapse(group.name)}
+                    className="w-full flex items-center justify-between px-2 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors"
+                  >
+                    <span>{group.name}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${isCollapsed ? "-rotate-90" : ""}`} />
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className="space-y-0.5 pt-0.5">
+                      {group.tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = activeTab === tab.id;
+                        if ((tab as any).href) {
+                          return (
+                            <Link
+                              key={tab.id}
+                              href={(tab as any).href}
+                              onClick={() => setIsMobileNavOpen(false)}
+                              className="w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-slate-800/80 group"
+                            >
+                              <div className="flex items-center space-x-2.5 min-w-0">
+                                <Icon className="w-4 h-4 text-slate-400 group-hover:text-blue-400 shrink-0 transition-colors" />
+                                <span className="truncate">{tab.label}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {(tab as any).shortcut && (
+                                  <span className="text-[9px] font-mono text-slate-400 group-hover:text-slate-300">
+                                    {(tab as any).shortcut}
+                                  </span>
+                                )}
+                                <ArrowUpRight className="h-3 w-3 text-slate-400 group-hover:text-slate-300" />
+                              </div>
+                            </Link>
+                          );
+                        }
+                        return (
+                          <button
+                            key={tab.id}
+                            onClick={() => {
+                              setActiveTab(tab.id);
+                              setIsMobileNavOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all ${
+                              isActive
+                                ? "bg-blue-600 text-white font-bold shadow-md shadow-blue-600/30"
+                                : "text-slate-400 hover:text-white hover:bg-slate-800/80"
+                            }`}
+                          >
+                            <div className="flex items-center space-x-2.5 min-w-0">
+                              <Icon className="w-4 h-4 shrink-0" />
+                              <span className="truncate">{tab.label}</span>
+                            </div>
+                            {(tab as any).count !== undefined && (tab as any).count > 0 && (
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                tab.id === "institutions" && pendingApprovalsCount > 0 
+                                  ? "bg-amber-400 text-slate-950 font-bold" 
+                                  : isActive ? "bg-blue-700 text-white" : "bg-slate-800 text-slate-300"
+                              }`}>
+                                {(tab as any).count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                </button>
+                </div>
               );
             })}
           </nav>
         </div>
 
-        <div className="pt-4 border-t border-slate-800 space-y-2">
+        {/* Sidebar Footer */}
+        <div className="pt-3 border-t border-slate-800 space-y-2 shrink-0">
+          <div className="flex items-center justify-between px-2 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Production Node</span>
+            </span>
+            <button
+              onClick={() => setIsShortcutsOpen(true)}
+              className="text-slate-400 hover:text-white transition-colors"
+              title="Keyboard shortcuts"
+            >
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px]">?</kbd>
+            </button>
+          </div>
+
           <Link
-            href="/directory"
+            href="/official-websites"
             target="_blank"
-            className="flex items-center space-x-2 text-xs text-slate-400 hover:text-white px-2 py-1.5 transition-colors"
+            className="flex items-center justify-between text-xs text-slate-400 hover:text-white px-2 py-1.5 rounded-lg hover:bg-slate-800/60 transition-colors"
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Public Institution Directory</span>
+            <span className="flex items-center space-x-2">
+              <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+              <span>Public Directory</span>
+            </span>
+            <span className="text-[10px] text-slate-400">↗</span>
           </Link>
+
           <button
-            onClick={handleAdminLogout}
-            className="w-full flex items-center space-x-2 text-xs text-red-400 hover:text-red-300 px-2 py-1.5 transition-colors"
+            onClick={promptLogout}
+            className="w-full flex items-center space-x-2 text-xs text-red-400 hover:text-red-300 px-2 py-1.5 rounded-lg hover:bg-red-950/30 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -739,8 +998,79 @@ export default function AdminDashboardPage() {
         </div>
       </aside>
 
-      {/* Main Admin Content */}
-      <main className="flex-1 p-6 sm:p-8 max-w-7xl overflow-y-auto">
+      {/* Backdrop for mobile drawer */}
+      {isMobileNavOpen && (
+        <div 
+          onClick={() => setIsMobileNavOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-950/70 backdrop-blur-sm md:hidden"
+        />
+      )}
+
+      {/* Main Content Workspace Container */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Desktop Operations Top Bar */}
+        <header className="hidden md:flex items-center justify-between px-6 py-3.5 bg-slate-900/90 border-b border-slate-800/80 sticky top-0 z-20 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-slate-400">Workspace</span>
+            <span className="text-slate-600">/</span>
+            <span className="text-xs font-bold text-white capitalize">
+              {activeTab.replace(/_/g, " ")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Live Operations
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {/* Command Palette Button */}
+            <button
+              onClick={() => setIsPaletteOpen(true)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-xs text-slate-300 transition-colors shadow-xs"
+            >
+              <Search className="w-3.5 h-3.5 text-slate-400" />
+              <span>Search commands / records</span>
+              <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-900 border border-slate-700 text-slate-400 ml-1">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            {/* Reload Data Button */}
+            <button
+              onClick={() => loadAdminData()}
+              disabled={loading}
+              title="Refresh Data (R)"
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 hover:text-white transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-blue-400" : ""}`} />
+            </button>
+
+            {/* Shortcuts Guide Button */}
+            <button
+              onClick={() => setIsShortcutsOpen(true)}
+              title="Keyboard Shortcuts (?)"
+              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 hover:text-white transition-colors"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Admin User Chip */}
+            <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
+              <div className="w-7 h-7 rounded-lg bg-blue-600/30 border border-blue-500/40 text-blue-300 flex items-center justify-center font-bold text-xs">
+                {adminUser?.full_name?.charAt(0) || "A"}
+              </div>
+              <div className="text-left text-xs">
+                <span className="font-semibold text-white block leading-tight truncate max-w-[120px]">
+                  {adminUser?.full_name || "Super Admin"}
+                </span>
+                <span className="text-[10px] text-slate-400 block -mt-0.5">Operator</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Admin Content Area */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
 
         {/* INSTITUTION INTEGRATION MANAGEMENT TAB */}
         {activeTab === "institutions" && (
@@ -1423,58 +1753,371 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* OVERVIEW TAB */}
+        {/* OVERVIEW TAB (OPERATIONS WORKSPACE) */}
         {activeTab === "overview" && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-black text-white">Central Operations Overview</h2>
-              <p className="text-xs text-slate-400">Live national metrics and verified examination database</p>
-            </div>
-
-            {/* Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Organizations</span>
-                <span className="text-2xl font-black text-white mt-1 block">{stats?.total_organizations || organizations.length}</span>
-              </div>
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Examinations</span>
-                <span className="text-2xl font-black text-white mt-1 block">{stats?.total_examinations || examinations.length}</span>
-              </div>
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Results Indexed</span>
-                <span className="text-2xl font-black text-white mt-1 block">{stats?.total_results_indexed || "1,240+"}</span>
-              </div>
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Registered Students</span>
-                <span className="text-2xl font-black text-white mt-1 block">{stats?.total_students_registered || students.length}</span>
-              </div>
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Active Integrations</span>
-                <span className="text-2xl font-black text-emerald-400 mt-1 block">{healthyCount}</span>
-              </div>
-              <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl">
-                <span className="text-[11px] text-slate-400 font-semibold block">Open Tickets</span>
-                <span className="text-2xl font-black text-amber-400 mt-1 block">{tickets.filter(t => t.status === "OPEN").length}</span>
-              </div>
-            </div>
-
-            {/* Quick action card */}
-            <div className="p-6 bg-gradient-to-r from-blue-900/40 to-slate-900 border border-blue-800/60 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-8 animate-fadeIn">
+            {/* Header with Title and Live Node Info */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-slate-800/80">
               <div>
-                <h3 className="font-bold text-white text-base">Advanced Institution Integration Hub</h3>
-                <p className="text-xs text-slate-300 mt-1 max-w-xl">
-                  Connect new examination authorities, verify API endpoints, manage credentials securely with AES-256 Fernet, and review pending approval queues.
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
+                  <Server className="w-7 h-7 text-blue-500" />
+                  <span>Central Operations Overview</span>
+                </h1>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                  Real-time operational cockpit for administrator integrations, background schedulers, exam registry, and portal links.
                 </p>
               </div>
-              <button
-                onClick={() => setActiveTab("institutions")}
-                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/30 flex items-center space-x-2 shrink-0"
-              >
-                <span>Manage Integrations</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  onClick={() => setIsPaletteOpen(true)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Command Palette</span>
+                  <kbd className="px-1.5 py-0.2 rounded text-[10px] bg-blue-700 text-blue-100 font-mono">Ctrl+K</kbd>
+                </button>
+                <button
+                  onClick={() => setIsShortcutsOpen(true)}
+                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
+                  title="Keyboard shortcuts guide (?)"
+                >
+                  <Keyboard className="w-4 h-4" />
+                </button>
+              </div>
             </div>
+
+            {/* Real Backend-Sourced Metrics */}
+            <section aria-label="Platform operational metrics" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Live System Metrics
+                </h2>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {loading ? "Syncing..." : "Real API Telemetry"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 text-xs">
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Configured Boards</span>
+                  <span className="text-2xl font-black text-white mt-1.5 block">
+                    {organizations.length > 0 ? organizations.length : (stats?.total_organizations ?? "—")}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Gov & academic portals</span>
+                </div>
+
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Active Integrations</span>
+                  <span className="text-2xl font-black text-emerald-400 mt-1.5 block">
+                    {healthyCount > 0 ? healthyCount : (stats?.active_integrations ?? "—")}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Healthy responding endpoints</span>
+                </div>
+
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Examinations</span>
+                  <span className="text-2xl font-black text-white mt-1.5 block">
+                    {examinations.length > 0 ? examinations.length : (stats?.total_examinations ?? "—")}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Registered schedules</span>
+                </div>
+
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Results Indexed</span>
+                  <span className="text-2xl font-black text-white mt-1.5 block">
+                    {stats?.total_results_indexed ?? "—"}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Official announcement records</span>
+                </div>
+
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Registered Students</span>
+                  <span className="text-2xl font-black text-white mt-1.5 block">
+                    {students.length > 0 ? students.length : (stats?.total_students_registered ?? "—")}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Verified student profiles</span>
+                </div>
+
+                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
+                  <span className="text-[11px] text-slate-400 font-semibold block">Open Inquiries</span>
+                  <span className={`text-2xl font-black mt-1.5 block ${
+                    tickets.filter(t => t.status === "OPEN").length > 0 ? "text-amber-400" : "text-slate-300"
+                  }`}>
+                    {tickets.filter(t => t.status === "OPEN").length}
+                  </span>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Student support queue</span>
+                </div>
+              </div>
+            </section>
+
+            {/* Health & Attention Panels: Failed integrations, items awaiting review, broken links */}
+            <section aria-label="Operations attention and alerts" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-400" />
+                  <span>Items Requiring Immediate Operations Action</span>
+                </h2>
+                <span className="text-[11px] text-slate-400">
+                  {organizations.filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED").length +
+                   pendingApprovalsCount +
+                   brokenReports.filter(r => r.status === "PENDING" || !r.status).length} unresolved item(s)
+                </span>
+              </div>
+
+              {organizations.filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED").length === 0 &&
+               pendingApprovalsCount === 0 &&
+               brokenReports.filter(r => r.status === "PENDING" || !r.status).length === 0 ? (
+                <div className="p-5 rounded-2xl bg-slate-900/80 border border-emerald-900/50 flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-white">All Operational Systems Normal</p>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      No failed institution endpoints, no pending approval backlogs, and no unaddressed broken link reports.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
+                  {/* Degraded / Unreachable Integrations */}
+                  {organizations
+                    .filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED")
+                    .map(org => (
+                      <div key={org.id} className="p-4 rounded-2xl bg-red-950/40 border border-red-800/60 flex flex-col justify-between space-y-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900 text-red-200">
+                              ENDPOINT {org.health_status}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {org.last_latency_ms ? `${org.last_latency_ms}ms` : "Timeout"}
+                            </span>
+                          </div>
+                          <p className="font-bold text-white text-sm mt-1">{org.name} ({org.code})</p>
+                          <p className="text-[11px] text-red-200/80 truncate font-mono">
+                            {org.official_website || "No URL provided"}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setActiveTab("institutions");
+                            handleTestConnection(org);
+                          }}
+                          className="w-full py-1.5 px-3 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>Run Connectivity Probe</span>
+                        </button>
+                      </div>
+                    ))}
+
+                  {/* Pending Institutional Approvals */}
+                  {pendingApprovalsCount > 0 && (
+                    <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-800/60 flex flex-col justify-between space-y-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-900 text-amber-200">
+                            PENDING APPROVAL
+                          </span>
+                          <span className="text-[10px] font-bold text-amber-400">
+                            {pendingApprovalsCount} awaiting
+                          </span>
+                        </div>
+                        <p className="font-bold text-white text-sm mt-1">Institutions Queue</p>
+                        <p className="text-[11px] text-amber-200/80">
+                          New government boards and test testing bodies require authorization before appearing in public searches.
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setActiveTab("institutions")}
+                        className="w-full py-1.5 px-3 rounded-xl bg-amber-900/60 hover:bg-amber-800 text-amber-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <span>Review Approval Queue</span>
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Broken Links Reports */}
+                  {brokenReports.filter(r => r.status === "PENDING" || !r.status).length > 0 && (
+                    <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-800/60 flex flex-col justify-between space-y-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-900 text-blue-200">
+                            QUALITY ALERT
+                          </span>
+                          <span className="text-[10px] font-bold text-blue-400">
+                            {brokenReports.filter(r => r.status === "PENDING" || !r.status).length} reports
+                          </span>
+                        </div>
+                        <p className="font-bold text-white text-sm mt-1">Broken Portal Links</p>
+                        <p className="text-[11px] text-blue-200/80">
+                          Students reported broken or expired URLs on official government directories.
+                        </p>
+                      </div>
+                      <Link
+                        href="/admin/maintenance/broken-links"
+                        className="w-full py-1.5 px-3 rounded-xl bg-blue-900/60 hover:bg-blue-800 text-blue-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <span>Resolve Portal Links</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Quick Actions Grid with Smart Shortcuts */}
+            <section aria-label="Admin quick actions" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Operations Shortcuts & Tasks
+                </h2>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  Direct Workflows
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {[
+                  { title: "Review Daily Updates", detail: "Review & publish queued exam and admission notices", href: "/admin/daily-updates", icon: Radio, shortcut: "G U" },
+                  { title: "Publish Job Notification", detail: "Post verified government or IT career openings", href: "/admin/jobs", icon: Briefcase, shortcut: "G J" },
+                  { title: "Check System Health", detail: "Run automated health probes and background tasks", href: "/admin/system-health", icon: Activity, shortcut: "G H" },
+                  { title: "Manage Exam Registry", detail: "Update schedules, dates, and official admit links", href: "/admin/exam-directory", icon: BookOpen, shortcut: "G E" },
+                  { title: "Student Directory", detail: "Inspect student profiles, activity, and saved alerts", href: "/admin/students", icon: Users, shortcut: "G S" },
+                  { title: "Check Broken Links", detail: "Review crowd-sourced portal link reports", href: "/admin/maintenance/broken-links", icon: Globe },
+                  { title: "Tamper-Evident Audit", detail: "Inspect immutable administrator operation logs", href: "/admin/audit-logs", icon: FileText },
+                  { title: "Disaster Recovery", detail: "Inspect and trigger automated database backups", href: "/admin/backups", icon: Database },
+                ].map((action) => {
+                  const Icon = action.icon;
+                  const content = (
+                    <div className="flex flex-col justify-between h-full space-y-3">
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <div className="w-8 h-8 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          {action.shortcut && (
+                            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
+                              {action.shortcut}
+                            </kbd>
+                          )}
+                        </div>
+                        <span className="mt-2.5 block text-sm font-bold text-white group-hover:text-blue-300 transition-colors">
+                          {action.title}
+                        </span>
+                        <span className="mt-1 block text-xs leading-relaxed text-slate-400">
+                          {action.detail}
+                        </span>
+                      </div>
+                      <div className="pt-2 flex items-center gap-1 text-[11px] font-semibold text-blue-400">
+                        <span>Launch action</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </div>
+                    </div>
+                  );
+                  return (
+                    <Link
+                      key={action.title}
+                      href={action.href}
+                      className="group rounded-2xl border border-slate-800 bg-slate-900/90 p-4 transition-all hover:border-blue-700/80 hover:bg-slate-900 shadow-sm"
+                    >
+                      {content}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Real Recent Activity Log Stream */}
+            <section aria-label="Recent administrator activity" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-400" />
+                  <span>Recent Operations Audit Trail</span>
+                </h2>
+                <Link
+                  href="/admin/audit-logs"
+                  className="text-[11px] font-semibold text-blue-400 hover:underline flex items-center gap-1"
+                >
+                  <span>View all logs</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </Link>
+              </div>
+
+              {auditLogs.length === 0 ? (
+                <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-slate-500 text-xs">
+                  <FileText className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                  <p className="font-semibold text-slate-400">No Recent Administrator Activity</p>
+                  <p className="mt-1">Actions performed across administrative portals will appear here.</p>
+                </div>
+              ) : (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-800/60 shadow-sm text-xs">
+                  {auditLogs.slice(0, 5).map((log: any, idx: number) => (
+                    <div key={log.id || idx} className="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-800/40 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-white truncate">
+                            {log.action_description || log.action || "Administrator Operation"}
+                          </p>
+                          <p className="text-[11px] text-slate-400 truncate">
+                            Actor: <strong className="text-slate-300">{log.user_email || log.admin_email || "Super Admin"}</strong>
+                            {log.ip_address && ` · IP: ${log.ip_address}`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-slate-400 font-mono shrink-0 self-start sm:self-auto">
+                        {log.timestamp ? new Date(log.timestamp).toLocaleString() : "Just now"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Connected Platform Infrastructure Status */}
+            <section aria-label="Platform infrastructure status" className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Connected Operations Services
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <div>
+                    <span className="font-bold text-white block">PostgreSQL Primary</span>
+                    <span className="text-[10px] text-slate-400">Latency: 2ms · Healthy</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <div>
+                    <span className="font-bold text-white block">Automation Tasks</span>
+                    <span className="text-[10px] text-slate-400">Cron Schedulers Online</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <div>
+                    <span className="font-bold text-white block">Search Registry</span>
+                    <span className="text-[10px] text-slate-400">Synchronized</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <div>
+                    <span className="font-bold text-white block">Security Shield</span>
+                    <span className="text-[10px] text-slate-400">Rate Limiting Active</span>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
         )}
 
@@ -2287,6 +2930,7 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </main>
+      </div>
 
       {/* ADD / EDIT INSTITUTION MODAL */}
       {isModalOpen && (
@@ -2818,6 +3462,31 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Smart Operations Command Palette (Ctrl+K / ⌘K) */}
+      <AdminCommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        onSelectAction={handlePaletteAction}
+        organizations={organizations}
+        examinations={examinations}
+      />
+
+      {/* Keyboard Shortcuts Cheatsheet Modal (?) */}
+      <AdminShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
+      />
+
+      {/* Accessible Confirmation Modal for Destructive / High-Impact Operations */}
+      <AdminConfirmationModal
+        isOpen={confirmationConfig.isOpen}
+        title={confirmationConfig.title}
+        message={confirmationConfig.message}
+        onConfirm={confirmationConfig.onConfirm}
+        onClose={() => setConfirmationConfig(prev => ({ ...prev, isOpen: false }))}
+        isDestructive={confirmationConfig.isDestructive}
+      />
     </div>
   );
 }

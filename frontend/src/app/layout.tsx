@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import FloatingAIAssistant from "@/components/FloatingAIAssistant";
-import VisitorTrackerClient from "@/components/VisitorTrackerClient";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 export const metadata: Metadata = {
-  title: "EXAMHUB INDIA | All Your Examination Documents and Results in One Place",
-  description: "Centralized platform allowing Indian students to discover and access examination results, admit cards/hall tickets, and student identity cards across all Indian states and union territories.",
-  keywords: "India exam results, admit cards, hall ticket download, UPSC, SSC, NEET, JEE, CUET, student ID card, state university results",
+  title: "ExamHub India | A Clear Guide to Exams, Results, Jobs & Study Help",
+  description: "A calm, student-first independent guide helping you find examination dates, official results, job notifications, scholarships, and study materials across India.",
+  keywords: "India exam results, exam schedule, job notifications, UPSC, SSC, NEET, JEE, scholarships, syllabus, student guide",
 };
 
 export default function RootLayout({
@@ -18,12 +17,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-brand-bg dark:bg-[#0B132B] text-brand-text dark:text-slate-100 selection:bg-brand-blue selection:text-white transition-colors duration-200">
+      <body className="min-h-screen flex flex-col bg-[#F8FAFD] text-[#152B4B] selection:bg-[#245FDB] selection:text-white antialiased">
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
-        <FloatingAIAssistant />
-        <VisitorTrackerClient />
+        <MobileBottomNav />
       </body>
     </html>
   );

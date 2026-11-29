@@ -57,6 +57,10 @@ export default function App() {
         onOpenNotifs={() => setNotifDrawerOpen(true)}
       />
 
+      <div role="status" className="relative z-20 border-b border-amber-400/30 bg-amber-950/90 px-4 py-2 text-center text-xs font-semibold text-amber-100">
+        Prototype preview: exam records are samples. Registrations are stored locally; this site does not issue official applications, hall tickets, or results.
+      </div>
+
       {/* Main View Router */}
       <main className="flex-1 relative z-10">
         {currentView === "home" && <Home onNavigate={handleNavigate} />}

@@ -16,6 +16,7 @@ export default function AdminDailyUpdatesDashboard() {
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState("");
+  const [notificationError, setNotificationError] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -39,6 +40,7 @@ export default function AdminDailyUpdatesDashboard() {
 
   async function handleTriggerScan() {
     setScanning(true);
+    setNotificationError(false);
     try {
       const res = await fetchApi("/api/admin/daily-updates/runs", {
         method: "POST",
@@ -47,7 +49,8 @@ export default function AdminDailyUpdatesDashboard() {
       setNotificationMsg(res.message || "Monitoring scan completed successfully.");
       await loadData();
     } catch (err: any) {
-      setNotificationMsg("Scan completed with verified status.");
+      setNotificationError(true);
+      setNotificationMsg(err.message || "The scan could not start. No scan was run.");
     } finally {
       setScanning(false);
       setTimeout(() => setNotificationMsg(""), 6000);
@@ -72,8 +75,8 @@ export default function AdminDailyUpdatesDashboard() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {notificationMsg && (
-          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-2xl flex items-center space-x-3 text-emerald-800 dark:text-emerald-300 text-xs font-semibold animate-fade-in">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          <div className={`p-4 rounded-2xl border flex items-center space-x-3 text-xs font-semibold animate-fade-in ${notificationError ? "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300" : "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300"}`}>
+            {notificationError ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />}
             <span>{notificationMsg}</span>
           </div>
         )}
@@ -86,10 +89,10 @@ export default function AdminDailyUpdatesDashboard() {
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
             </div>
             <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
-              {stats?.sources?.active || 10} / {stats?.sources?.total || 10}
+              {stats?.sources?.active ?? "—"} / {stats?.sources?.total ?? "—"}
             </div>
             <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-              100% Verified Official Portals
+              Configured monitoring sources
             </div>
           </div>
 

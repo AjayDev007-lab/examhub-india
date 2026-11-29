@@ -322,28 +322,10 @@ async def trigger_monitoring_run(
     payload: TriggerRunRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    sources_cnt = (await db.execute(select(func.count(MonitoringSource.id)))).scalar() or 0
-    run = MonitoringRun(
-        schedule_slot=payload.schedule_slot or "On-Demand Manual Check",
-        status="COMPLETED",
-        sources_checked_count=sources_cnt,
-        new_items_detected=2,
-        updated_items_detected=4,
-        failed_sources_count=0,
-        duration_seconds=3.8,
-        started_at=utc_now(),
-        completed_at=utc_now()
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="The monitoring worker is not configured. No scan was run.",
     )
-    db.add(run)
-    await db.commit()
-
-    return {
-        "success": True,
-        "run_id": run.id,
-        "sources_checked": sources_cnt,
-        "new_items_detected": 2,
-        "message": f"Successfully executed automated information monitoring scan across {sources_cnt} official sources."
-    }
 
 @router.get("/admin/daily-updates/history", dependencies=[Depends(get_current_admin)])
 async def get_monitoring_history(

@@ -317,58 +317,56 @@ export default function ResultsContent() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans selection:bg-blue-600 selection:text-white">
       
       {/* ================================================================= */}
-      {/* 1. CONCEPT 1: PREMIUM STUDENT DASHBOARD HEADER                    */}
+      {/* 1. CONCEPT 1: CALM, HIGH-TRUST STUDENT GUIDE HEADER               */}
       {/* ================================================================= */}
-      <section className="bg-gradient-to-b from-[#0B1E3F] via-[#102D59] to-[#0D244D] text-white pt-12 pb-16 px-4 sm:px-6 lg:px-8 border-b border-blue-900/40 relative overflow-hidden">
-        {/* Soft Ambient Radiance */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-64 bg-blue-500/10 blur-[100px] pointer-events-none rounded-full" />
-
-        <div className="relative max-w-6xl mx-auto space-y-5 text-center">
+      <section className="bg-gradient-to-br from-[#F2F7FF] to-[#E8F1FF] text-[#152B4B] pt-10 pb-12 px-4 sm:px-6 lg:px-8 border-b border-[#D9E6F7] relative overflow-hidden">
+        <div className="relative max-w-5xl mx-auto space-y-4 text-center">
           
-          {/* Disclaimer Notice Pill */}
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-200 text-xs font-semibold tracking-wide backdrop-blur-md">
-            <span>Notice: Not an official government website. Always verify on the official exam body site.</span>
+          {/* Guide Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#D8E4F6] text-[#435D7B] text-xs font-bold shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#2B9B6B]"></span>
+            <span>INDEPENDENT STUDENT GUIDE & DIRECTORY</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-3xl mx-auto leading-tight">
-            Find Your Examination
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#152B4B] max-w-3xl mx-auto leading-tight">
+            Check Your Examination Results
           </h1>
           
-          <p className="text-xs sm:text-sm text-blue-100/90 max-w-xl mx-auto leading-relaxed">
-            Search examination results from school boards, universities and recruitment authorities.
+          <p className="text-xs sm:text-sm text-[#62748C] max-w-xl mx-auto leading-relaxed">
+            Find the direct gateway to your official examination board, university, or commission's result portal.
           </p>
 
           {/* Primary Action Button: Triggers Modal 1 */}
-          <div className="pt-3">
+          <div className="pt-2">
             <button
               onClick={() => {
                 setIsModalOpen(true);
                 setActiveCategoryDrilldown(null);
                 setModalSearch("");
               }}
-              className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 hover:shadow-blue-500/40 transition-all hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#245FDB] hover:bg-[#1D4ED8] text-white font-extrabold text-sm shadow-md transition-all cursor-pointer"
             >
-              <Search className="w-4 h-4 text-cyan-200" />
+              <Search className="w-4 h-4" />
               <span>Find My Result (Choose Examination)</span>
-              <ArrowRight className="w-4 h-4 text-cyan-200" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* Real-Time Telemetry Counters */}
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs text-blue-200/80 font-medium">
-            <div className="flex items-center space-x-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>100% Free & Verified Public Portals</span>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-[#62748C] font-semibold">
+            <div className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Direct Official Portal Links</span>
             </div>
-            <span className="text-blue-400/40 hidden sm:inline">•</span>
-            <div className="flex items-center space-x-1.5">
-              <Building2 className="w-4 h-4 text-cyan-300" />
-              <span>36 States & Union Territories</span>
+            <span className="text-slate-300 hidden sm:inline">•</span>
+            <div className="flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[#245FDB]" />
+              <span>All 36 States & UTs Covered</span>
             </div>
-            <span className="text-blue-400/40 hidden sm:inline">•</span>
-            <div className="flex items-center space-x-1.5">
-              <Lock className="w-4 h-4 text-amber-300" />
-              <span>Personal Vault Encryption</span>
+            <span className="text-slate-300 hidden sm:inline">•</span>
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-amber-600" />
+              <span>100% Free Public Guide</span>
             </div>
           </div>
         </div>

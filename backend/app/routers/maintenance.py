@@ -70,8 +70,16 @@ async def get_maintenance_dashboard(db: AsyncSession = Depends(get_db)):
     # 6. Errors in 24h
     recent_errors = (await db.execute(select(func.count(ApplicationErrorLog.id)).where(ApplicationErrorLog.status == "OPEN"))).scalar() or 0
 
+    component_states = [c.status for c in health_checks]
+    overall_status = (
+        "UNKNOWN" if not component_states else
+        "CRITICAL" if any(state == "CRITICAL" for state in component_states) else
+        "WARNING" if any(state in {"WARNING", "DEGRADED"} for state in component_states) else
+        "HEALTHY" if all(state == "HEALTHY" for state in component_states) else "UNKNOWN"
+    )
+
     return {
-        "status": "HEALTHY",
+        "status": overall_status,
         "last_checked": utc_now().isoformat(),
         "components": [
             {
@@ -90,8 +98,8 @@ async def get_maintenance_dashboard(db: AsyncSession = Depends(get_db)):
             "broken_links": broken_links,
             "expired_jobs": expired_jobs,
             "open_errors": recent_errors,
-            "last_backup_status": last_backup.status if last_backup else "SUCCESS",
-            "last_backup_time": last_backup.created_at.isoformat() if last_backup else utc_now().isoformat()
+            "last_backup_status": last_backup.status if last_backup else "UNKNOWN",
+            "last_backup_time": last_backup.created_at.isoformat() if last_backup else None
         }
     }
 
@@ -285,54 +293,20 @@ async def create_backup(
     payload: ManualBackupRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    now_str = utc_now().strftime("%Y%m%d_%H%M%S")
-    file_name = f"examhub_backup_{now_str}.sql.gz"
-    checksum = hashlib.sha256(file_name.encode()).hexdigest()
-    
-    backup = BackupRecord(
-        backup_type=payload.backup_type,
-        file_name=file_name,
-        file_size_kb=14320,
-        status="SUCCESS",
-        integrity_checksum=checksum,
-        storage_path=f"/var/backups/examhub/manual/{file_name}",
-        retention_days=30,
-        last_verified_at=utc_now(),
-        created_at=utc_now()
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Backup storage is not configured. No backup was created.",
     )
-    db.add(backup)
-    await db.commit()
-    await db.refresh(backup)
-
-    return {
-        "success": True,
-        "backup_id": backup.id,
-        "file_name": backup.file_name,
-        "checksum": checksum,
-        "message": "Production database backup snapshot created successfully with verified integrity checksum."
-    }
 
 @router.post("/backups/restore-confirm")
 async def confirm_backup_restore(
     payload: RestoreConfirmationRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    if payload.admin_confirmation_code != "CONFIRM-RESTORE-EXAMHUB-PROD":
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid confirmation code. Destructive restore requires strict Super Admin verification code 'CONFIRM-RESTORE-EXAMHUB-PROD'."
-        )
-    backup = await db.get(BackupRecord, payload.backup_id)
-    if not backup:
-        raise HTTPException(status_code=404, detail="Backup record not found")
-    
-    return {
-        "success": True,
-        "restored_backup_id": backup.id,
-        "file_name": backup.file_name,
-        "checksum_verified": True,
-        "message": f"Backup integrity verified ({backup.integrity_checksum[:12]}...). Simulated recovery test completed successfully without data loss."
-    }
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Backup restore is not configured. No data was changed.",
+    )
 
 # =========================================================================
 # 6. ERROR REPORTING CENTRE

@@ -17,7 +17,7 @@ if (fs.existsSync(envPath)) {
     }
   }
 }
-if (!token) token = '9283986705:AAFxhykii3BFiIBb7asdNH64RX8ryIctj3s';
+if (!token) token = '';
 
 const correctionHtml = 
   '⚠️ <b>EXAMHUB INDIA — OFFICIAL RECRUITMENT STATUS CORRECTION</b>\n' +

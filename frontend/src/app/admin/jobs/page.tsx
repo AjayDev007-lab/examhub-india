@@ -93,8 +93,28 @@ export default function AdminJobsManagementPage() {
       });
       if (res) {
         const updated = res.job || res;
-        setJobs(jobs.map((j) => (j.id === job.id ? { ...j, ...updated, status: newStatus } : j)));
-        setSuccessMsg(`Status updated for ${job.title} to ${newStatus}`);
+        let jobUpdate = { ...job, ...updated, status: newStatus };
+        let message = `Status updated for ${job.title} to ${newStatus}.`;
+        if (newStatus === "PUBLISHED" && job.status !== "PUBLISHED") {
+          try {
+            const delivery = await fetchApi("/api/admin/telegram/channel-dispatch", {
+              method: "POST",
+              body: JSON.stringify({ jobId: job.slug || job.id, action: "DISPATCH_CHANNEL" }),
+            });
+            if (delivery.success) {
+              jobUpdate = { ...jobUpdate, telegram_channel_status: "POSTED_TO_CHANNEL", telegram_message_id: delivery.messageId, telegram_posted_at: delivery.postedAt, telegram_error: null };
+              message = `Job published and sent to Telegram${delivery.messageId ? ` (message ${delivery.messageId})` : ""}.`;
+            } else {
+              jobUpdate = { ...jobUpdate, telegram_channel_status: "FAILED", telegram_error: delivery.message || "Telegram post failed" };
+              message = `Job published on the website, but Telegram did not accept the post: ${jobUpdate.telegram_error}`;
+            }
+          } catch (deliveryError: any) {
+            jobUpdate = { ...jobUpdate, telegram_channel_status: "FAILED", telegram_error: deliveryError.message || "Telegram post failed" };
+            message = `Job published on the website, but Telegram did not accept the post: ${jobUpdate.telegram_error}`;
+          }
+        }
+        setJobs(jobs.map((j) => (j.id === job.id ? jobUpdate : j)));
+        setSuccessMsg(message);
         setTimeout(() => setSuccessMsg(""), 3000);
       }
     } catch (err: any) {
@@ -156,6 +176,7 @@ export default function AdminJobsManagementPage() {
       }
     } catch (err: any) {
       setTelegramNotice("⚠️ Error: " + err.message);
+      await loadJobs();
     } finally {
       setTelegramDispatching(false);
     }
@@ -178,7 +199,7 @@ export default function AdminJobsManagementPage() {
           telegram_posted_at: res.postedAt,
           telegram_error: null 
         } : j)));
-        setSuccessMsg(`✅ Successfully broadcast "${job.title}" to @india102210 (Msg #${res.messageId || 'OK'})!`);
+        setSuccessMsg(`✅ Successfully broadcast "${job.title}" to ${res.channel || "the Telegram channel"}${res.messageId ? ` (message ${res.messageId})` : ""}.`);
         setTimeout(() => setSuccessMsg(""), 4000);
       } else {
         const errorText = res?.message || "Failed to post to Telegram channel";
@@ -190,6 +211,7 @@ export default function AdminJobsManagementPage() {
         alert("⚠️ Telegram Broadcast Error: " + errorText);
       }
     } catch (err: any) {
+      await loadJobs();
       alert("⚠️ Error broadcasting to channel: " + err.message);
     } finally {
       setQuickBroadcastingId(null);
@@ -214,6 +236,13 @@ export default function AdminJobsManagementPage() {
           >
             <AlertTriangle className="w-3 h-3 text-red-400" />
             <span>Broadcast Failed</span>
+          </span>
+        );
+      case "UNCERTAIN_DELIVERY":
+        return (
+          <span className="inline-flex items-center space-x-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300" title={job.telegram_error || "Check the channel before retrying to avoid a duplicate."}>
+            <AlertTriangle className="h-3 w-3" />
+            <span>Check channel</span>
           </span>
         );
       case "READY_TO_POST":
@@ -281,14 +310,30 @@ export default function AdminJobsManagementPage() {
       });
 
       if (res && (res.job || res.id)) {
-        const createdJob = res.job || res;
+        let createdJob = res.job || res;
         setJobs([createdJob, ...jobs]);
         setIsModalOpen(false);
-        if (createdJob.telegram_channel_status === "POSTED_TO_CHANNEL") {
-          setSuccessMsg(`Job published and broadcast to Telegram channel @india102210 (Msg #${createdJob.telegram_message_id || 'OK'})!`);
-        } else {
-          setSuccessMsg("Job notification created and published successfully!");
+        let creationMessage = "Job notification saved to the website.";
+        if (autoBroadcastOnCreate && createdJob.status === "PUBLISHED") {
+          try {
+            const delivery = await fetchApi("/api/admin/telegram/channel-dispatch", {
+              method: "POST",
+              body: JSON.stringify({ jobId: createdJob.slug || createdJob.id, action: "DISPATCH_CHANNEL" }),
+            });
+            if (delivery.success) {
+              createdJob = { ...createdJob, telegram_channel_status: "POSTED_TO_CHANNEL", telegram_message_id: delivery.messageId, telegram_posted_at: delivery.postedAt };
+              creationMessage = `Job saved and posted to Telegram${delivery.messageId ? ` (message ${delivery.messageId})` : ""}.`;
+            } else {
+              createdJob = { ...createdJob, telegram_channel_status: "FAILED", telegram_error: delivery.message || "Telegram post failed" };
+              creationMessage = `Job saved to the website, but Telegram did not accept the post: ${createdJob.telegram_error}`;
+            }
+          } catch (deliveryError: any) {
+            createdJob = { ...createdJob, telegram_channel_status: "FAILED", telegram_error: deliveryError.message || "Telegram post failed" };
+            creationMessage = `Job saved to the website, but Telegram did not accept the post: ${createdJob.telegram_error}`;
+          }
         }
+        setJobs((current) => current.map((j) => j.id === createdJob.id ? createdJob : j));
+        setSuccessMsg(creationMessage);
         setTimeout(() => setSuccessMsg(""), 4000);
         // Reset form
         setFormTitle("");
@@ -360,8 +405,8 @@ export default function AdminJobsManagementPage() {
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="p-3 bg-emerald-950/80 border border-emerald-800 text-emerald-300 rounded-xl text-xs flex items-center space-x-2">
-            <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+          <div className={`p-3 rounded-xl border text-xs flex items-center space-x-2 ${successMsg.toLowerCase().includes("but telegram did not accept") ? "bg-amber-950/70 border-amber-800 text-amber-200" : "bg-emerald-950/80 border-emerald-800 text-emerald-300"}`}>
+            {successMsg.toLowerCase().includes("but telegram did not accept") ? <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" /> : <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />}
             <span>{successMsg}</span>
           </div>
         )}
@@ -575,7 +620,7 @@ export default function AdminJobsManagementPage() {
                           <div className="space-y-1.5">
                             <div>{getTelegramBadge(job)}</div>
                             <div className="flex items-center space-x-1.5">
-                              {job.status === "PUBLISHED" && job.telegram_channel_status !== "POSTED_TO_CHANNEL" && (
+                              {job.status === "PUBLISHED" && !["POSTED_TO_CHANNEL", "UNCERTAIN_DELIVERY"].includes(job.telegram_channel_status) && (
                                 <button
                                   onClick={() => handleQuickBroadcast(job)}
                                   disabled={quickBroadcastingId === job.id}

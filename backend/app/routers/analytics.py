@@ -289,12 +289,17 @@ async def update_admin_alert_status(
 # 4. BACKGROUND AUTOMATION ENGINE
 # =========================================================================
 
-@router.post("/automation/run")
+@router.post("/automation/run", dependencies=[Depends(get_current_admin)])
 async def trigger_automation_task(
     payload: RunAutomationRequest,
     db: AsyncSession = Depends(get_db)
 ):
     task_name = payload.task_name.upper()
+    if task_name != "EXPIRE_OLD_JOBS":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Automation task '{task_name}' is not implemented. No task was run.",
+        )
     start_time = utc_now()
     records_processed = 0
 
@@ -351,7 +356,7 @@ async def trigger_automation_task(
     }
 
 
-@router.get("/automation/logs")
+@router.get("/automation/logs", dependencies=[Depends(get_current_admin)])
 async def get_automation_logs(
     limit: int = Query(20, ge=1, le=50),
     db: AsyncSession = Depends(get_db)

@@ -111,7 +111,7 @@ export default function SchoolEducationHomePage() {
 
       {/* 2. CLASS FILTER SWITCHER */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-2 border border-slate-200 dark:border-slate-800 flex items-center justify-center space-x-2 w-fit mx-auto">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-2 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-center gap-1.5 max-w-full mx-auto">
           {[
             { id: "ALL", label: "All Classes (10, 11, 12)" },
             { id: "10", label: "Class 10 (SSLC / Matric)" },
@@ -121,7 +121,7 @@ export default function SchoolEducationHomePage() {
             <button
               key={tab.id}
               onClick={() => setSelectedClass(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] ${
                 selectedClass === tab.id
                   ? "bg-[#102D59] dark:bg-blue-600 text-white shadow-md"
                   : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -133,7 +133,18 @@ export default function SchoolEducationHomePage() {
         </div>
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 space-y-12">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-12">
+        {/* Independent Student Guide Notice */}
+        <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-4 text-xs text-[#526983] flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold text-[#152B4B]">Independent Study & School Resource Guide</p>
+            <p className="leading-relaxed">
+              ExamHub India is an independent educational portal providing links to official board notifications, curriculum resources, and authorized digital textbooks (NCERT/State boards). ExamHub does not issue official mark sheets, admit cards, or hold examinations.
+            </p>
+          </div>
+        </div>
+
         {/* 2.5 INTERACTIVE CHAPTER-WISE STUDY CENTER & VIDEO CLASSES */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">

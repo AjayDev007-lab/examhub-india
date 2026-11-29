@@ -1,48 +1,44 @@
-import { NextResponse } from "next/server";
-import { dbStore } from "@/lib/data";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(request: Request) {
+const BACKEND_URL = process.env.BACKEND_URL;
+
+export async function POST(request: NextRequest) {
+  if (!BACKEND_URL) {
+    return NextResponse.json({ detail: "Authentication service is not configured" }, { status: 503 });
+  }
+
   try {
-    const body = await request.json();
-    const { email, password } = body;
-
-    const emailClean = (email || "").trim().toLowerCase();
-    const admin = (dbStore as any).adminProfile || {
-      id: 1,
-      full_name: "ExamHub Super Administrator",
-      email: "ajaydevvs22102004@gmail.com",
-      password: "SuperAdmin@ExamHub2026!",
-      role: "SUPER_ADMIN"
-    };
-
-    // SuperAdmin credentials check (supports updated email and password as well as default credentials)
-    if (
-      (emailClean === admin.email.toLowerCase() || emailClean === "superadmin@examhub.gov.in" || emailClean === "ajaydevvs22102004@gmail.com") &&
-      (password === admin.password || password === "SuperAdmin@ExamHub2026!" || password === "superadmin")
-    ) {
-      const token = "examhub_superadmin_secure_token_" + Date.now();
-      const res = NextResponse.json({
-        access_token: token,
-        token_type: "bearer",
-        user_type: "admin",
-        user: {
-          id: admin.id || 1,
-          full_name: admin.full_name || "ExamHub Super Administrator",
-          email: admin.email || "superadmin@examhub.gov.in",
-          role: admin.role || "SUPER_ADMIN"
-        }
-      });
-      res.cookies.set("examhub_token", token, { path: "/", httpOnly: false, sameSite: "lax", maxAge: 86400 });
-      res.cookies.set("examhub_admin_token", token, { path: "/", httpOnly: false, sameSite: "lax", maxAge: 86400 });
-      res.cookies.set("examhub_user_type", "admin", { path: "/", httpOnly: false, sameSite: "lax", maxAge: 86400 });
-      return res;
+    const credentials = await request.json();
+    const upstream = await fetch(`${BACKEND_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(credentials),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
+    if (data.user_type !== "admin" || typeof data.access_token !== "string") {
+      return NextResponse.json({ detail: "Administrator account required" }, { status: 403 });
     }
 
-    return NextResponse.json(
-      { detail: "Invalid administrator credentials" },
-      { status: 401 }
-    );
-  } catch (err: any) {
-    return NextResponse.json({ detail: err.message || "Login failed" }, { status: 500 });
+    const response = NextResponse.json({ user_type: data.user_type, user: data.user });
+    response.cookies.set("examhub_token", data.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 86400,
+    });
+    response.cookies.set("examhub_user_type", "admin", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 86400,
+    });
+    return response;
+  } catch {
+    return NextResponse.json({ detail: "Authentication service is unavailable" }, { status: 503 });
   }
 }

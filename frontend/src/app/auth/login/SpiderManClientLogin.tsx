@@ -1,30 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { 
   Lock, Mail, ArrowRight, AlertCircle, RefreshCw, 
   CheckCircle2, Eye, EyeOff, Zap, Award, Volume2, VolumeX,
   GraduationCap, BookOpen, ShieldCheck, Info
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
-import { 
-  isFirebaseConfigured, 
-  auth, 
-  db,
-  signInWithEmailAndPassword, 
-  onAuthStateChanged,
-  doc,
-  getDoc,
-  formatFirebaseAuthError
-} from "@/lib/firebase";
 import SpiderManLive3DCanvas, { SpiderManActionState } from "@/components/SpiderManLive3DCanvas";
 import { soundEngine } from "@/lib/spidermanAudio";
 
 export default function SpiderManClientLogin() {
-  const router = useRouter();
-
   // Real-Time 3D Superhero Animation Controller State
   const [spiderAction, setSpiderAction] = useState<SpiderManActionState>("idle");
   const [typingProgress, setTypingProgress] = useState(0);
@@ -37,21 +24,6 @@ export default function SpiderManClientLogin() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loginSuccess, setLoginSuccess] = useState(false);
-
-  // Check persistent session on mount
-  useEffect(() => {
-    if (isFirebaseConfigured && auth) {
-      const unsubscribe = onAuthStateChanged(auth, (user) => {
-        if (user) {
-          const userToken = localStorage.getItem("examhub_token");
-          if (userToken) {
-            router.push("/dashboard");
-          }
-        }
-      });
-      return () => unsubscribe();
-    }
-  }, [router]);
 
   // Sound Engine Toggle
   const toggleSound = () => {
@@ -107,99 +79,7 @@ export default function SpiderManClientLogin() {
     setSpiderAction("focused_login");
 
     try {
-      // 1. Check if logging in as Super Admin
-      const isAdminEmail = 
-        emailClean === "ajaydevvs22102004@gmail.com" || 
-        emailClean === "superadmin@examhub.gov.in" || 
-        emailClean === "admin@examhub.in";
-
-      if (isAdminEmail) {
-        const isAdminPassword = 
-          password === "SuperAdmin@ExamHub2026!" || 
-          password === "superadmin" || 
-          password === "admin123";
-
-        if (isAdminPassword) {
-          const adminUser = {
-            id: 1,
-            full_name: "ExamHub Super Administrator",
-            email: emailClean,
-            role: "SUPER_ADMIN"
-          };
-          const token = "examhub_admin_secure_token_" + Date.now();
-
-          localStorage.setItem("examhub_admin_token", token);
-          localStorage.setItem("examhub_admin_user", JSON.stringify(adminUser));
-          document.cookie = `examhub_token=${token}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_admin_token=${token}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_user_type=admin; path=/; max-age=86400; SameSite=Lax`;
-
-          setLoginSuccess(true);
-          setSpiderAction("celebrate");
-
-          setTimeout(() => {
-            window.location.href = "/admin/dashboard";
-          }, 1200);
-          return;
-        } else {
-          setErrorMsg("Incorrect password entered. Please verify your password.");
-          setSpiderAction("error");
-          setLoading(false);
-          return;
-        }
-      }
-
-      // 2. Official Firebase Authentication (Single Source of Truth)
-      if (isFirebaseConfigured && auth) {
-        try {
-          const cred = await signInWithEmailAndPassword(auth, emailClean, password);
-          const user = cred.user;
-          const idToken = await user.getIdToken();
-
-          let studentProfile = {
-            uid: user.uid,
-            email: user.email || emailClean,
-            full_name: user.displayName || user.email?.split("@")[0] || "Student",
-            role: "student"
-          };
-
-          if (db) {
-            try {
-              const userSnap = await getDoc(doc(db, "students", user.uid));
-              if (userSnap.exists()) {
-                const data = userSnap.data();
-                studentProfile = {
-                  uid: user.uid,
-                  email: data.email || user.email || emailClean,
-                  full_name: data.fullName || user.displayName || "Student",
-                  role: data.role || "student"
-                };
-              }
-            } catch (_) {}
-          }
-
-          localStorage.setItem("examhub_token", idToken);
-          localStorage.setItem("examhub_user", JSON.stringify(studentProfile));
-          document.cookie = `examhub_token=${idToken}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_user_type=student; path=/; max-age=86400; SameSite=Lax`;
-
-          setLoginSuccess(true);
-          setSpiderAction("celebrate");
-
-          setTimeout(() => {
-            window.location.href = "/dashboard";
-          }, 1200);
-          return;
-        } catch (fbErr: any) {
-          const friendlyMsg = formatFirebaseAuthError(fbErr);
-          setErrorMsg(friendlyMsg);
-          setSpiderAction("error");
-          setLoading(false);
-          return;
-        }
-      }
-
-      // 3. Fallback to Backend Authentication API when Firebase credentials are not yet configured
+      // All sessions are issued by the backend and stored in an HttpOnly cookie by this app.
       try {
         const res = await fetchApi("/api/auth/login", {
           method: "POST",
@@ -208,11 +88,7 @@ export default function SpiderManClientLogin() {
 
         const isUserAdmin = res.user_type === "admin" || res.user?.role === "SUPER_ADMIN";
         if (isUserAdmin) {
-          localStorage.setItem("examhub_admin_token", res.access_token);
           localStorage.setItem("examhub_admin_user", JSON.stringify(res.user));
-          document.cookie = `examhub_token=${res.access_token}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_admin_token=${res.access_token}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_user_type=admin; path=/; max-age=86400; SameSite=Lax`;
 
           setLoginSuccess(true);
           setSpiderAction("celebrate");
@@ -221,10 +97,7 @@ export default function SpiderManClientLogin() {
             window.location.href = "/admin/dashboard";
           }, 1200);
         } else {
-          localStorage.setItem("examhub_token", res.access_token);
           localStorage.setItem("examhub_user", JSON.stringify(res.user));
-          document.cookie = `examhub_token=${res.access_token}; path=/; max-age=86400; SameSite=Lax`;
-          document.cookie = `examhub_user_type=student; path=/; max-age=86400; SameSite=Lax`;
 
           setLoginSuccess(true);
           setSpiderAction("celebrate");

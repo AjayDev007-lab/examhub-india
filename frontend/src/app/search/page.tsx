@@ -26,6 +26,7 @@ function GlobalSearchContent() {
   const [results, setResults] = useState<GlobalSearchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [searchError, setSearchError] = useState(false);
 
   useEffect(() => {
     if (initialQ) {
@@ -40,15 +41,19 @@ function GlobalSearchContent() {
       return;
     }
     setLoading(true);
+    setSearchError(false);
     setHasSearched(true);
     try {
       const res = await fetch(`/api/search?q=${encodeURIComponent(qStr.trim())}&category=${catStr}`);
       const data = await res.json();
       if (data.results) {
         setResults(data.results);
+      } else {
+        setSearchError(true);
       }
     } catch (_) {
       setResults([]);
+      setSearchError(true);
     } finally {
       setLoading(false);
     }
@@ -68,8 +73,7 @@ function GlobalSearchContent() {
     { id: "ALL", label: "All Content" },
     { id: "GOVT_JOB", label: "Government Jobs" },
     { id: "IT_JOB", label: "IT & Tech Jobs" },
-    { id: "UNIVERSITY_PAPER", label: "University Papers" },
-    { id: "SCHOOL_CHAPTER", label: "School Notes & Videos" }
+    { id: "EXAM", label: "Exam Updates" }
   ];
 
   return (
@@ -81,7 +85,7 @@ function GlobalSearchContent() {
             Smart Global Search
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
-            Instantly search across thousands of verified Government Jobs, IT Openings, University Question Papers, and School Chapters.
+            Search current job notices, published exam updates, and examination records.
           </p>
 
           <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-2xl mx-auto">
@@ -145,13 +149,11 @@ function GlobalSearchContent() {
               <span className="text-xs text-slate-400 block font-semibold">Recommended topics:</span>
               <div className="flex flex-wrap gap-2">
                 {[
-                  "Electricity Class 10",
-                  "Current Electricity Class 12",
-                  "Anna University Computer Networks",
-                  "Zoho Full Stack Developer",
-                  "UPSC Civil Services",
-                  "SSC CGL 2026",
-                  "University of Madras Corporate Accounting"
+                  "UPSC",
+                  "SSC",
+                  "NEET",
+                  "Railway recruitment",
+                  "IT developer"
                 ].map((s, idx) => (
                   <button
                     key={idx}
@@ -169,6 +171,12 @@ function GlobalSearchContent() {
               {[1, 2, 3].map(i => (
                 <div key={i} className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse h-16"></div>
               ))}
+            </div>
+          ) : searchError ? (
+            <div className="text-center py-12 space-y-3">
+              <Search className="w-10 h-10 text-amber-500 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Search is temporarily unavailable</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">Please try again later or browse the exam and job sections directly.</p>
             </div>
           ) : results.length === 0 ? (
             <div className="text-center py-12 space-y-3">

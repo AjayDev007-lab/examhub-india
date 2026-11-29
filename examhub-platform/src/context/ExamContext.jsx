@@ -74,47 +74,17 @@ export function ExamProvider({ children }) {
     setRegistrations(updatedRegs);
     localStore.saveRegistrations(updatedRegs);
 
-    // Auto-generate Hall Ticket for registered student
-    const newHT = {
-      id: `ht_${Date.now()}`,
-      examId: exam.id,
-      examName: exam.name,
-      examCode: exam.code || "EXAM-2026",
-      studentId: student.studentId || student.uid,
-      studentUid: student.uid || "std_001",
-      studentName: student.fullName.toUpperCase(),
-      rollNumber: `2604${Math.floor(100000 + Math.random() * 900000)}`,
-      registrationNumber: newReg.registrationNumber,
-      examDate: exam.date,
-      examTime: "09:30 AM to 12:30 PM IST",
-      reportingTime: "08:00 AM",
-      gateClosingTime: "09:00 AM",
-      centreName: "ExamHub India Verified CBT Center 04",
-      centreCode: "IN-CBT-042",
-      centreAddress: `${student.district || "Metropolitan"}, ${student.state || "India"} — Testing Hub Alpha`,
-      photoUrl: student.photoUrl || "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&q=80&w=256",
-      barcodeValue: `EH${newReg.registrationNumber}`,
-      instructions: [
-        "Candidate must bring printed copy of this Hall Ticket along with valid Photo ID.",
-        "Report before gate closing time. No entry will be permitted under any circumstances after closure.",
-        "Electronic gadgets, mobile phones, and calculators are strictly forbidden."
-      ]
-    };
-
-    const updatedHTs = [newHT, ...hallTickets];
-    setHallTickets(updatedHTs);
-    localStore.saveHallTickets(updatedHTs);
-
-    // Create a personalized notification
+    // This prototype records a local sample only. Official registration and tickets
+    // must come from the examination authority and are never generated here.
     addNotification({
-      title: `Registration Confirmed: ${exam.name}`,
+      title: `Sample registration saved: ${exam.name}`,
       category: "Exams",
-      content: `Your application has been accepted with Reg No: ${newReg.registrationNumber}. Your official Hall Ticket has been generated.`,
+      content: `This local prototype saved a sample registration reference (${newReg.registrationNumber}). It is not an official application and does not create a hall ticket.`,
       link: "hall-tickets",
       priority: "HIGH"
     });
 
-    return { registration: newReg, hallTicket: newHT };
+    return { registration: newReg, hallTicket: null };
   };
 
   // Hall Ticket retrieval

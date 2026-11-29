@@ -1,7 +1,7 @@
-export const dynamic = "force-dynamic";
+"use client";
 
-import SpiderManClientLogin from "@/app/auth/login/SpiderManClientLogin";
+import LoginPage from "@/app/auth/login/page";
 
 export default function StudentDirectLoginRoute() {
-  return <SpiderManClientLogin />;
+  return <LoginPage />;
 }

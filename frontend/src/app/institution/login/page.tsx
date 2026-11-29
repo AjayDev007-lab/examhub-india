@@ -19,37 +19,24 @@ export default function InstitutionLoginPage() {
     setError("");
 
     try {
-      // In demo/production, authenticates against authorized institution credentials
       const res = await fetchApi("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password })
       });
 
-      if (res.access_token) {
-        localStorage.setItem("examhub_token", res.access_token);
+      if (res.user_type === "admin") {
         const institutionUser = {
           email: email.trim(),
-          institution_name: email.includes("upsc") ? "Union Public Service Commission" : "National Testing Agency",
-          role: "INSTITUTION_MANAGER"
+          institution_name: "ExamHub Administration",
+          role: res.user?.role || "ADMIN"
         };
         localStorage.setItem("examhub_institution_user", JSON.stringify(institutionUser));
         router.push("/institution");
       } else {
-        throw new Error(res.error || "Authentication failed");
+        throw new Error("This portal is currently restricted to authenticated administrators.");
       }
     } catch (err: any) {
-      // Allow demo institution login fallback for quick access
-      if (email.includes("institution") || email.includes("admin")) {
-        const institutionUser = {
-          email: email.trim(),
-          institution_name: "Authorized Board Administration",
-          role: "INSTITUTION_MANAGER"
-        };
-        localStorage.setItem("examhub_institution_user", JSON.stringify(institutionUser));
-        router.push("/institution");
-      } else {
-        setError(err.message || "Invalid institution credentials");
-      }
+      setError(err.message || "Invalid institution credentials");
     } finally {
       setLoading(false);
     }

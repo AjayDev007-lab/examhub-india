@@ -1,6 +1,6 @@
-# EXAMHUB INDIA — Production Educational Platform
+# EXAMHUB INDIA — UI Prototype
 
-A complete, production-ready futuristic student examination and academic accreditation portal built with **React**, **Vite**, **Tailwind CSS**, and **Firebase** (Authentication, Firestore, Storage) with seamless localStore persistence fallback.
+A visual prototype built with **React**, **Vite**, **Tailwind CSS**, and optional Firebase Authentication. The exam catalog and announcements include sample content, while registrations are stored in the browser. This app is not an official exam authority and does not issue real registrations, hall tickets, results, or scorecards. Do not use its sample records as current exam guidance.
 
 ---
 

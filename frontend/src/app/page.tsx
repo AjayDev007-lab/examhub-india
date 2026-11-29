@@ -4,536 +4,438 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Search, Briefcase, Laptop, GraduationCap, BookOpen, Sparkles,
-  ArrowRight, CheckCircle2, Building2, MapPin, Calendar, Clock,
-  DollarSign, Download, ShieldCheck, ChevronRight, Send, ArrowUpRight,
-  ExternalLink, Layers
+  Search, ArrowRight, Calendar, ExternalLink, CheckCircle2,
+  BookOpen, Briefcase, Award, GraduationCap, ChevronRight,
+  Info, ShieldCheck
 } from "lucide-react";
-import { initialITJobs, initialUniversityQuestionPapers, initialSchoolChapters } from "@/lib/platformData";
+import { Badge, OfficialSourceNotice } from "@/components/DesignSystem";
 
 export default function HomePage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
-  const [govtJobs, setGovtJobs] = useState<any[]>([]);
-  const [itJobs] = useState<any[]>(initialITJobs.slice(0, 4));
-  const [univPapers] = useState<any[]>(initialUniversityQuestionPapers.slice(0, 4));
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [jobsUnavailable, setJobsUnavailable] = useState(false);
+  const [upcomingDates, setUpcomingDates] = useState<any[]>([]);
+  const [datesUnavailable, setDatesUnavailable] = useState(false);
 
   useEffect(() => {
-    fetch("/api/jobs?limit=4")
-      .then(r => r.json())
-      .then(d => {
-        const list = Array.isArray(d) ? d : (d.jobs || []);
-        setGovtJobs(list);
+    fetch("/api/jobs?limit=5")
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error("Jobs unavailable");
+        const list = Array.isArray(data) ? data : data.jobs || [];
+        setJobs(list);
       })
-      .catch(() => {});
+      .catch(() => setJobsUnavailable(true))
+      .finally(() => setLoadingJobs(false));
+    fetch("/api/updates?category=EXAM&limit=3")
+      .then(async (r) => {
+        const data = await r.json();
+        if (!r.ok) throw new Error("Dates unavailable");
+        const list = data.updates || [];
+        setUpcomingDates(list.slice(0, 3).map((update: any) => {
+          const dateValue = update.important_dates?.exam_date || update.important_dates?.application_end || update.publication_date;
+          const parsedDate = dateValue ? new Date(dateValue) : null;
+          return {
+            title: update.title,
+            authority: update.organization,
+            dateLabel: parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "See source notice",
+            officialUrl: update.official_notification_url || update.source_url,
+          };
+        }));
+      })
+      .catch(() => setDatesUnavailable(true));
   }, []);
 
-  function handleSearchSubmit(e: React.FormEvent) {
+  const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
-  }
+  };
 
-  const primaryPillars = [
+  const tasks = [
     {
-      title: "Government Jobs",
-      description: "Central, State, Railway, SSC, UPSC, Banking & Defence notifications with official PDF links.",
+      title: "Find an exam",
+      description: "Dates, who can apply, and how",
+      href: "/updates/exams",
+      tag: "Dates & rules",
+      iconBg: "bg-[#EAF1FF]",
+      iconColor: "#245FDB",
+      icon: (
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#245FDB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      ),
+    },
+    {
+      title: "Check a result",
+      description: "Go to the official result page",
+      href: "/results",
+      tag: "Official portals",
+      iconBg: "bg-[#E9F6EF]",
+      iconColor: "#26845D",
+      icon: (
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#26845D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      ),
+    },
+    {
+      title: "Find a job",
+      description: "Open roles and last dates",
       href: "/jobs",
-      badge: "Verified Vacancies",
-      icon: Briefcase,
-      color: "from-blue-600 to-indigo-700",
-      accent: "text-blue-400"
+      tag: "Open opportunities",
+      iconBg: "bg-[#FFF3DF]",
+      iconColor: "#B57812",
+      icon: (
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#B57812" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+      ),
     },
     {
-      title: "IT & Tech Careers",
-      description: "Software Engineer, Full Stack, Data Analyst & AI roles for freshers and experienced pros.",
-      href: "/jobs/it",
-      badge: "Top Tech Employers",
-      icon: Laptop,
-      color: "from-sky-600 to-blue-700",
-      accent: "text-sky-400"
-    },
-    {
-      title: "University Question Papers",
-      description: "Previous semester examination question papers for Anna University, Madras, Bharathiar & more.",
-      href: "/university",
-      badge: "Semesters 1 - 8",
-      icon: GraduationCap,
-      color: "from-purple-600 to-indigo-700",
-      accent: "text-purple-400"
-    },
-    {
-      title: "School Learning & Notes",
-      description: "CBSE & State Board Classes 6-12 chapter summaries, YouTube lessons, NCERT PDFs & quizzes.",
+      title: "Study help",
+      description: "Notes, syllabus, and past papers",
       href: "/school",
-      badge: "Classes 6 to 12",
-      icon: BookOpen,
-      color: "from-emerald-600 to-teal-700",
-      accent: "text-emerald-400"
+      tag: "Classes 6–12 & College",
+      iconBg: "bg-[#F2ECFF]",
+      iconColor: "#7654BE",
+      icon: (
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#7654BE" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+      ),
     },
-    {
-      title: "AI Career Tools",
-      description: "AI Job Eligibility Checker, custom career roadmaps, and automated deadline rescue trackers.",
-      href: "/ai-tools",
-      badge: "100% Free for Students",
-      icon: Sparkles,
-      color: "from-amber-600 to-orange-700",
-      accent: "text-amber-400"
-    }
   ];
 
   return (
-    <div className="space-y-16 pb-20 font-sans selection:bg-blue-600 selection:text-white">
-      {/* ================================================================= */}
-      {/* 1. HERO SECTION & SMART GLOBAL SEARCH                             */}
-      {/* ================================================================= */}
-      <section className="bg-gradient-to-b from-[#081629] via-[#0f2746] to-[#081629] text-white pt-16 pb-20 px-4 sm:px-6 lg:px-8 border-b border-blue-900/40 relative overflow-hidden">
-        {/* Subtle Background Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-blue-500/10 blur-3xl pointer-events-none rounded-full"></div>
+    <div className="space-y-12 pb-16">
+      
+      {/* 1. HERO SECTION (Clean, Warm Navy & White, High-Trust) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+        <div className="relative rounded-3xl bg-gradient-to-br from-[#F2F7FF] to-[#E8F1FF] border border-[#D9E6F7] p-6 sm:p-10 lg:p-12 overflow-hidden shadow-sm">
+          
+          {/* Subtle Decorative Geometry */}
+          <div className="absolute right-0 top-0 w-96 h-96 bg-blue-200/40 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+          <div className="absolute right-32 bottom-0 w-64 h-64 bg-amber-100/50 rounded-full blur-2xl pointer-events-none -mb-20"></div>
 
-        <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold shadow-sm">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Official Government Portals • Top IT Drives • College Archives • School Education</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight">
-            Everything You Need for <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-emerald-300">
-              Exams, Careers & Learning
-            </span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            ExamHub India is your centralized educational technology platform. Access verified government recruitment, IT tech jobs, university semester question papers, and school learning resources.
-          </p>
-
-          {/* Unified Global Search Bar */}
-          <form onSubmit={handleSearchSubmit} className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center gap-2 pt-2">
-            <div className="relative w-full">
-              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search jobs, subjects (e.g. 12th Physics), universities, or IT companies..."
-                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-500 shadow-2xl transition-all"
-              />
+          <div className="relative z-10 max-w-2xl space-y-4">
+            
+            {/* Guide Badge */}
+            <div className="inline-flex items-center gap-2 bg-white border border-[#D8E4F6] px-3.5 py-1 rounded-full text-xs font-bold text-[#435D7B] shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-[#2B9B6B]"></span>
+              A HELPFUL GUIDE FOR STUDENTS
             </div>
-            <button
-              type="submit"
-              className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition-all shadow-lg shadow-blue-600/30 shrink-0"
-            >
-              Explore
-            </button>
-          </form>
 
-          {/* Quick Search Tags */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs text-slate-400">
-            <span>Trending:</span>
-            {[
-              { label: "UPSC CSE 2026", q: "UPSC" },
-              { label: "SSC CGL", q: "SSC" },
-              { label: "Zoho Careers", q: "Zoho" },
-              { label: "Anna University Papers", q: "Anna University" },
-              { label: "Class 10 Science", q: "Electricity Class 10" }
-            ].map((t, idx) => (
-              <button
-                key={idx}
-                onClick={() => router.push(`/search?q=${encodeURIComponent(t.q)}`)}
-                className="hover:text-blue-300 underline underline-offset-4 transition-colors"
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+            {/* Core Question Headline */}
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#152B4B] tracking-tight leading-tight">
+              What do you need<br />help with today?
+            </h1>
 
-      {/* ================================================================= */}
-      {/* 2. FIVE PRIMARY PLATFORM PILLARS                                  */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {primaryPillars.map((pillar, idx) => {
-            const Icon = pillar.icon;
-            return (
-              <Link
-                key={idx}
-                href={pillar.href}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 shadow-xl hover:shadow-2xl transition-all flex flex-col justify-between space-y-4 group"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                      {pillar.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                    {pillar.title}
-                  </h3>
-
-                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">
-                    {pillar.description}
-                  </p>
-                </div>
-
-                <div className="flex items-center text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
-                  <span>Enter Section</span>
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* 3. LATEST GOVERNMENT RECRUITMENT NOTIFICATIONS                   */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                Latest Government Recruitment
-              </h2>
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              Central & State official notifications verified from UPSC, SSC, Railways, Banking, and Posts.
+            <p className="text-sm sm:text-base text-[#62748C] leading-relaxed max-w-xl">
+              Find exam dates, official results, job notifications, and study resources in one calm, dependable place.
             </p>
-          </div>
 
-          <Link
-            href="/jobs"
-            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 self-start sm:self-auto"
-          >
-            <span>View All Government Jobs</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {govtJobs.map((job) => {
-            const isExpired = job.is_expired || (job.application_end_date && new Date(job.application_end_date).getTime() < Date.now());
-
-            return (
-              <div
-                key={job.id}
-                className={`p-5 rounded-2xl bg-white dark:bg-slate-900 border transition-all shadow-sm hover:shadow-md flex flex-col justify-between space-y-4 ${
-                  isExpired
-                    ? "border-slate-200 dark:border-slate-800 opacity-80"
-                    : "border-slate-200/90 dark:border-slate-800/90 hover:border-blue-400 dark:hover:border-blue-600"
-                }`}
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                      {job.organization_name}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {isExpired ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                          Applications Closed
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                          Active Recruitment
-                        </span>
-                      )}
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {job.vacancies_count ? `${job.vacancies_count.toLocaleString()} Posts` : "Recruitment"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                    {job.title}
-                  </h3>
-
-                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
-                    {job.job_description}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
-                    <span className="flex items-center gap-1 text-slate-500">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" /> {job.location}
-                    </span>
-                    <span className={`flex items-center gap-1 font-semibold ${
-                      isExpired ? "text-amber-600 dark:text-amber-400" : "text-slate-500"
-                    }`}>
-                      <Calendar className="w-3.5 h-3.5" /> 
-                      {isExpired
-                        ? `Ended: ${job.application_end_date ? new Date(job.application_end_date).toLocaleDateString("en-IN") : "Archived"}`
-                        : `Deadline: ${job.application_end_date ? new Date(job.application_end_date).toLocaleDateString("en-IN") : "Active"}`}
-                    </span>
-                  </div>
+            {/* Search Bar */}
+            <form onSubmit={handleSearchSubmit} className="pt-2">
+              <div className="relative flex flex-col sm:flex-row items-stretch gap-2 bg-white rounded-2xl border border-[#CFD9E7] p-2 shadow-sm focus-within:border-[#245FDB] focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                <div className="flex-1 flex items-center px-3 gap-3">
+                  <Search className="w-5 h-5 text-[#6D7F95] shrink-0" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search an exam, result, or job name..."
+                    className="w-full text-sm sm:text-base text-[#152B4B] placeholder-[#7A8AA0] bg-transparent focus:outline-none py-2"
+                  />
                 </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px] flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Official Source Verified
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/jobs/${job.slug || job.id}`}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all"
-                    >
-                      {isExpired ? "Archived Notice" : "Details"}
-                    </Link>
-                    {isExpired ? (
-                      <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 font-semibold text-xs cursor-default">
-                        Closed
-                      </span>
-                    ) : (
-                      <a
-                        href={job.official_application_url || "https://upsc.gov.in"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1 shadow-sm"
-                      >
-                        <span>Apply</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
-                </div>
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-xl bg-[#245FDB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <span>Find it</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
-            );
-          })}
+            </form>
+
+            {/* Quick Suggestions */}
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#62748C]">
+              <span>Try:</span>
+              {[
+                { name: "UPSC Civil Services", href: "/search?q=UPSC" },
+                { name: "NEET UG", href: "/search?q=NEET" },
+                { name: "Board Results", href: "/results" },
+                { name: "Govt Jobs", href: "/jobs" },
+                { name: "Class 10 & 12", href: "/school" }
+              ].map((pill) => (
+                <Link
+                  key={pill.name}
+                  href={pill.href}
+                  className="px-2.5 py-1 rounded-full bg-white border border-[#D9E4F2] text-[#245FDB] hover:bg-blue-50 font-semibold transition-colors"
+                >
+                  {pill.name}
+                </Link>
+              ))}
+            </div>
+
+          </div>
         </div>
       </section>
 
-      {/* ================================================================= */}
-      {/* 4. VERIFIED IT & TECH CAREERS                                     */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-2">
+      {/* 2. TASK CARDS: "START WITH WHAT YOU NEED" */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Laptop className="w-6 h-6 text-sky-500" />
-              <span>IT & Software Industry Openings</span>
+            <h2 className="text-xl sm:text-2xl font-black text-[#152B4B] tracking-tight">
+              Start with what you need
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Fresher hiring drives, product software roles, and remote opportunities from verified tech firms.
+            <p className="text-xs sm:text-sm text-[#62748C]">
+              Choose what you are trying to do today
             </p>
           </div>
-
           <Link
-            href="/jobs/it"
-            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 self-start sm:self-auto"
+            href="/search"
+            className="hidden sm:inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#245FDB] hover:underline"
           >
-            <span>Explore All IT Jobs</span>
-            <ChevronRight className="w-4 h-4" />
+            See all topics <span>›</span>
           </Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {itJobs.map(job => (
-            <div
-              key={job.id}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-blue-400 dark:hover:border-blue-600 transition-all shadow-sm hover:shadow-md flex flex-col justify-between space-y-4"
+          {tasks.map((task) => (
+            <Link
+              key={task.title}
+              href={task.href}
+              className="group bg-white rounded-2xl border border-[#E4EAF2] p-5 shadow-xs hover:shadow-md hover:border-[#CFD9E7] transition-all flex flex-col justify-between"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
-                    {job.category_display}
-                  </span>
-                  <span className="text-[10px] font-semibold text-slate-400">{job.work_mode}</span>
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105" style={{ backgroundColor: task.iconBg }}>
+                  {task.icon}
                 </div>
-
                 <div>
-                  <h4 className="text-xs font-bold text-slate-500 uppercase">{job.company_name}</h4>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 mt-0.5">
+                  <h3 className="text-base font-bold text-[#152B4B] group-hover:text-[#245FDB] transition-colors flex items-center justify-between">
+                    <span>{task.title}</span>
+                    <span className="text-[#245FDB] opacity-0 group-hover:opacity-100 transition-opacity">›</span>
+                  </h3>
+                  <p className="text-xs text-[#62748C] mt-1 leading-relaxed">
+                    {task.description}
+                  </p>
+                </div>
+              </div>
+              <div className="pt-3 mt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
+                {task.tag}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. DATES & DEADLINES: "DON'T MISS THESE DATES" */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          
+          {/* Main List (2 columns on desktop) */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-[#152B4B] tracking-tight">
+                  Don’t miss these dates
+                </h2>
+                <p className="text-xs sm:text-sm text-[#62748C]">
+                  Key application dates and schedules
+                </p>
+              </div>
+              <Link href="/updates/exams" className="text-xs sm:text-sm font-bold text-[#245FDB] hover:underline">
+                See all dates <span>›</span>
+              </Link>
+            </div>
+
+            <div className="space-y-3">
+              {datesUnavailable ? (
+                <div className="rounded-2xl border border-[#E4EAF2] bg-white p-5 text-sm text-slate-600">Current exam updates are unavailable. Please check the source portals directly.</div>
+              ) : upcomingDates.length === 0 ? (
+                <div className="rounded-2xl border border-[#E4EAF2] bg-white p-5 text-sm text-slate-600">No upcoming exam dates are listed right now.</div>
+              ) : upcomingDates.map((item, idx) => (
+                <div
+                  key={`${item.title}-${idx}`}
+                  className="bg-white rounded-2xl border border-[#E4EAF2] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-xs transition-all"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="w-14 h-14 rounded-xl bg-[#F2F6FC] border border-[#E2EAF4] flex flex-col items-center justify-center shrink-0">
+                      <span className="px-1 text-center text-[10px] font-bold leading-tight text-[#62748C]">
+                        {item.dateLabel}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-bold text-[#152B4B] leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-[#62748C]">
+                        {item.authority}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="sm:text-right shrink-0">
+                    <a
+                      href={item.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#245FDB] hover:underline"
+                    >
+                      View source <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Notice & Dates Sidebar */}
+          <div className="bg-white rounded-2xl border border-[#E4EAF2] p-5 space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-[#152B4B]">
+                Helpful reminders
+              </h3>
+              <p className="text-xs text-[#62748C] mt-0.5">
+                Keep these timelines in mind
+              </p>
+            </div>
+
+            <div className="divide-y divide-slate-100 space-y-3 pt-1">
+              <div className="pt-3 first:pt-0">
+                <span className="text-xs font-bold text-amber-700 block">Civil Services & Defence</span>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Check eligibility criteria before applying on upsc.gov.in.
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <span className="text-xs font-bold text-blue-700 block">Board & University Results</span>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Keep your registration roll number and date of birth ready for official portals.
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <span className="text-xs font-bold text-emerald-700 block">Scholarship Applications</span>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Check eligibility and application details with the scholarship provider.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100">
+              <Link
+                href="/dashboard"
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-[#152B4B] transition-colors"
+              >
+                <span>Save dates to your account</span>
+                <span>›</span>
+              </Link>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* 4. RECENT VERIFIED VACANCIES */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-[#152B4B] tracking-tight">
+              Latest public job notifications
+            </h2>
+            <p className="text-xs sm:text-sm text-[#62748C]">
+              Notices with source links where available
+            </p>
+          </div>
+          <Link href="/jobs" className="text-xs sm:text-sm font-bold text-[#245FDB] hover:underline">
+            View all jobs <span>›</span>
+          </Link>
+        </div>
+
+        {loadingJobs ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            Loading latest notifications...
+          </div>
+        ) : jobsUnavailable ? (
+          <div className="rounded-2xl bg-white border border-[#E4EAF2] p-8 text-center text-xs text-slate-600 space-y-2">
+            <p className="font-semibold text-slate-800">Job notices could not be loaded</p>
+            <p>Please try again later or browse the official portals directly.</p>
+          </div>
+        ) : jobs.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-[#E4EAF2] p-8 text-center text-xs text-slate-600 space-y-2">
+            <p className="font-semibold text-slate-800">No active notices currently indexed</p>
+            <p>Check back shortly or visit the official portals directly.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {jobs.slice(0, 3).map((job: any) => (
+              <div
+                key={job.id}
+                className="bg-white rounded-2xl border border-[#E4EAF2] p-5 flex flex-col justify-between hover:shadow-xs transition-all space-y-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <Badge variant="accent">{job.category || "Public Notice"}</Badge>
+                    {job.application_deadline && (
+                      <Badge variant="closing">Closes {job.application_deadline.slice(0, 10)}</Badge>
+                    )}
+                  </div>
+                  <h3 className="text-base font-bold text-[#152B4B] leading-snug line-clamp-2">
                     {job.title}
                   </h3>
+                  <p className="text-xs text-[#62748C] mt-1 font-medium">
+                    {job.organization || "Public Authority"}
+                  </p>
                 </div>
 
-                <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  {job.salary_range}
+                <div className="pt-3 border-t border-[#F0F4F8] flex items-center justify-between text-xs">
+                    <span className="text-[11px] font-semibold text-slate-600">
+                    Source information
+                  </span>
+                  {job.official_url ? (
+                    <a
+                      href={job.official_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-[#245FDB] hover:underline"
+                    >
+                      Official link <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <Link
+                      href={`/jobs/${job.slug || job.id}`}
+                      className="font-bold text-[#245FDB] hover:underline"
+                    >
+                      View notice ›
+                    </Link>
+                  )}
                 </div>
-
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  {job.job_description}
-                </p>
               </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-[10px] text-slate-400 font-mono">{job.experience_level}</span>
-                <Link
-                  href={`/jobs/it?id=${job.id}`}
-                  className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1 shadow-sm"
-                >
-                  <span>View Role</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* 5. COLLEGE & UNIVERSITY QUESTION PAPERS                           */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-2">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <GraduationCap className="w-6 h-6 text-purple-500" />
-              <span>Popular University Semester Question Papers</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Download previous year examination papers for Engineering, Science, Arts & Commerce degrees.
-            </p>
+            ))}
           </div>
-
-          <Link
-            href="/university"
-            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 self-start sm:self-auto"
-          >
-            <span>Browse Full University Archive</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {univPapers.map(paper => (
-            <div
-              key={paper.id}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-purple-400 dark:hover:border-purple-600 transition-all shadow-sm hover:shadow-md flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 block uppercase">
-                  {paper.university_name}
-                </span>
-
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                  {paper.subject_name}
-                </h3>
-
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
-                  <span className="font-bold text-slate-700 dark:text-slate-300">{paper.subject_code}</span>
-                  <span>•</span>
-                  <span>{paper.degree} Sem {paper.semester}</span>
-                </div>
-
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  {paper.description}
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-400 font-mono">{paper.exam_year} {paper.exam_session}</span>
-                <Link
-                  href={`/university?paper_id=${paper.id}`}
-                  className="px-3.5 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold text-xs border border-purple-200 dark:border-purple-800 hover:bg-purple-100 flex items-center gap-1"
-                >
-                  <Download className="w-3 h-3" />
-                  <span>Download</span>
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+        )}
       </section>
 
-      {/* ================================================================= */}
-      {/* 6. SCHOOL LEARNING BY BOARDS & CLASSES                            */}
-      {/* ================================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-2">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <BookOpen className="w-6 h-6 text-emerald-500" />
-              <span>School Education: CBSE & State Boards</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Select your education board to access chapter notes, YouTube lessons, and practice quizzes for Classes 6 to 12.
-            </p>
-          </div>
-
-          <Link
-            href="/school"
-            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 self-start sm:self-auto"
-          >
-            <span>Go to School Learning Portal</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
-          {[
-            { code: "CBSE", name: "CBSE National Board", state: "All India", href: "/school" },
-            { code: "TNSB", name: "Tamil Nadu State Board", state: "Tamil Nadu", href: "/school/chapter/tn-10-sci-ch01" },
-            { code: "ICSE", name: "ICSE / ISC Board", state: "National", href: "/school" },
-            { code: "KSEEB", name: "Karnataka State Board", state: "Karnataka", href: "/school" },
-            { code: "DHSE", name: "Kerala State Board", state: "Kerala", href: "/school" },
-            { code: "BIEAP", name: "Andhra & Telangana", state: "AP / TS", href: "/school" }
-          ].map((board, idx) => (
-            <Link
-              key={idx}
-              href={board.href}
-              className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all shadow-sm hover:shadow-md flex flex-col items-center justify-center space-y-1 group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-xs">
-                {board.code}
-              </div>
-              <h4 className="text-xs font-bold text-slate-800 dark:text-white group-hover:text-emerald-600 transition-colors">
-                {board.name}
-              </h4>
-              <span className="text-[10px] text-slate-400">{board.state}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ================================================================= */}
-      {/* 7. 24/7 AI GUARDIAN & OFFICIAL TELEGRAM CHANNEL BANNER            */}
-      {/* ================================================================= */}
+      {/* 5. INDEPENDENT GUIDE NOTICE CALLOUT */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-r from-[#081629] via-[#0f2746] to-[#081629] text-white border border-blue-900/60 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-3 max-w-xl">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20 text-sky-300 text-xs font-bold">
-              <Send className="w-3.5 h-3.5" />
-              <span>Official Telegram Job & Exam Broadcasts</span>
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-              Get Instant Job Alerts & Exam Dates on Telegram
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Join over thousands of students receiving verified government recruitment notifications, IT drive announcements, and hall ticket releases directly on <strong>@india102210</strong>. Monitored 24/7 by AI Guardian.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
-            <a
-              href="https://t.me/india102210"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-sky-500/30 transition-all"
-            >
-              <Send className="w-4 h-4" />
-              <span>Join @india102210 Channel</span>
-            </a>
-
-            <Link
-              href="/ai-tools"
-              className="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm flex items-center gap-2 border border-slate-700 transition-all"
-            >
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Try AI Tools</span>
-            </Link>
-          </div>
-        </div>
+        <OfficialSourceNotice
+          authorityName="educational and recruitment"
+        />
       </section>
+
     </div>
   );
 }

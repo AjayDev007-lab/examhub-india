@@ -2,14 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ShieldCheck, Lock, Mail, AlertCircle, RefreshCw } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("ajaydevvs22102004@gmail.com");
-  const [password, setPassword] = useState("SuperAdmin@ExamHub2026!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -22,11 +20,7 @@ export default function AdminLoginPage() {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password }),
       });
-      localStorage.setItem("examhub_admin_token", res.access_token);
       localStorage.setItem("examhub_admin_user", JSON.stringify(res.user));
-      document.cookie = `examhub_token=${res.access_token}; path=/; max-age=86400; SameSite=Lax`;
-      document.cookie = `examhub_admin_token=${res.access_token}; path=/; max-age=86400; SameSite=Lax`;
-      document.cookie = `examhub_user_type=admin; path=/; max-age=86400; SameSite=Lax`;
       window.location.href = "/admin/dashboard";
     } catch (err: any) {
       setErrorMsg(err.message || "Invalid administrator credentials");

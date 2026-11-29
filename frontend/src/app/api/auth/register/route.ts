@@ -1,126 +1,42 @@
-import { NextResponse } from "next/server";
-import { dbStore } from "@/lib/data";
+import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+const BACKEND_URL = process.env.BACKEND_URL;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  if (!BACKEND_URL) return NextResponse.json({ detail: "Registration service is not configured" }, { status: 503 });
   try {
     const body = await request.json();
-    const { full_name, email, mobile, password, password_confirm } = body;
-    const confirmPassword = password_confirm || body.confirm_password;
+    const full_name = typeof body.full_name === "string" ? body.full_name.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const password_confirm = body.password_confirm ?? body.confirm_password;
+    if (!full_name) return NextResponse.json({ detail: "Please enter your full name." }, { status: 400 });
+    if (!email || !email.includes("@")) return NextResponse.json({ detail: "Please enter a valid email address." }, { status: 400 });
+    if (password.length < 8) return NextResponse.json({ detail: "Password must be at least 8 characters long." }, { status: 400 });
+    if (password !== password_confirm) return NextResponse.json({ detail: "Passwords do not match." }, { status: 400 });
 
-    if (!full_name || !full_name.trim()) {
-      return NextResponse.json({ detail: "Please enter your full name." }, { status: 400 });
+    const upstream = await fetch(`${BACKEND_URL}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ full_name, email, mobile: body.mobile, password, password_confirm }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
+    if (typeof data.access_token !== "string" || data.user_type !== "student") {
+      return NextResponse.json({ detail: "Registration service returned an invalid session" }, { status: 502 });
     }
-
-    if (!email || !email.trim() || !email.includes("@")) {
-      return NextResponse.json({ detail: "Please enter a valid email address." }, { status: 400 });
-    }
-
-    if (!password || password.length < 8) {
-      return NextResponse.json({ detail: "Password must be at least 8 characters long." }, { status: 400 });
-    }
-
-    if (password !== confirmPassword) {
-      return NextResponse.json({ detail: "Passwords do not match." }, { status: 400 });
-    }
-
-    const emailClean = email.trim().toLowerCase();
-
-    // Check duplicate email in dbStore
-    const existing = dbStore.students.find((s) => s.email.toLowerCase() === emailClean);
-    if (existing) {
-      return NextResponse.json(
-        { detail: "An account with this email address already exists." },
-        { status: 409 }
-      );
-    }
-
-    // Check duplicate mobile in dbStore
-    if (mobile && mobile.trim()) {
-      const mobileClean = mobile.trim();
-      const existingMobile = dbStore.students.find((s) => s.mobile === mobileClean);
-      if (existingMobile) {
-        return NextResponse.json(
-          { detail: "An account with this mobile number already exists." },
-          { status: 409 }
-        );
-      }
-    }
-
-    // 1. Try forwarding to FastAPI backend if available
-    try {
-      const backendRes = await fetch(`${BACKEND_URL}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: full_name.trim(),
-          email: emailClean,
-          mobile: mobile ? mobile.trim() : undefined,
-          password: password,
-          password_confirm: password_confirm,
-        }),
-        signal: AbortSignal.timeout(2000),
-      });
-
-      if (backendRes.ok) {
-        const data = await backendRes.json();
-        // Also register in local dbStore for synchronized frontend state
-        dbStore.students.push({
-          id: data.user?.id || dbStore.students.length + 1,
-          full_name: full_name.trim(),
-          email: emailClean,
-          mobile: mobile ? mobile.trim() : null,
-          password: password,
-          is_active: true,
-          is_verified: true,
-          mobile_verified: Boolean(mobile),
-          created_at: new Date().toISOString(),
-        } as any);
-        return NextResponse.json(data, { status: 201 });
-      } else if (backendRes.status === 409 || backendRes.status === 400) {
-        const errData = await backendRes.json().catch(() => ({}));
-        return NextResponse.json(
-          { detail: errData.detail || "Registration rejected" },
-          { status: backendRes.status }
-        );
-      }
-    } catch (_) {
-      // Backend not running locally; proceed with local store registration
-    }
-
-    // 2. Standalone registration in dbStore
-    const newUser = {
-      id: dbStore.students.length + 1,
-      full_name: full_name.trim(),
-      email: emailClean,
-      mobile: mobile ? mobile.trim() : null,
-      password: password,
-      is_active: true,
-      is_verified: true,
-      mobile_verified: Boolean(mobile),
-      created_at: new Date().toISOString(),
-    };
-
-    dbStore.students.push(newUser as any);
-
-    return NextResponse.json(
-      {
-        access_token: "student_jwt_token_" + Date.now(),
-        token_type: "bearer",
-        user_type: "student",
-        user: {
-          id: newUser.id,
-          full_name: newUser.full_name,
-          email: newUser.email,
-          mobile: newUser.mobile,
-          is_verified: newUser.is_verified,
-          mobile_verified: newUser.mobile_verified,
-        },
-      },
-      { status: 201 }
-    );
-  } catch (err: any) {
-    return NextResponse.json({ detail: err.message || "Registration failed" }, { status: 500 });
+    const { access_token: _accessToken, ...publicSession } = data;
+    const response = NextResponse.json(publicSession, { status: 201 });
+    response.cookies.set("examhub_token", data.access_token, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 86400,
+    });
+    response.cookies.set("examhub_user_type", "student", {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 86400,
+    });
+    return response;
+  } catch {
+    return NextResponse.json({ detail: "Registration service is unavailable" }, { status: 503 });
   }
 }

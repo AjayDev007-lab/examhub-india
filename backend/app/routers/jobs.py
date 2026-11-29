@@ -8,7 +8,8 @@ from pydantic import BaseModel, HttpUrl
 
 from app.database import get_db
 from app.models.models import (
-    JobNotification, JobSource, SavedJob, JobApplication, JobReport, User, AdminUser
+    JobNotification, JobSource, SavedJob, JobApplication, JobReport, User, AdminUser,
+    TelegramJobDelivery
 )
 from app.auth.security import get_current_user, get_optional_user, require_role
 
@@ -72,6 +73,13 @@ class JobApplicationCreate(BaseModel):
     application_number: Optional[str] = None
     application_status: Optional[str] = "APPLIED"
     notes: Optional[str] = None
+
+
+class TelegramDeliveryRecord(BaseModel):
+    channel: str
+    status: str
+    message_id: Optional[str] = None
+    error_message: Optional[str] = None
 
 
 @router.get("")
@@ -169,6 +177,16 @@ async def list_jobs(
     result = await db.execute(query)
     jobs = result.scalars().all()
 
+    latest_delivery_by_job = {}
+    if jobs:
+        delivery_result = await db.execute(
+            select(TelegramJobDelivery)
+            .where(TelegramJobDelivery.job_id.in_([job.id for job in jobs]))
+            .order_by(desc(TelegramJobDelivery.attempted_at), desc(TelegramJobDelivery.id))
+        )
+        for delivery in delivery_result.scalars().all():
+            latest_delivery_by_job.setdefault(delivery.job_id, delivery)
+
     # User saved IDs
     saved_job_ids = set()
     if current_user:
@@ -229,7 +247,16 @@ async def list_jobs(
             "is_expired": is_expired,
             "is_saved": j.id in saved_job_ids,
             "published_at": j.published_at.isoformat() if j.published_at else None,
-            "last_verified_at": j.last_verified_at.isoformat() if j.last_verified_at else None
+            "last_verified_at": j.last_verified_at.isoformat() if j.last_verified_at else None,
+            "telegram_channel_status": (
+                "POSTED_TO_CHANNEL" if latest_delivery_by_job.get(j.id) and latest_delivery_by_job[j.id].status == "SENT"
+                else "FAILED" if latest_delivery_by_job.get(j.id) and latest_delivery_by_job[j.id].status == "FAILED"
+                else "UNCERTAIN_DELIVERY" if latest_delivery_by_job.get(j.id) and latest_delivery_by_job[j.id].status == "UNCERTAIN"
+                else "READY_TO_POST" if j.status == "PUBLISHED" else "PENDING"
+            ),
+            "telegram_message_id": latest_delivery_by_job[j.id].message_id if j.id in latest_delivery_by_job else None,
+            "telegram_posted_at": latest_delivery_by_job[j.id].attempted_at.isoformat() if j.id in latest_delivery_by_job else None,
+            "telegram_error": latest_delivery_by_job[j.id].error_message if j.id in latest_delivery_by_job else None,
         })
 
     return {"total": total_count, "jobs": out}
@@ -342,6 +369,14 @@ async def get_job_detail(
     job.view_count += 1
     await db.commit()
 
+    delivery_result = await db.execute(
+        select(TelegramJobDelivery)
+        .where(TelegramJobDelivery.job_id == job.id)
+        .order_by(desc(TelegramJobDelivery.attempted_at), desc(TelegramJobDelivery.id))
+        .limit(1)
+    )
+    latest_delivery = delivery_result.scalars().first()
+
     is_saved = False
     if current_user:
         s_res = await db.execute(
@@ -400,7 +435,16 @@ async def get_job_detail(
         "is_expired": is_expired,
         "is_saved": is_saved,
         "published_at": job.published_at.isoformat() if job.published_at else None,
-        "last_verified_at": job.last_verified_at.isoformat() if job.last_verified_at else None
+        "last_verified_at": job.last_verified_at.isoformat() if job.last_verified_at else None,
+        "telegram_channel_status": (
+            "POSTED_TO_CHANNEL" if latest_delivery and latest_delivery.status == "SENT"
+            else "FAILED" if latest_delivery and latest_delivery.status == "FAILED"
+            else "UNCERTAIN_DELIVERY" if latest_delivery and latest_delivery.status == "UNCERTAIN"
+            else "READY_TO_POST" if job.status == "PUBLISHED" else "PENDING"
+        ),
+        "telegram_message_id": latest_delivery.message_id if latest_delivery else None,
+        "telegram_posted_at": latest_delivery.attempted_at.isoformat() if latest_delivery else None,
+        "telegram_error": latest_delivery.error_message if latest_delivery else None,
     }
 
 
@@ -604,6 +648,40 @@ async def admin_update_job(
         "slug": job.slug,
         "status": job.status
     }
+
+
+@router.post("/{identifier}/telegram-delivery")
+async def record_telegram_job_delivery(
+    identifier: str,
+    payload: TelegramDeliveryRecord,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(require_role(["SUPER_ADMIN", "EXAM_CONTROLLER", "JOB_MANAGER"]))
+):
+    status_value = payload.status.upper()
+    if status_value not in {"SENT", "FAILED", "UNCERTAIN"}:
+        raise HTTPException(status_code=400, detail="Delivery status must be SENT, FAILED, or UNCERTAIN")
+
+    job = None
+    if identifier.isdigit():
+        job = await db.get(JobNotification, int(identifier))
+    if not job:
+        res = await db.execute(select(JobNotification).where(JobNotification.slug == identifier.lower()))
+        job = res.scalars().first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    delivery = TelegramJobDelivery(
+        job_id=job.id,
+        channel=payload.channel[:255],
+        status=status_value,
+        message_id=payload.message_id,
+        error_message=payload.error_message,
+        attempted_at=utc_now(),
+    )
+    db.add(delivery)
+    await db.commit()
+    await db.refresh(delivery)
+    return {"success": True, "job_id": job.id, "status": status_value, "message_id": delivery.message_id, "attempted_at": delivery.attempted_at.isoformat()}
 
 
 @router.put("/{job_id}/status")

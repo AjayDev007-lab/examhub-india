@@ -3384,9 +3384,8 @@ if (!global.__examhubStore) {
     settings: [...initialSystemSettings],
     adminProfile: {
       id: 1,
-      full_name: "ExamHub Super Administrator",
-      email: "ajaydevvs22102004@gmail.com",
-      password: "SuperAdmin@ExamHub2026!",
+      full_name: "Administrator",
+      email: "",
       role: "SUPER_ADMIN"
     },
     officialWebsites: [...initialOfficialWebsites],

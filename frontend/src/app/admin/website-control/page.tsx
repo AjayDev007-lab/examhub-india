@@ -33,15 +33,9 @@ export default function AdminWebsiteControlPage() {
   const [maintenanceMsg, setMaintenanceMsg] = useState("");
   const [estimatedReturn, setEstimatedReturn] = useState("");
   const [offlineConfirmationCode, setOfflineConfirmationCode] = useState("");
-  const [adminBypassActive, setAdminBypassActive] = useState(false);
+  const adminBypassActive = true;
 
-  // Check if admin bypass cookie is already active
   useEffect(() => {
-    if (typeof document !== "undefined") {
-      const cookies = document.cookie.split(";").map(c => c.trim());
-      const hasBypass = cookies.some(c => c.startsWith("examhub_maintenance_bypass="));
-      setAdminBypassActive(hasBypass);
-    }
     loadControlStatus();
   }, []);
 
@@ -122,18 +116,6 @@ export default function AdminWebsiteControlPage() {
       setError(err.message || "Failed to execute operating mode transition");
     } finally {
       setActionLoading(false);
-    }
-  };
-
-  const toggleBypassCookie = () => {
-    if (adminBypassActive) {
-      document.cookie = "examhub_maintenance_bypass=; path=/; max-age=0";
-      setAdminBypassActive(false);
-      setSuccessMsg("Maintenance bypass disabled. You will now see maintenance screen as a normal visitor.");
-    } else {
-      document.cookie = `examhub_maintenance_bypass=true; path=/; max-age=86400; SameSite=Lax`;
-      setAdminBypassActive(true);
-      setSuccessMsg("Maintenance bypass enabled! You can now browse all public pages even during maintenance.");
     }
   };
 
@@ -233,16 +215,10 @@ export default function AdminWebsiteControlPage() {
             <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
               <div className="flex items-center space-x-2 bg-slate-100 dark:bg-slate-900/80 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
                 <Key className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span className="text-slate-600 dark:text-slate-300 font-medium">Super Admin Bypass:</span>
+                <span className="text-slate-600 dark:text-slate-300 font-medium">Verified admin access:</span>
                 <span className={`font-black ${adminBypassActive ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"}`}>
-                  {adminBypassActive ? "ACTIVE" : "INACTIVE"}
+                  SERVER VERIFIED
                 </span>
-                <button
-                  onClick={toggleBypassCookie}
-                  className="ml-2 text-[11px] font-bold underline text-blue-600 dark:text-blue-400 hover:text-blue-700"
-                >
-                  {adminBypassActive ? "Deactivate" : "Activate Bypass"}
-                </button>
               </div>
 
               <div className="flex items-center space-x-2">

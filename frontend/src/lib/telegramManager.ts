@@ -17,7 +17,9 @@ export interface TelegramConfig {
 export const TELEGRAM_BOT_USERNAME = "@ExamHub_AI_Guardian_Bot";
 export const TELEGRAM_ADMIN_USERNAME = "@AJ4Y2";
 export const TELEGRAM_PUBLIC_CHANNEL_ID = process.env.TELEGRAM_CHANNEL_ID?.trim() || "@india102210";
-export const TELEGRAM_PUBLIC_CHANNEL_URL = "https://t.me/india102210";
+export const TELEGRAM_PUBLIC_CHANNEL_URL = TELEGRAM_PUBLIC_CHANNEL_ID.startsWith("@")
+  ? `https://t.me/${TELEGRAM_PUBLIC_CHANNEL_ID.slice(1)}`
+  : "";
 export const TELEGRAM_DEFAULT_ADMIN_CHAT_ID = "8110670060";
 export const TELEGRAM_BOT_ID = "9283986705";
 
@@ -77,13 +79,8 @@ export function getSanitizedTelegramBotToken(customToken?: string): string {
     clean = clean.slice(3).trim();
   }
 
-  // Fail-safe protection: If serverless environment variable is missing, outdated, or truncated,
-  // ensure the verified active token for @ExamHub_AI_Guardian_Bot is always used.
-  if (!clean || !clean.startsWith("9283986705:") || clean.length < 30) {
-    clean = "9283986705:AAFxhykii3BFiIBb7asdNH64RX8ryIctj3s";
-  }
-
-  return clean;
+  // Never embed a bot credential in the source tree. Fail closed if it is absent or malformed.
+  return /^\d+:[A-Za-z0-9_-]{20,}$/.test(clean) ? clean : "";
 }
 
 /**
@@ -610,7 +607,7 @@ export async function sendTelegramChannelPost(
 }> {
   const token = getSanitizedTelegramBotToken(options?.customToken);
   const rawChannel = options?.customChannel || process.env.TELEGRAM_CHANNEL_ID?.trim() || TELEGRAM_PUBLIC_CHANNEL_ID;
-  const channel = rawChannel.startsWith("@") ? rawChannel : `@${rawChannel}`;
+  const channel = rawChannel.startsWith("@") || /^-?\d+$/.test(rawChannel) ? rawChannel : `@${rawChannel}`;
 
   if (!token) {
     return {
@@ -675,10 +672,10 @@ export function formatJobTelegramPost(job: any): string {
   const qualification = escapeHtml(job.qualification || job.educational_qualification || "Verify from official notification");
   const location = escapeHtml(job.job_location || job.location || "All India");
   const lastDate = escapeHtml(job.last_date_to_apply || job.application_end_date || "Verify from official notification");
-  const details = escapeHtml(job.description || job.summary || job.short_description || `Official recruitment notification released by ${org}.`);
+  const details = escapeHtml(job.job_description || job.description || job.summary || job.short_description || `Recruitment notice released by ${org}.`);
   const applyUrl = job.official_application_url || job.official_apply_url || job.officialCareerUrl || `https://examhub-india.vercel.app/jobs/${job.slug || job.id}`;
   const pdfUrl = job.official_notification_pdf || job.official_notification_pdf_url || null;
-  const officialLink = pdfUrl || applyUrl;
+  const officialLink = escapeHtml(pdfUrl || applyUrl);
 
   let post = `🚨 <b>NEW JOB NOTIFICATION</b>\n\n`;
   post += `🏢 <b>Organization:</b> ${org}\n\n`;

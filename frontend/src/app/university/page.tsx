@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   GraduationCap, Search, Filter, BookOpen, Download,
   ExternalLink, Bookmark, CheckCircle2, ChevronRight,
-  Layers, FileText, ArrowRight, Clock, Building2, Eye, X
+  Layers, FileText, ArrowRight, Clock, Building2, Eye, X, ShieldCheck
 } from "lucide-react";
 import { UniversityItem, UniversityQuestionPaper, initialUniversities, initialUniversityQuestionPapers } from "@/lib/platformData";
 
@@ -129,8 +129,21 @@ export default function UniversityQuestionPapersPage() {
         </div>
       </section>
 
+      {/* Independent Study Resource Disclaimer Notice */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-4 text-xs text-[#526983] flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold text-[#152B4B]">Independent University Study Resource Notice</p>
+            <p className="leading-relaxed">
+              ExamHub India is an independent student academic resource guide. We catalog publicly available university question papers for reference. ExamHub is not affiliated with any university or examination board and does not conduct degree examinations or issue mark sheets.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* 2. UNIVERSITY DIRECTORY QUICK SELECTOR */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-800 mb-8 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">

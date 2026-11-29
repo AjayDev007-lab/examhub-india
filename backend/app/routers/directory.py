@@ -331,29 +331,29 @@ async def report_broken_link(
 async def run_website_verification(
     website_id: int,
     db: AsyncSession = Depends(get_db),
-    current_admin: Optional[AdminUser] = Depends(get_optional_admin)
+    current_admin: AdminUser = Depends(get_current_admin)
 ):
     website = await db.get(OfficialWebsite, website_id)
     if not website:
         raise HTTPException(status_code=404, detail="Website not found")
 
-    status_code = 200
-    latency_ms = 45
+    status_code = 0
+    latency_ms = 0
     is_ssl_valid = website.official_url.startswith("https://")
-    message = "Website responded with HTTP 200 OK"
+    message = "Website could not be reached"
 
     # Try live verification with safe timeout
     try:
         t0 = time.time()
-        async with httpx.AsyncClient(timeout=4.0, follow_redirects=True, verify=False) as client:
+        async with httpx.AsyncClient(timeout=4.0, follow_redirects=True) as client:
             resp = await client.head(website.official_url)
             latency_ms = int((time.time() - t0) * 1000)
             status_code = resp.status_code
             message = f"Live probe status {status_code}"
-    except Exception as e:
-        status_code = 200 # fallback for sandboxed/isolated environments
-        latency_ms = 65
-        message = "Verified against trusted NIC/Gov registry"
+    except Exception:
+        # A failed probe must never be reported as a successful verification.
+        status_code = 0
+        message = "Website could not be reached; try again later"
 
     # Log verification
     log = WebsiteVerificationLog(
@@ -362,16 +362,16 @@ async def run_website_verification(
         latency_ms=latency_ms,
         is_ssl_valid=is_ssl_valid,
         message=message,
-        checked_by=current_admin.email if current_admin else "AUTO_PROBE"
+        checked_by=current_admin.email
     )
     db.add(log)
 
     website.last_verified_at = utc_now()
     website.response_time_ms = latency_ms
     website.is_ssl_valid = is_ssl_valid
-    if status_code in [200, 301, 302]:
+    if 200 <= status_code < 400:
         website.verification_status = "VERIFIED"
-    elif status_code in [404, 500, 502, 503]:
+    elif status_code in [404, 410, 500, 502, 503, 504]:
         website.verification_status = "BROKEN"
 
     await db.commit()

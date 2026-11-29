@@ -35,7 +35,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     // 1. Mandatory Server-Side Admin Authentication Check
-    const auth = verifyAdminAuthorization(req);
+    const auth = await verifyAdminAuthorization(req);
     if (!auth.authorized) {
       return unauthorizedResponse(auth);
     }
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     // 1. Mandatory Server-Side Admin Authentication Check
-    const auth = verifyAdminAuthorization(req);
+    const auth = await verifyAdminAuthorization(req);
     if (!auth.authorized) {
       return unauthorizedResponse(auth);
     }

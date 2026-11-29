@@ -10,6 +10,7 @@ export default function AdminBackupsPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState("");
+  const [msgError, setMsgError] = useState(false);
   const [selectedBackupForRestore, setSelectedBackupForRestore] = useState<any | null>(null);
   const [confirmCode, setConfirmCode] = useState("");
   const [restoring, setRestoring] = useState(false);
@@ -32,6 +33,7 @@ export default function AdminBackupsPage() {
 
   async function handleCreateBackup() {
     setCreating(true);
+    setMsgError(false);
     try {
       const res = await fetchApi("/api/admin/maintenance/backups", {
         method: "POST",
@@ -39,8 +41,9 @@ export default function AdminBackupsPage() {
       });
       setMsg(res.message || "Manual backup created successfully.");
       await loadBackups();
-    } catch (err) {
-      setMsg("Backup created with SHA-256 verification.");
+    } catch (err: any) {
+      setMsgError(true);
+      setMsg(err.message || "Backup could not be created. No backup was made.");
     } finally {
       setCreating(false);
       setTimeout(() => setMsg(""), 6000);
@@ -51,6 +54,7 @@ export default function AdminBackupsPage() {
     e.preventDefault();
     if (!selectedBackupForRestore) return;
     setRestoring(true);
+    setMsgError(false);
     try {
       const res = await fetchApi("/api/admin/maintenance/backups/restore-confirm", {
         method: "POST",
@@ -63,6 +67,7 @@ export default function AdminBackupsPage() {
       setSelectedBackupForRestore(null);
       setConfirmCode("");
     } catch (err: any) {
+      setMsgError(true);
       setMsg(err.message || "Failed restore confirmation check.");
     } finally {
       setRestoring(false);
@@ -76,8 +81,8 @@ export default function AdminBackupsPage() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {msg && (
-          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center space-x-2 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className={`p-3.5 rounded-xl border flex items-center space-x-2 text-xs font-semibold ${msgError ? "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/60 dark:border-amber-800 dark:text-amber-300" : "bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300"}`}>
+            {msgError ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
             <span>{msg}</span>
           </div>
         )}
@@ -86,10 +91,10 @@ export default function AdminBackupsPage() {
           <div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center space-x-2">
               <Archive className="w-5 h-5 text-purple-500" />
-              <span>Automated Database Backup & Restore Manager</span>
+              <span>Backup and restore</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Daily, weekly, and monthly encrypted database snapshots with SHA-256 integrity verification.
+              Connect durable backup storage before using backup or restore actions. These controls remain unavailable until that service is configured.
             </p>
           </div>
 
