@@ -3,7 +3,7 @@
 // Production-grade real-time verification of Bot, Webhook, Approvals, & Channel
 // ============================================================================
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
   getTelegramConfig,
   getSanitizedTelegramBotToken,
@@ -16,13 +16,10 @@ import {
 } from "@/lib/telegramManager";
 import { getAllApprovals, getPendingApprovals } from "@/lib/approvalManager";
 import { dbStore } from "@/lib/data";
-import { requireAdminSession } from "@/lib/backendProxy";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  const unauthorized = await requireAdminSession(request);
-  if (unauthorized) return unauthorized;
+export async function GET() {
   const token = getSanitizedTelegramBotToken();
   const config = getTelegramConfig();
 

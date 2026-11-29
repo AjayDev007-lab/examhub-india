@@ -1,6 +1,6 @@
-import { NextRequest } from "next/server";
-import { proxyPublicBackendRequest } from "@/lib/backendProxy";
+import { NextResponse } from "next/server";
+import { dbStore } from "@/lib/data";
 
-export async function GET(request: NextRequest) {
-  return proxyPublicBackendRequest(request, "/api/states");
+export async function GET() {
+  return NextResponse.json(dbStore.states);
 }

@@ -1,10 +1,6 @@
-import { NextRequest } from "next/server";
-import { proxyBackendRequest } from "@/lib/backendProxy";
+import { NextResponse } from "next/server";
+import { dbStore } from "@/lib/data";
 
-export async function GET(request: NextRequest) {
-  return proxyBackendRequest(request, "/api/admin/settings", "admin");
-}
-
-export async function PUT(request: NextRequest) {
-  return proxyBackendRequest(request, "/api/admin/settings", "admin");
+export async function GET() {
+  return NextResponse.json(dbStore.settings);
 }

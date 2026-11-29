@@ -1,6 +1,18 @@
-import { NextRequest } from "next/server";
-import { proxyBackendRequest } from "@/lib/backendProxy";
+import { NextRequest, NextResponse } from "next/server";
+import { dbStore } from "@/lib/data";
 
 export async function GET(request: NextRequest) {
-  return proxyBackendRequest(request, "/api/admin/alerts", "admin");
+  try {
+    const { searchParams } = new URL(request.url);
+    const statusFilter = searchParams.get("status_filter");
+
+    let alerts = dbStore.adminAlerts;
+    if (statusFilter && statusFilter !== "ALL") {
+      alerts = alerts.filter((a: any) => a.status === statusFilter);
+    }
+
+    return NextResponse.json({ total: alerts.length, alerts });
+  } catch (error) {
+    return NextResponse.json({ error: "Failed to load alerts" }, { status: 500 });
+  }
 }

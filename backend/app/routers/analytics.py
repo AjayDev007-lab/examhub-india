@@ -16,11 +16,7 @@ from app.models.models import (
 )
 from app.auth.security import get_current_admin, require_role
 
-router = APIRouter(
-    prefix="/api/admin",
-    tags=["Admin Analytics, Alerts & Automation Engine"],
-    dependencies=[Depends(get_current_admin)],
-)
+router = APIRouter(prefix="/api/admin", tags=["Admin Analytics, Alerts & Automation Engine"])
 
 def utc_now():
     return datetime.now(timezone.utc)
