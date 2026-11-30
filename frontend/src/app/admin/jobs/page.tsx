@@ -922,7 +922,7 @@ export default function AdminJobsManagementPage() {
                   </span>
                 </label>
                 <p className="text-[11px] text-slate-400 pl-6">
-                  Automatically formats a verified job post and publishes it directly to the ExamHub India Public Telegram Channel.
+                  Automatically formats a verified job post and publishes it directly to the Exam Signal IN Public Telegram Channel.
                 </p>
               </div>
 

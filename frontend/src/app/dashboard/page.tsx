@@ -1465,7 +1465,7 @@ function StudentDashboardContent() {
                   </div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Applications Tracking</h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    When you apply through ExamHub India or save application registration details, they appear here with hall ticket alerts.
+                    When you apply through Exam Signal IN or save application registration details, they appear here with hall ticket alerts.
                   </p>
                   <div className="space-y-3 max-w-md mx-auto text-left pt-2">
                     <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2">
@@ -1635,7 +1635,7 @@ function StudentDashboardContent() {
                 <div className="text-center sm:text-left flex-1">
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                     <h2 className="text-xl font-black text-slate-900 dark:text-white">
-                      {currentUser?.full_name || "ExamHub Student"}
+                      {currentUser?.full_name || "Exam Signal Student"}
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 border border-blue-200 dark:border-blue-900 flex items-center space-x-1">
                       <ShieldCheck className="w-3 h-3 text-blue-500" />

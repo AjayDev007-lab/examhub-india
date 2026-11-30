@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — AI GUARDIAN TELEGRAM INTEGRATION ENGINE
+// EXAM SIGNAL IN — AI GUARDIAN TELEGRAM INTEGRATION ENGINE
 // Private Administrative Telemetry, Health Audits & Incident Notifications
 // Strictly delivered only to verified Admin Telegram Chat ID (never to other users)
 // ============================================================================
@@ -556,7 +556,7 @@ export function generateTelegramDailyDigest(state: any): string {
   const pendingJobs = state?.discoveredITJobs?.filter((j: any) => j.status === "PENDING_APPROVAL")?.length ?? 0;
   const pendingPortals = state?.discoveredPortals?.filter((p: any) => p.status === "PENDING_APPROVAL")?.length ?? 0;
 
-  return `🛡️ *EXAMHUB INDIA — AI GUARDIAN MONITORING REPORT*\n` +
+  return `🛡️ *EXAM SIGNAL IN — AI GUARDIAN MONITORING REPORT*\n` +
     `📅 *${dateStr}*\n` +
     `🤖 *Bot:* ${TELEGRAM_BOT_USERNAME} | 👤 *Admin:* ${TELEGRAM_ADMIN_USERNAME}\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
@@ -575,7 +575,7 @@ export function generateTelegramDailyDigest(state: any): string {
     `• Today's Visitors: *3,420 Candidates*\n` +
     `• Active Threats: *0 / NORMAL*\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n` +
-    `🌐 *ExamHub Admin Console:* https://examhub-india.vercel.app/admin/ai\n` +
+    `🌐 *Exam Signal IN Admin Console:* https://examhub-india.vercel.app/admin/ai\n` +
     `_This is a private administrative alert delivered strictly to ${TELEGRAM_ADMIN_USERNAME}._`;
 }
 
@@ -688,7 +688,7 @@ export function formatJobTelegramPost(job: any): string {
   post += `📅 <b>Last Date:</b> ${lastDate}\n\n`;
   post += `📝 <b>Details:</b>\n${details}\n\n`;
   post += `🔗 <b>Official Notification:</b>\n${officialLink}\n\n`;
-  post += `🌐 <b>ExamHub India:</b>\nhttps://examhub-india.vercel.app`;
+  post += `🌐 <b>Exam Signal IN:</b>\nhttps://examhub-india.vercel.app`;
 
   return post;
 }
@@ -753,7 +753,7 @@ export function formatFirebaseIncidentAdminAlert(incident: {
     (incident.context ? `• *Context:* ${incident.context}\n` : "") +
     `• *Timestamp:* ${new Date().toLocaleString("en-IN")}\n\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n` +
-    `🛡️ *ExamHub AI Guardian Recovery Engine Active*`;
+    `🛡️ *Exam Signal IN AI Guardian Recovery Engine Active*`;
 }
 
 /**
@@ -824,7 +824,7 @@ export function generateTelegramWeeklySummary(metrics: {
   jobsPublished: number;
   resolvedIssues: number;
 }): string {
-  return `📊 *EXAMHUB INDIA — WEEKLY EXECUTIVE SUMMARY*\n` +
+  return `📊 *EXAM SIGNAL IN — WEEKLY EXECUTIVE SUMMARY*\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
     `• *Platform Uptime:* *${metrics.uptimePercentage}%*\n` +
     `• *Total Candidates Visited:* *${metrics.totalVisitors.toLocaleString()}*\n` +

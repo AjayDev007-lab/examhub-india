@@ -280,7 +280,7 @@ export default function SchoolChapterLearningPage() {
                     {chapter.video_lessons.find(v => v.youtube_id === activeVideoId)?.title || "Select a Lesson"}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Channel: {chapter.video_lessons.find(v => v.youtube_id === activeVideoId)?.channel_name || "ExamHub Learning"}
+                    Channel: {chapter.video_lessons.find(v => v.youtube_id === activeVideoId)?.channel_name || "Exam Signal IN Learning"}
                   </p>
                 </div>
               </div>

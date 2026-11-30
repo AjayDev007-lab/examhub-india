@@ -407,7 +407,7 @@ export default function AICareerToolsPage() {
                 <span>Deadline Rescue & Reminders</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Active examination and job application deadlines monitored 24/7 by ExamHub India AI Guardian.
+                Active examination and job application deadlines monitored 24/7 by Exam Signal IN AI Guardian.
               </p>
             </div>
 

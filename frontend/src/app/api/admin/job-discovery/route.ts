@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — ADMIN JOB DISCOVERY API
+// EXAM SIGNAL IN — ADMIN JOB DISCOVERY API
 // Inspect sources, trigger discovery sweeps, and inspect discovery history
 // ============================================================================
 

@@ -102,7 +102,7 @@ export default function AdminWebsiteControlSettingsPage() {
       });
 
       if (res && res.success) {
-        setSuccessMsg("EMERGENCY RESTORE COMPLETE: ExamHub India is now forced ONLINE.");
+        setSuccessMsg("EMERGENCY RESTORE COMPLETE: Exam Signal IN is now forced ONLINE.");
         setRecoveryToken("");
         setRecoveryReason("");
         await loadSettings();
@@ -176,7 +176,7 @@ export default function AdminWebsiteControlSettingsPage() {
                   rows={3}
                   value={maintenanceMessage}
                   onChange={(e) => setMaintenanceMessage(e.target.value)}
-                  placeholder="ExamHub India is undergoing scheduled system upgrades..."
+                  placeholder="Exam Signal IN is undergoing scheduled system upgrades..."
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>

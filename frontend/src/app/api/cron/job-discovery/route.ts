@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — AUTOMATED REAL-TIME OFFICIAL JOB DISCOVERY CRON ROUTE
+// EXAM SIGNAL IN — AUTOMATED REAL-TIME OFFICIAL JOB DISCOVERY CRON ROUTE
 // Executes scheduled live discovery sweep from monitored official recruitment portals
 // Enforces strict authentication (HTTP 401 on unauthorized), concurrency lock,
 // 5-Pillar verification, quarantine holding, and durable Firestore execution logging.

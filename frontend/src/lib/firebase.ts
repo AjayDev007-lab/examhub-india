@@ -1,5 +1,5 @@
 /**
- * EXAMHUB INDIA — Official Firebase Authentication & Cloud Firestore Integration
+ * EXAM SIGNAL IN — Official Firebase Authentication & Cloud Firestore Integration
  * Unified single-source authentication system using official Firebase SDK.
  * Zero plaintext password storage, zero fake validation, zero credential mixing.
  */

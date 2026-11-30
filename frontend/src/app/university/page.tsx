@@ -136,7 +136,7 @@ export default function UniversityQuestionPapersPage() {
           <div className="space-y-1">
             <p className="font-semibold text-[#152B4B]">Independent University Study Resource Notice</p>
             <p className="leading-relaxed">
-              ExamHub India is an independent student academic resource guide. We catalog publicly available university question papers for reference. ExamHub is not affiliated with any university or examination board and does not conduct degree examinations or issue mark sheets.
+              Exam Signal IN is an independent student academic resource guide. We catalog publicly available university question papers for reference. We are not affiliated with any university or examination board and do not conduct degree examinations or issue mark sheets.
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — HISTORICAL EXPIRED ARCHIVE & QUARANTINED OPPORTUNITIES
+// EXAM SIGNAL IN — HISTORICAL EXPIRED ARCHIVE & QUARANTINED OPPORTUNITIES
 // Server-side library module containing audited opportunities
 // Segregated outside Next.js route handlers to maintain strict App Router compliance
 // ============================================================================
@@ -121,7 +121,7 @@ export const QUARANTINED_OPPORTUNITIES: HistoricalOpportunity[] = [
     is_expired: false,
     application_action_disabled: false,
     is_eligible_for_publishing: false,
-    quarantine_reason: "Official Zoho Careers portal conducts ongoing rolling hiring without specifying a fixed application deadline or vacancy count. In compliance with ExamHub 5-Pillar safety rules, missing deadlines must not be assumed, and the record is held back from public automated publishing.",
+    quarantine_reason: "Official Zoho Careers portal conducts ongoing rolling hiring without specifying a fixed application deadline or vacancy count. In compliance with Exam Signal IN 5-Pillar safety rules, missing deadlines must not be assumed, and the record is held back from public automated publishing.",
     official_notification_pdf: null,
     official_application_url: "https://www.zoho.com/careers/",
     source_website_url: "https://www.zoho.com/careers/",
@@ -144,7 +144,7 @@ export const QUARANTINED_OPPORTUNITIES: HistoricalOpportunity[] = [
     is_expired: false,
     application_action_disabled: false,
     is_eligible_for_publishing: false,
-    quarantine_reason: "Official Infosys talent portal conducts continuous registration drives without an explicit application deadline or public vacancy quota. In compliance with ExamHub 5-Pillar safety rules, missing deadlines must not be assumed, and the record is held back from public automated publishing.",
+    quarantine_reason: "Official Infosys talent portal conducts continuous registration drives without an explicit application deadline or public vacancy quota. In compliance with Exam Signal IN 5-Pillar safety rules, missing deadlines must not be assumed, and the record is held back from public automated publishing.",
     official_notification_pdf: null,
     official_application_url: "https://career.infosys.com",
     source_website_url: "https://www.infosys.com/careers",

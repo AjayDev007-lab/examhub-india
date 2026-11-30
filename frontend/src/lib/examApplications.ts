@@ -1,5 +1,5 @@
 /**
- * ExamHub India — Centralized Examination Directory, Application Portal & Countdown Data
+ * Exam Signal IN — Centralized Examination Directory, Application Portal & Countdown Data
  * Complete database models, mock datasets, and tracking state.
  */
 

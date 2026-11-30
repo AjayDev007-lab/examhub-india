@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — 24/7 AI GUARDIAN MONITORING & SAFE RECOVERY ENGINE
+// EXAM SIGNAL IN — 24/7 AI GUARDIAN MONITORING & SAFE RECOVERY ENGINE
 // Modules 1 - 6, 9 - 11: Real-time telemetry, failure detection, bounded recovery,
 // alert deduplication, and non-destructive snapshot backups.
 // Strictly confidential: Bot token, credentials, and internal stack traces are quarantined.
@@ -567,7 +567,7 @@ export function formatDailyHealthReport(health: FullSystemHealth): string {
     : "Recently";
 
   return [
-    `🛡️ <b>EXAMHUB INDIA — DAILY HEALTH REPORT</b>`,
+    `🛡️ <b>EXAM SIGNAL IN — DAILY HEALTH REPORT</b>`,
     ``,
     `🌐 <b>Website:</b> ${websiteStatus}`,
     `💾 <b>Database:</b> ${dbStatus}`,
@@ -605,7 +605,7 @@ export function formatGuardianAlertText(alert: {
   const dashboard = alert.dashboardUrl || "https://examhub-india.vercel.app";
 
   return [
-    `🛡️ <b>EXAMHUB AI GUARDIAN ALERT</b>`,
+    `🛡️ <b>EXAM SIGNAL IN AI GUARDIAN ALERT</b>`,
     ``,
     `<b>Status:</b> ${alert.severity}`,
     `<b>System:</b> ${alert.system}`,
@@ -630,7 +630,7 @@ export function formatGuardianRecoveryText(recovery: {
   const dashboard = recovery.dashboardUrl || "https://examhub-india.vercel.app";
 
   return [
-    `✅ <b>EXAMHUB AI GUARDIAN RECOVERY</b>`,
+    `✅ <b>EXAM SIGNAL IN AI GUARDIAN RECOVERY</b>`,
     ``,
     `<b>Status:</b> RECOVERED (HEALTHY)`,
     `<b>System:</b> ${recovery.system}`,

@@ -237,7 +237,7 @@ export default function Student3DMascot({
             <div className="relative w-full h-full flex items-center justify-center">
               <img
                 src={activeImagePath}
-                alt={`ExamHub 3D Student Mascot - ${currentSceneInfo.title}`}
+                alt={`Exam Signal IN student mascot - ${currentSceneInfo.title}`}
                 className="w-full h-full object-contain filter drop-shadow-2xl transition-all duration-300 animate-in fade-in"
                 onError={() => {
                   setImageErrorMap((prev) => ({ ...prev, [activeImagePath]: true }));

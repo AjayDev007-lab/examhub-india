@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — ADMIN MONITORING SAFE RECOVERY API
+// EXAM SIGNAL IN — ADMIN MONITORING SAFE RECOVERY API
 // Non-destructive safe recovery executor for transient queue & lock failures
 // Protected by Admin Authentication
 // ============================================================================

@@ -14,7 +14,7 @@ export default function OfflinePage() {
           </div>
           <div>
             <div className="flex items-center space-x-1.5">
-              <span className="font-black text-lg tracking-tight text-white">EXAMHUB</span>
+              <span className="font-black text-lg tracking-tight text-white">EXAM SIGNAL IN</span>
               <span className="text-xs px-1.5 py-0.5 rounded font-black bg-slate-700 text-slate-300 tracking-wider">
                 INDIA
               </span>
@@ -46,7 +46,7 @@ export default function OfflinePage() {
         </h1>
 
         <p className="text-sm text-slate-300 leading-relaxed max-w-lg mx-auto">
-          ExamHub India has been temporarily taken offline for critical administrative maintenance. All student databases and application records are securely isolated. Public access will be restored once operational validation concludes.
+          Exam Signal IN has been temporarily taken offline for critical administrative maintenance. All student databases and application records are securely isolated. Public access will be restored once operational validation concludes.
         </p>
 
         <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-2xl text-xs text-slate-400 space-y-1">
@@ -56,7 +56,7 @@ export default function OfflinePage() {
       </main>
 
       <footer className="max-w-6xl mx-auto w-full pt-8 border-t border-slate-900 flex items-center justify-between text-xs text-slate-500">
-        <div>ExamHub India • Protected Public Education Platform</div>
+        <div>Exam Signal IN • Protected Public Education Platform</div>
         <div>Inquiries: support@examhub.gov.in</div>
       </footer>
     </div>

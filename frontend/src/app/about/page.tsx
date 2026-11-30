@@ -4,8 +4,8 @@ import { Award, ShieldCheck, Search, Users, ExternalLink, ArrowRight } from "luc
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "About Us | ExamHub India",
-  description: "Learn about ExamHub India, an independent educational information platform dedicated to helping Indian students discover examination results, hall tickets, and career opportunities.",
+  title: "About Us | Exam Signal IN",
+  description: "Learn about Exam Signal IN, an independent educational information platform dedicated to helping Indian students discover examination results, hall tickets, and career opportunities.",
 };
 
 export default function AboutPage() {
@@ -19,10 +19,10 @@ export default function AboutPage() {
           <span>Independent Educational Platform</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
-          About ExamHub India
+          About Exam Signal IN
         </h1>
         <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-          ExamHub India is a student-first portal designed to simplify access to examination results, admit cards, official notifications, and verified job opportunities across India.
+          Exam Signal IN is a student-first portal designed to simplify access to examination results, admit cards, official notifications, and verified job opportunities across India.
         </p>
       </div>
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
           </div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">Our Independence</h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            ExamHub India is an independent educational portal and is NOT affiliated with, sponsored by, or operated by any government department or examination body. All examination marks and scorecards are verified against public records and authentic authority websites.
+            Exam Signal IN is an independent educational portal and is NOT affiliated with, sponsored by, or operated by any government department or examination body. All examination marks and scorecards are verified against public records and authentic authority websites.
           </p>
         </div>
       </div>

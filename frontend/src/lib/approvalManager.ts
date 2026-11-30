@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — AI GUARDIAN APPROVAL & AUDIT LEDGER ENGINE
+// EXAM SIGNAL IN — AI GUARDIAN APPROVAL & AUDIT LEDGER ENGINE
 // Secure, automated, single-use approval workflow with 15-minute TTL.
 // Dispatches interactive Telegram prompts (🟢 APPROVE / 🔴 REJECT) to @AJ4Y2.
 // ============================================================================
@@ -192,7 +192,7 @@ export async function createApprovalRequest(data: {
 
   // Build Telegram HTML Message
   const riskBadge = `${getRiskIcon(data.riskLevel)} <b>${data.riskLevel}</b>`;
-  let msg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n`;
+  let msg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n`;
   msg += `⚠️ <b>ACTION APPROVAL REQUIRED</b>\n`;
   msg += `━━━━━━━━━━━━━━━━━━━━━━\n\n`;
   msg += `📌 <b>Action:</b> ${escapeHtml(data.title)}\n`;
@@ -324,7 +324,7 @@ export async function resolveApproval(
     const isMsgExpired = msgDateMs > 0 && Date.now() - msgDateMs > APPROVAL_TTL_MS;
 
     if (isMsgExpired) {
-      const expMsg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n` +
+      const expMsg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n` +
         `⏰ <b>ACTION EXPIRED</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `⚠️ <b>Status:</b> Expired after 15 minutes. No action was taken.\n\n` +
@@ -412,7 +412,7 @@ export async function resolveApproval(
 
     // Update Telegram message to reflect expiration and remove buttons
     if (approval.telegramMessageId && approval.telegramChatId) {
-      const expMsg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n` +
+      const expMsg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n` +
         `⏰ <b>ACTION EXPIRED</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `📌 <b>Action:</b> ${escapeHtml(approval.title)}\n` +
@@ -462,7 +462,7 @@ export async function resolveApproval(
 
     // Update Telegram message in-place
     if (approval.telegramMessageId && approval.telegramChatId) {
-      const rejectMsg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n` +
+      const rejectMsg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n` +
         `🔴 <b>ACTION REJECTED</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `📌 <b>Action:</b> ${escapeHtml(approval.title)}\n` +
@@ -517,7 +517,7 @@ export async function resolveApproval(
 
     // Update Telegram message in-place
     if (approval.telegramMessageId && approval.telegramChatId) {
-      const successMsg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n` +
+      const successMsg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n` +
         `🟢 <b>ACTION APPROVED & EXECUTED</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `📌 <b>Action:</b> ${escapeHtml(approval.title)}\n` +
@@ -549,7 +549,7 @@ export async function resolveApproval(
 
     // Update Telegram message in-place
     if (approval.telegramMessageId && approval.telegramChatId) {
-      const failMsg = `🛡 <b>EXAMHUB AI GUARDIAN</b>\n` +
+      const failMsg = `🛡 <b>EXAM SIGNAL IN AI GUARDIAN</b>\n` +
         `⚠️ <b>ACTION APPROVED BUT EXECUTION FAILED</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
         `📌 <b>Action:</b> ${escapeHtml(approval.title)}\n` +
@@ -603,7 +603,7 @@ async function executeApprovalPayload(approval: ApprovalRequest): Promise<{
             qualification: payload?.qualification || "Verify from official notification",
             job_location: payload?.location || "All India",
             last_date_to_apply: payload?.lastDate || "Verify from official notification",
-            description: approval.description || "Official recruitment notice staged and verified by ExamHub AI Guardian.",
+            description: approval.description || "Official recruitment notice staged and verified by Exam Signal IN.",
             official_application_url: approval.targetUrl || "https://examhub-india.vercel.app/jobs",
             slug: approval.id
           };

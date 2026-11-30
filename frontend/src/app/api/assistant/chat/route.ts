@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
           citations.push({ title: m.name, url: m.official_url, source: m.verification_source });
         });
       } else {
-        reply = `ExamHub AI Exam Assistant answers questions using verified Indian Government and examination authority sources (.gov.in, .nic.in, .ac.in).
+        reply = `Exam Signal IN Exam Assistant answers questions using verified Indian Government and examination authority sources (.gov.in, .nic.in, .ac.in).
 
 You can ask about:
 • Eligibility criteria for UPSC, SSC, NEET, JEE, GATE, CAT, and State PSCs
@@ -104,7 +104,7 @@ You can ask about:
 • Central and State Scholarship portals (NSP, Post-Matric)
 • Verification of official examination portals and admit card release procedures
 
-*Disclaimer: ExamHub India does not invent examination dates, fees, or policy decisions. All authoritative rules should be confirmed from official gazette notifications.*`;
+*Disclaimer: Exam Signal IN does not invent examination dates, fees, or policy decisions. All authoritative rules should be confirmed from official gazette notifications.*`;
         citations.push(
           { title: "National Portal of India Directory", url: "https://www.india.gov.in/", source: "Government of India" },
           { title: "National Testing Agency Portal", url: "https://exams.nta.ac.in/", source: "Ministry of Education" }

@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     mode: "ONLINE",
-    maintenance_message: "ExamHub India is currently undergoing scheduled platform upgrades to serve you better. We will be back online shortly.",
+    maintenance_message: "Exam Signal IN is currently undergoing scheduled platform upgrades to serve you better. We will be back online shortly.",
     estimated_return_time: "Tonight by 23:30 IST",
     scheduled_start_time: null,
     scheduled_end_time: null,

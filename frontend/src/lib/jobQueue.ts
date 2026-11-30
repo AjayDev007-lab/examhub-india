@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — DURABLE FIRESTORE PUBLISHING QUEUE & RELIABILITY ENGINE
+// EXAM SIGNAL IN — DURABLE FIRESTORE PUBLISHING QUEUE & RELIABILITY ENGINE
 // Cloud Firestore Production Queue (Project: examhub-india-6ba59)
 // Uses Firebase Admin SDK exclusively with atomic Firestore transactions
 // Shared locks across all Vercel function instances with ₹0 free-tier adherence
@@ -821,8 +821,8 @@ function formatJobPostHtml(job: any, locationCategory: string = "All India"): st
   msg += `📅 <b>Last Date:</b> ${deadline} (23:59:59 IST)\n\n`;
   if (pdfUrl) msg += `📄 <b>Official PDF:</b> <a href="${pdfUrl}">View Gazette Notification</a>\n`;
   msg += `🔗 <b>Official Portal:</b> <a href="${applyUrl}">Apply Online Directly</a>\n\n`;
-  msg += `🛡️ <i>Verified by ExamHub India AI Autonomous Guardian (5-Pillar Checked)</i>\n`;
-  msg += `🌐 <b>ExamHub Portal:</b> https://examhub-india.vercel.app`;
+  msg += `🛡️ <i>Verified by Exam Signal IN AI Autonomous Guardian (5-Pillar Checked)</i>\n`;
+  msg += `🌐 <b>Exam Signal IN Portal:</b> https://examhub-india.vercel.app`;
 
   return msg;
 }

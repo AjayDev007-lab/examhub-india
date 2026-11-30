@@ -27,9 +27,9 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   en: {
-    portalName: "EXAMHUB INDIA",
+    portalName: "EXAM SIGNAL IN",
     tagline: "All Examination Documents and Official Portals in One Place",
-    officialDisclaimer: "ExamHub India is an independent examination information platform and is not affiliated with any government department unless stated.",
+    officialDisclaimer: "Exam Signal IN is an independent examination information platform and is not affiliated with any government department unless stated.",
     checkResults: "Check Results",
     hallTickets: "Hall Tickets",
     idCards: "Student ID Cards",

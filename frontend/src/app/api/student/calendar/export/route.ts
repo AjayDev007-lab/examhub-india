@@ -11,10 +11,10 @@ export async function GET(request: NextRequest) {
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//ExamHub India//Student Examination Calendar//EN",
+      "PRODID:-//Exam Signal IN//Student Examination Calendar//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      "X-WR-CALNAME:ExamHub India - My Examination Calendar",
+      "X-WR-CALNAME:Exam Signal IN - My Examination Calendar",
       "X-WR-TIMEZONE:Asia/Kolkata"
     ];
 

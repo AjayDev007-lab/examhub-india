@@ -403,7 +403,7 @@ export default function ExamApplicationPortalPage() {
             </div>
 
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-              <strong>Security Notice:</strong> ExamHub India never collects official passwords, OTPs, or application fee payments. Complete your registration and fees directly on the authorized portal above.
+              <strong>Security Notice:</strong> Exam Signal IN never collects official passwords, OTPs, or application fee payments. Complete your registration and fees directly on the authorized portal above.
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-2">

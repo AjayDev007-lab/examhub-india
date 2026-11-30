@@ -387,7 +387,7 @@ export default function JobDetailPage() {
               </h2>
 
               <p className="text-slate-400 text-[11px] leading-relaxed">
-                This notification has been verified by the ExamHub India editorial desk against published notices in the official government gazette and primary recruitment portals.
+                This notification has been verified by the Exam Signal IN editorial desk against published notices in the official government gazette and primary recruitment portals.
               </p>
 
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">

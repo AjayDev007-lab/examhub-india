@@ -28,7 +28,7 @@ export default function AdminWebsiteControlNav() {
               Website Availability Control Centre
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Securely switch ExamHub India between Online, Scheduled Maintenance, and Temporary Offline modes with emergency recovery failsafes.
+              Securely switch Exam Signal IN between Online, Scheduled Maintenance, and Temporary Offline modes with emergency recovery failsafes.
             </p>
           </div>
 

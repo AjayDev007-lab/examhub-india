@@ -259,7 +259,7 @@ export default function IDCardsPage() {
             </div>
 
             <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed border border-slate-200/60 dark:border-slate-700/60">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Integrity Notice:</span> ExamHub India enforces strict zero-tolerance for fraudulent identity documents. All cards stored are for authorized student verification.
+              <span className="font-semibold text-slate-700 dark:text-slate-300">Integrity Notice:</span> Exam Signal IN enforces strict zero-tolerance for fraudulent identity documents. All cards stored are for authorized student verification.
             </div>
 
             {uploadError && (

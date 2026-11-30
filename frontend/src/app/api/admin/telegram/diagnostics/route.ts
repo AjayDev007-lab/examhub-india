@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — TELEGRAM LIVE SYSTEM DIAGNOSTICS API
+// EXAM SIGNAL IN — TELEGRAM LIVE SYSTEM DIAGNOSTICS API
 // Production-grade real-time verification of Bot, Webhook, Approvals, & Channel
 // ============================================================================
 
@@ -81,7 +81,7 @@ export async function GET() {
       getMeTest: botTestResult,
       botUsername: botDetails?.username ? `@${botDetails.username}` : TELEGRAM_BOT_USERNAME,
       botId: botDetails?.id ? String(botDetails.id) : TELEGRAM_BOT_ID,
-      botName: botDetails?.first_name || "ExamHub AI Guardian",
+      botName: botDetails?.first_name || "Exam Signal IN AI Guardian",
       lastSuccessfulRequest: new Date().toISOString()
     },
     webhook: {

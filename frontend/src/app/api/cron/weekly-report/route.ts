@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — WEEKLY CRON EXECUTIVE SUMMARY DISPATCH
+// EXAM SIGNAL IN — WEEKLY CRON EXECUTIVE SUMMARY DISPATCH
 // Automated weekly performance summary (Uptime, Traffic, Published Jobs)
 // Delivered strictly to private Admin @AJ4Y2 (8110670060)
 // ============================================================================

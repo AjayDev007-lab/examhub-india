@@ -29,7 +29,7 @@ export default function AssistantPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: `Hello! I am the **ExamHub AI Exam Assistant**.\n\nI provide verified answers regarding Indian national and state examinations, recruitment commissions, eligibility criteria, and government portals using authentic government data sources (.gov.in, .nic.in, .ac.in).\n\nHow can I assist your examination preparation today?`,
+      content: `Hello! I am the **Exam Signal IN Exam Assistant**.\n\nI provide verified answers regarding Indian national and state examinations, recruitment commissions, eligibility criteria, and government portals using authentic government data sources (.gov.in, .nic.in, .ac.in).\n\nHow can I assist your examination preparation today?`,
       citations: [
         { title: "National Portal of India", url: "https://www.india.gov.in/", source: "Government of India" }
       ],
@@ -90,7 +90,7 @@ export default function AssistantPage() {
           <span>Verified AI Examination Assistant</span>
         </div>
         <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-          ExamHub AI Assistant
+          Exam Signal IN AI Assistant
         </h1>
         <p className="text-sm text-slate-500 max-w-xl mx-auto">
           Grounded in authentic Government of India gazettes, testing agencies, and official recruitment notifications. Zero fabricated dates or unverified rules.

@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { KeyRound, Lock, Mail, ArrowRight, AlertCircle, CheckCircle2, ArrowLeft, ShieldCheck, Compass } from "lucide-react";
+import { KeyRound, Lock, Mail, ArrowRight, AlertCircle, CheckCircle2, ArrowLeft, ShieldCheck } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import BrandLogo from "@/components/BrandLogo";
 import { 
   isFirebaseConfigured, 
   auth, 
@@ -109,14 +110,8 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen bg-[#F8FAFD] flex flex-col justify-between py-8 px-4 sm:px-6 lg:px-8">
       {/* Top Header */}
       <header className="max-w-md w-full mx-auto flex items-center justify-between pb-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-lg bg-[#245FDB] text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:bg-[#1E4FBD] transition-colors">
-            <Compass className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-bold text-[#152B4B] text-base tracking-tight block">ExamHub India</span>
-            <span className="text-[10px] text-[#62748C] block -mt-0.5">Independent Educational Guide</span>
-          </div>
+        <Link href="/" aria-label="Exam Signal IN home" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+          <BrandLogo size={36} tagline="Independent Educational Guide" />
         </Link>
         <Link
           href="/auth/login"
@@ -295,7 +290,7 @@ export default function ForgotPasswordPage() {
       </main>
 
       <footer className="max-w-md w-full mx-auto pt-6 text-center text-[11px] text-[#8A9BA8] leading-relaxed">
-        ExamHub India · Independent Education Portal.
+        Exam Signal IN · Independent Education Portal.
       </footer>
     </div>
   );

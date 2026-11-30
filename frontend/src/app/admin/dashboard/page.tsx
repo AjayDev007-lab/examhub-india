@@ -15,6 +15,7 @@ import { fetchApi } from "@/lib/api";
 import AdminCommandPalette from "@/components/AdminCommandPalette";
 import AdminShortcutsModal from "@/components/AdminShortcutsModal";
 import AdminConfirmationModal from "@/components/AdminConfirmationModal";
+import { BrandMark } from "@/components/BrandLogo";
 
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -138,7 +139,7 @@ export default function AdminDashboardPage() {
   const [replyText, setReplyText] = useState("");
 
   // Admin Profile & Password Change states
-  const [profileName, setProfileName] = useState("ExamHub Super Administrator");
+  const [profileName, setProfileName] = useState("Exam Signal IN Administrator");
   const [profileEmail, setProfileEmail] = useState("superadmin@examhub.gov.in");
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState("");
@@ -811,10 +812,8 @@ export default function AdminDashboardPage() {
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-xs text-white">ExamHub Ops</span>
+            <BrandMark size={28} />
+            <span className="font-bold text-xs text-white">Exam Signal Ops</span>
           </div>
         </div>
 
@@ -845,11 +844,9 @@ export default function AdminDashboardPage() {
           {/* Logo & Header */}
           <div className="flex items-center justify-between px-2 pt-1 pb-2 border-b border-slate-800/80">
             <div className="flex items-center space-x-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-500/20">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
+              <BrandMark size={36} className="rounded-xl shadow-md shadow-blue-500/20" />
               <div>
-                <span className="font-black text-sm text-white tracking-wide block">EXAMHUB OPS</span>
+                <span className="font-black text-sm text-white tracking-wide block">EXAM SIGNAL OPS</span>
                 <span className="text-[10px] text-blue-400 font-semibold uppercase tracking-wider block">
                   {adminUser?.role || "SUPER_ADMIN"}
                 </span>
@@ -2486,7 +2483,7 @@ export default function AdminDashboardPage() {
                       value={profileName}
                       onChange={(e) => setProfileName(e.target.value)}
                       required
-                      placeholder="e.g. ExamHub Super Administrator"
+                      placeholder="e.g. Exam Signal IN Administrator"
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-800 bg-slate-950 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
                     />
                   </div>
@@ -2860,7 +2857,7 @@ export default function AdminDashboardPage() {
             <div className="p-5 bg-slate-900 border border-slate-800 rounded-2xl space-y-2 text-xs">
               <h4 className="font-bold text-white text-xs">Master Directive Prompt</h4>
               <p className="text-slate-300 font-mono text-[11px] bg-slate-950 p-3 rounded-xl border border-slate-800 leading-relaxed">
-                {aiConfig?.system_prompt || "You are ExamHub India's Verified Exam AI Assistant. You only cite official government sources ending in .gov.in, .nic.in, and .ac.in. Never invent exam dates, results, or syllabus rules."}
+                {aiConfig?.system_prompt || "You are Exam Signal IN's Verified Exam AI Assistant. You only cite official government sources ending in .gov.in, .nic.in, and .ac.in. Never invent exam dates, results, or syllabus rules."}
               </p>
             </div>
           </div>

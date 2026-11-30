@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Info } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
   const pathname = usePathname();
@@ -18,14 +19,9 @@ export default function Footer() {
           
           {/* Brand & Purpose */}
           <div className="md:col-span-1 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#245FDB] flex items-center justify-center text-white font-black text-sm">
-                EH
-              </div>
-              <span className="text-base font-extrabold text-[#152B4B] tracking-tight">
-                ExamHub <span className="text-[#245FDB]">India</span>
-              </span>
-            </div>
+            <Link href="/" aria-label="Exam Signal IN home" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+              <BrandLogo size={34} />
+            </Link>
             <p className="text-xs text-[#62748C] leading-relaxed">
               A student-first independent guide for examination timetables, results, jobs, and study resources across India.
             </p>
@@ -83,7 +79,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/about" className="hover:text-[#245FDB] transition-colors">
-                  About ExamHub Guide
+                  About Exam Signal IN
                 </Link>
               </li>
               <li>
@@ -125,14 +121,14 @@ export default function Footer() {
           <div className="flex items-start gap-2.5">
             <Info className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <strong className="text-[#152B4B]">Disclaimer:</strong> ExamHub India is an educational aggregator and information directory. It is not affiliated with, endorsed by, or representing any government entity or recruitment agency. All registered trademarks, logos, and examination names belong to their respective authorities. Users are always directed to verify official rules, fees, and application procedures directly on the concerned authority's portal.
+              <strong className="text-[#152B4B]">Disclaimer:</strong> Exam Signal IN is an educational aggregator and information directory. It is not affiliated with, endorsed by, or representing any government entity or recruitment agency. All registered trademarks, logos, and examination names belong to their respective authorities. Users are always directed to verify official rules, fees, and application procedures directly on the concerned authority's portal.
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-4 border-t border-[#E8EDF4] flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
-          <p>© {new Date().getFullYear()} ExamHub India. Built for students across India.</p>
+          <p>© {new Date().getFullYear()} Exam Signal IN. Built for students across India.</p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-[#152B4B]">Privacy</Link>
             <Link href="/terms" className="hover:text-[#152B4B]">Terms</Link>

@@ -6,7 +6,7 @@ from email.utils import formataddr
 from fastapi import BackgroundTasks
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import get_db
@@ -98,12 +98,19 @@ async def register(req: UserRegister, request: Request, db: AsyncSession = Depen
 
 @router.post("/login", response_model=Token)
 async def login(req: UserLogin, request: Request, db: AsyncSession = Depends(get_db)):
-    email_clean = req.email.lower().strip()
+    identifier = (req.identifier or str(req.email or "")).strip()
+    if not identifier:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Enter your ID or email.")
+    email_clean = identifier.lower()
+    numeric_id = int(identifier) if identifier.isdigit() else None
     client_ip = request.client.host if request.client else "127.0.0.1"
     user_agent = request.headers.get("user-agent", "Unknown")
 
     # 1. First verify if it's a student account
-    stmt = select(User).where(User.email == email_clean, User.is_active == True, User.deleted_at.is_(None))
+    student_match = [User.email == email_clean, User.mobile == identifier]
+    if numeric_id is not None:
+        student_match.append(User.id == numeric_id)
+    stmt = select(User).where(or_(*student_match), User.is_active == True, User.deleted_at.is_(None))
     user = (await db.execute(stmt)).scalar_one_or_none()
     if user:
         if verify_password(req.password, user.password_hash):
@@ -143,15 +150,13 @@ async def login(req: UserLogin, request: Request, db: AsyncSession = Depends(get
                     "mobile_verified": user.mobile_verified
                 }
             )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Incorrect password entered. Please verify your password."
-            )
 
     # 2. Check if it's an administrator account logging in
+    admin_match = [AdminUser.email == email_clean]
+    if numeric_id is not None:
+        admin_match.append(AdminUser.id == numeric_id)
     stmt_admin = select(AdminUser).options(selectinload(AdminUser.role)).where(
-        AdminUser.email == email_clean,
+        or_(*admin_match),
         AdminUser.is_active == True
     )
     admin = (await db.execute(stmt_admin)).scalar_one_or_none()
@@ -182,15 +187,10 @@ async def login(req: UserLogin, request: Request, db: AsyncSession = Depends(get
                     "role": admin.role.name if admin.role else "SUPER_ADMIN"
                 }
             )
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Incorrect password entered. Please verify your password."
-            )
 
     raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="No account found matching this email address. Please check spelling or create an account."
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid ID/email or password."
     )
 
 @router.post("/send-otp")

@@ -2593,7 +2593,7 @@ export const initialAISettings = {
   daily_student_token_limit: 25000,
   daily_institution_token_limit: 500000,
   temperature: 0.2,
-  system_prompt: "You are ExamHub India's Verified Exam AI Assistant. You only cite official government sources ending in .gov.in, .nic.in, and .ac.in. Never invent exam dates, results, or syllabus rules.",
+  system_prompt: "You are Exam Signal IN's Verified Exam AI Assistant. You only cite official government sources ending in .gov.in, .nic.in, and .ac.in. Never invent exam dates, results, or syllabus rules.",
   grounded_citation_required: true,
   total_tokens_consumed_today: 432190,
   estimated_cost_inr: 86.44,

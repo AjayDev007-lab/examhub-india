@@ -193,7 +193,7 @@ export default function WebsiteDetailPage() {
         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start space-x-2.5">
           <Shield className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
           <p>
-            ExamHub India is an independent platform. Always complete applications, fee payments, and admit card downloads directly on the official domain (<strong className="text-slate-900">{website.domain}</strong>).
+            Exam Signal IN is an independent platform. Always complete applications, fee payments, and admit card downloads directly on the official domain (<strong className="text-slate-900">{website.domain}</strong>).
           </p>
         </div>
 

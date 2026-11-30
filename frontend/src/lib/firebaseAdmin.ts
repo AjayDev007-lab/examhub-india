@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — FIREBASE ADMIN SDK & SERVERLESS FIRESTORE ENGINE
+// EXAM SIGNAL IN — FIREBASE ADMIN SDK & SERVERLESS FIRESTORE ENGINE
 // Secure server-side privileged client for durable publishing queue operations
 // Zero credentials committed to git; reads strictly from Vercel environment variables
 // ============================================================================

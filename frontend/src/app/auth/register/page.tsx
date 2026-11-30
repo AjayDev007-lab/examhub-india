@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Lock, Mail, User, Phone, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck, Compass } from "lucide-react";
+import { Lock, Mail, User, Phone, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
@@ -105,14 +106,8 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-[#F8FAFD] flex flex-col justify-between py-8 px-4 sm:px-6 lg:px-8">
       {/* Top Header */}
       <header className="max-w-md w-full mx-auto flex items-center justify-between pb-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-lg bg-[#245FDB] text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:bg-[#1E4FBD] transition-colors">
-            <Compass className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-bold text-[#152B4B] text-base tracking-tight block">ExamHub India</span>
-            <span className="text-[10px] text-[#62748C] block -mt-0.5">Independent Educational Guide</span>
-          </div>
+        <Link href="/" aria-label="Exam Signal IN home" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+          <BrandLogo size={36} tagline="Independent Educational Guide" />
         </Link>
         <Link
           href="/"
@@ -136,7 +131,7 @@ export default function RegisterPage() {
           <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-3 text-xs text-[#526983] flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
-              ExamHub India is an independent student information guide and is <strong>not</strong> affiliated with any government recruitment body or exam authority.
+              Exam Signal IN is an independent student information guide and is <strong>not</strong> affiliated with any government recruitment body or exam authority.
             </p>
           </div>
 
@@ -309,7 +304,7 @@ export default function RegisterPage() {
                   <Link href="/privacy" target="_blank" className="text-[#245FDB] underline">
                     Privacy Policy
                   </Link>
-                  . I understand that ExamHub India is an independent guide and not a government body.
+                  . I understand that Exam Signal IN is an independent guide and not a government body.
                 </span>
               </label>
             </div>
@@ -348,7 +343,7 @@ export default function RegisterPage() {
 
       {/* Bottom disclaimer */}
       <footer className="max-w-md w-full mx-auto pt-6 text-center text-[11px] text-[#8A9BA8] leading-relaxed">
-        ExamHub India · Independent Education Portal.
+        Exam Signal IN · Independent Education Portal.
       </footer>
     </div>
   );

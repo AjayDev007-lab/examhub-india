@@ -50,7 +50,7 @@ export default function AdminMaintenanceDashboardPage() {
               <span>ALL PRODUCTION SYSTEMS NOMINAL</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black">
-              ExamHub India Maintenance Cockpit
+              Exam Signal IN Maintenance Cockpit
             </h2>
             <p className="text-xs text-blue-200 max-w-2xl leading-relaxed">
               Monitoring 10 system endpoints, 67 official government commission gateways, database query latency, and automated snapshot retention.

@@ -152,7 +152,7 @@ export default function AdminExamRegistrationsPage() {
                       </td>
                       <td className="px-5 py-4">
                         <span className="text-[10px] font-bold text-slate-400">
-                          {r.is_external ? "External Registration" : "ExamHub Direct"}
+                          {r.is_external ? "External Registration" : "Exam Signal IN Direct"}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-slate-400">

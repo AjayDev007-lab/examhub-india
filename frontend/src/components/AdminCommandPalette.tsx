@@ -243,7 +243,7 @@ export default function AdminCommandPalette({
             <span><strong className="text-slate-300">↵</strong> Select</span>
             <span><strong className="text-slate-300">Esc</strong> Close</span>
           </div>
-          <span className="text-slate-500">ExamHub Admin Ops</span>
+          <span className="text-slate-500">Exam Signal IN · Admin Ops</span>
         </div>
       </div>
     </div>

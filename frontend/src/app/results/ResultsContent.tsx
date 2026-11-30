@@ -640,7 +640,7 @@ export default function ResultsContent() {
                 Student Candidate Notice
               </span>
               <p className="text-[11px] text-blue-800 leading-relaxed">
-                ExamHub India is a 100% free national indexer. If you encounter any server timeouts during peak publication hours, please retry after 5 minutes.
+                Exam Signal IN is a 100% free national indexer. If you encounter any server timeouts during peak publication hours, please retry after 5 minutes.
               </p>
             </div>
           </div>

@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — COMPLETE PLATFORM DATA ENGINE
+// EXAM SIGNAL IN — COMPLETE PLATFORM DATA ENGINE
 // Supports:
 // 1. IT & Private Tech Jobs
 // 2. College & University Previous Year Question Papers (All Degrees & Semesters)
@@ -633,7 +633,7 @@ export const initialSchoolChapters: SchoolChapterResource[] = [
         id: "vid-cbse-10-elec-1",
         title: "Electricity Class 10 Full Chapter in One Shot | CBSE Physics",
         youtube_id: "dQw4w9WgXcQ",
-        channel_name: "ExamHub Learning India",
+        channel_name: "Exam Signal IN Learning India",
         duration: "48:15",
         thumbnail_url: "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
         topic: "Complete Chapter Concept & Numerical Derivations"

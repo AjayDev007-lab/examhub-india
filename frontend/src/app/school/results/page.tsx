@@ -236,9 +236,9 @@ function SchoolResultsContent() {
                 <p className="font-semibold">Important Student Privacy & Anti-Phishing Advisory:</p>
               </div>
               <ul className="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
-                <li>ExamHub India does <strong>NOT</strong> collect or store your Class 10/11/12 roll numbers, dates of birth, or admit card passwords.</li>
+                <li>Exam Signal IN does <strong>NOT</strong> collect or store your Class 10/11/12 roll numbers, dates of birth, or admit card passwords.</li>
                 <li>Enter your credentials solely on the verified government server ending in <strong>.gov.in</strong> or <strong>.nic.in</strong>.</li>
-                <li>ExamHub India is 100% free; beware of fake third-party websites asking for payment to view board marks.</li>
+                <li>Exam Signal IN is 100% free; beware of fake third-party websites asking for payment to view board marks.</li>
               </ul>
             </div>
 

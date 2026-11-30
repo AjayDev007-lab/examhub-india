@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Calendar,
   Briefcase,
-  Award,
   FolderArchive,
   HelpCircle,
   Moon,
@@ -30,6 +29,7 @@ import {
   User,
   Settings
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandLogo";
 
 export default function StudentSidebar() {
   const pathname = usePathname();
@@ -108,12 +108,10 @@ export default function StudentSidebar() {
         {/* Brand Header */}
         <div className="p-4 flex items-center justify-between border-b border-blue-900/50">
           <Link href="/dashboard" className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
-              <Award className="w-5 h-5 text-amber-300" />
-            </div>
+            <BrandMark size={36} className="rounded-xl shadow-md" />
             <div>
               <span className="font-black text-base tracking-tight text-white">
-                EXAMHUB<span className="text-blue-400"> INDIA</span>
+                EXAM <span className="text-blue-400">SIGNAL IN</span>
               </span>
               <p className="text-[10px] text-blue-200/70">Student Workspace</p>
             </div>

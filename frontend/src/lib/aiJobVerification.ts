@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — AI JOB VERIFICATION & AUTO-PUBLISHING ENGINE
+// EXAM SIGNAL IN — AI JOB VERIFICATION & AUTO-PUBLISHING ENGINE
 // Autonomous multi-tier verification (Organization, Link, Expiry, Content, Fraud)
 // Automatic Telegram Channel Publishing to @india102210 without manual admin approval
 // ============================================================================
@@ -858,7 +858,7 @@ export function formatVerifiedJobTelegramAlert(job: any, evidence?: any): string
   const notifUrl = job.official_notification_pdf || job.official_notification_pdf_url || job.official_application_url || "https://examhub-india.vercel.app/jobs";
   const applyUrl = job.official_application_url || job.official_apply_url || notifUrl;
 
-  return `🚨 <b>EXAMHUB INDIA — VERIFIED JOB ALERT</b>\n` +
+  return `🚨 <b>EXAM SIGNAL IN — VERIFIED JOB ALERT</b>\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
     `💼 <b>Job Title:</b> ${title}\n` +
     `🏢 <b>Organization:</b> ${org}\n` +
@@ -873,7 +873,7 @@ export function formatVerifiedJobTelegramAlert(job: any, evidence?: any): string
     `🔗 <b>Apply Online:</b>\n<a href="${applyUrl}">${applyUrl}</a>\n\n` +
     `✅ <b>Verification Status:</b> <b>VERIFIED</b>\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n` +
-    `🌐 <i>ExamHub India Portal: https://examhub-india.vercel.app</i>`;
+    `🌐 <i>Exam Signal IN Portal: https://examhub-india.vercel.app</i>`;
 }
 
 // ============================================================================

@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — ADMIN AUTO-PUBLISHING API ROUTE
+// EXAM SIGNAL IN — ADMIN AUTO-PUBLISHING API ROUTE
 // Secured server-side administrative controller for Cloud Firestore publishing queue
 // Protected with strict authentication, CSRF checks, and role validation
 // ============================================================================

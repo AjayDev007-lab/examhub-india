@@ -1,5 +1,5 @@
 /**
- * ExamHub India — Complete School Education, Board Results, Textbooks & Study Materials Data Module
+ * Exam Signal IN — Complete School Education, Board Results, Textbooks & Study Materials Data Module
  * Covers Classes 10, 11, and 12 across National (CBSE, CISCE, NIOS) and State Boards.
  * 100% Free & Open-Access Legal Textbook Directory (NCERT, State SCERTs, Open Educational Resources).
  */

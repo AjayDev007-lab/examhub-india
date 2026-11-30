@@ -190,7 +190,7 @@ export default function DirectoryContent() {
             </span>
           </div>
           <p className="text-slate-600 leading-relaxed">
-            ExamHub India is an independent student information directory and examination platform. It is <strong>not</strong> an official government website and is not affiliated with any union ministry, state public service commission, or examination council unless explicitly stated. All external links redirect directly to verified official government portals (<code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.gov.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.nic.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.ac.in</code>).
+            Exam Signal IN is an independent student information directory and examination platform. It is <strong>not</strong> an official government website and is not affiliated with any union ministry, state public service commission, or examination council unless explicitly stated. All external links redirect directly to verified official government portals (<code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.gov.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.nic.in</code>, <code className="font-mono text-blue-700 bg-blue-100/60 px-1 py-0.5 rounded">.ac.in</code>).
           </p>
         </div>
       </div>
@@ -508,7 +508,7 @@ export default function DirectoryContent() {
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-center space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <p className="font-bold text-sm">Report Submitted Successfully</p>
-                <p className="text-xs text-emerald-700">ExamHub administrators will verify this link and update the registry.</p>
+                <p className="text-xs text-emerald-700">Exam Signal IN administrators will verify this link and update the registry.</p>
               </div>
             ) : (
               <form onSubmit={handleReportSubmit} className="space-y-3 text-xs">

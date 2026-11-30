@@ -357,7 +357,7 @@ export default function JobsPage() {
                 Independent Guide Notice
               </p>
               <p className="text-[10px] leading-relaxed">
-                ExamHub India is an independent directory. Follow the source link and confirm the employer, domain, dates, and eligibility before applying.
+                Exam Signal IN is an independent directory. Follow the source link and confirm the employer, domain, dates, and eligibility before applying.
               </p>
             </div>
           </aside>

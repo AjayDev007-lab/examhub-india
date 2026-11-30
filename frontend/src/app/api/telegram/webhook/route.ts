@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — TELEGRAM AI GUARDIAN WEBHOOK CONTROLLER
+// EXAM SIGNAL IN — TELEGRAM AI GUARDIAN WEBHOOK CONTROLLER
 // Handles interactive inline button clicks (🟢 APPROVE / 🔴 REJECT)
 // and private Admin commands (/status, /report, /weekly, /pending, etc.)
 // ============================================================================
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
 
       // COMMAND: /start or /help
       if (lowerText === "/start" || lowerText === "/help") {
-        const helpMsg = `🛡️ *EXAMHUB AI GUARDIAN — COMMAND CONSOLE*\n` +
+        const helpMsg = `🛡️ *EXAM SIGNAL IN AI GUARDIAN — COMMAND CONSOLE*\n` +
           `━━━━━━━━━━━━━━━━━━━━━━\n` +
           `Welcome, *${TELEGRAM_ADMIN_USERNAME}*! You have full administrative control.\n\n` +
           `📌 *AVAILABLE COMMANDS:*\n` +
@@ -188,7 +188,7 @@ export async function POST(req: NextRequest) {
         const publishedJobs = (dbStore.jobs || []).filter((j: any) => j.telegram_posted).length;
         const studentsCount = (dbStore.students || []).length;
 
-        const statusMsg = `🛡️ *EXAMHUB INDIA — SYSTEM VITALS*\n` +
+        const statusMsg = `🛡️ *EXAM SIGNAL IN — SYSTEM VITALS*\n` +
           `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `⚡ *WEBSITE HEALTH:*\n` +
           `• Platform Status: *ONLINE / OPTIMAL*\n` +
@@ -269,7 +269,7 @@ export async function POST(req: NextRequest) {
         const posted = jobs.filter((j: any) => j.telegram_posted).length;
         const recent = jobs.slice(0, 5);
 
-        let jobsMsg = `💼 *EXAMHUB JOBS & VACANCIES SUMMARY*\n` +
+        let jobsMsg = `💼 *EXAM SIGNAL IN JOBS & VACANCIES SUMMARY*\n` +
           `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `• *Total Roles in Platform:* *${total}*\n` +
           `• *Broadcasted to Channel:* *${posted} / ${total}*\n` +
@@ -335,7 +335,7 @@ export async function POST(req: NextRequest) {
         );
 
         const scan = await runGuardianScan("FULL");
-        const scanReport = `🛡️ <b>EXAMHUB AI WEBSITE GUARDIAN — SCAN REPORT</b>\n` +
+        const scanReport = `🛡️ <b>EXAM SIGNAL IN AI WEBSITE GUARDIAN — SCAN REPORT</b>\n` +
           `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
           `• <b>Overall Health Score:</b> <b>${scan.healthScore}/100</b>\n` +
           `• <b>Endpoints Audited:</b> ${scan.endpointsScanned}\n` +
@@ -439,7 +439,7 @@ export async function POST(req: NextRequest) {
 
       // Conversational fallback
       const fallbackMsg = `👋 Hello, *${TELEGRAM_ADMIN_USERNAME}*!\n\n` +
-        `I am your *ExamHub AI Guardian*.\n` +
+        `I am your *Exam Signal IN AI Guardian*.\n` +
         `Send \`/help\` to inspect all available management commands, or \`/status\` to check current website vitals.`;
       await sendTelegramAdminAlert(fallbackMsg, { customChatId: chatId });
       return NextResponse.json({ ok: true, command: "fallback" });

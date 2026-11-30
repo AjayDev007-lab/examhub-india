@@ -7,6 +7,7 @@ import {
   FileText, Briefcase, Award, BookOpen, GraduationCap,
   Globe, LogIn, User, Search, Bookmark, Menu, X, ArrowRight
 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -41,7 +42,7 @@ export default function Navbar() {
       <div className="bg-[#EEF4FD] border-b border-[#D8E4F6] text-[#2F4A6E] text-[11.5px] py-1.5 px-4 text-center font-medium">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
           <span className="font-bold text-[#152B4B]">Independent Guide:</span>
-          <span>ExamHub is not an official government agency. Always confirm dates and eligibility on the official portal.</span>
+          <span>Exam Signal IN is an independent guide, not a government agency. Always confirm dates and eligibility on the official portal.</span>
         </div>
       </div>
 
@@ -51,21 +52,8 @@ export default function Navbar() {
           <div className="flex items-center justify-between h-18 py-3">
             
             {/* Brand Logo */}
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-xl bg-[#245FDB] flex items-center justify-center text-white shadow-sm shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                <svg className="w-6 h-6" viewBox="0 0 38 38" fill="none">
-                  <path d="M10 13h18M10 19h13M10 25h15" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="28" cy="27" r="5" fill="#F4B740" stroke="#fff" strokeWidth="1.5" />
-                </svg>
-              </div>
-              <div>
-                <span className="text-lg sm:text-xl font-extrabold text-[#152B4B] tracking-tight block leading-none">
-                  ExamHub <span className="text-[#245FDB]">India</span>
-                </span>
-                <span className="text-[11px] text-[#62748C] font-medium hidden sm:block mt-0.5">
-                  A clear guide to what’s next
-                </span>
-              </div>
+            <Link href="/" aria-label="Exam Signal IN home" className="group transition-transform hover:scale-[1.02]">
+              <BrandLogo size={40} tagline="A clear guide to what’s next" large hideTaglineOnMobile />
             </Link>
 
             {/* Desktop Navigation */}

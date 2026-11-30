@@ -11,7 +11,9 @@ class UserRegister(BaseModel):
     password_confirm: str = Field(..., min_length=8)
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    identifier: Optional[str] = Field(None, min_length=1, max_length=255)
+    # Kept for older app clients; new clients should send `identifier`.
+    email: Optional[EmailStr] = None
     password: str
 
 class SendOtpRequest(BaseModel):

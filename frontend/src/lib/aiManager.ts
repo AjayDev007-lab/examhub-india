@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — AUTONOMOUS AI WEBSITE MANAGER ENGINE
+// EXAM SIGNAL IN — AUTONOMOUS AI WEBSITE MANAGER ENGINE
 // Production-grade Digital Administrator for Website Monitoring, Smart Link
 // Guardian, Government Portal & IT Job Discovery, Telegram AI & Safe Rollbacks.
 // ============================================================================
@@ -187,7 +187,7 @@ function initAIManagerState() {
           issueType: "SEO",
           severity: "LOW",
           description: "OpenGraph image tag missing for NEET (UG) 2026 sub-result page card preview.",
-          recommendedAction: "Add dynamic og:image banner card with ExamHub India official crest.",
+          recommendedAction: "Add dynamic og:image banner card with Exam Signal IN official crest.",
           status: "OPEN",
           detectedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
           canAutoFix: true
@@ -437,7 +437,7 @@ function initAIManagerState() {
         {
           id: "MSG-01",
           role: "assistant",
-          content: "Hello Admin! I am your autonomous **ExamHub AI Website Manager**. I am continuously monitoring your website health, links, official government portals, IT job vacancies, and visitor metrics. What would you like me to inspect or manage today?",
+          content: "Hello Admin! I am your autonomous **Exam Signal IN AI Website Manager**. I am continuously monitoring your website health, links, official government portals, IT job vacancies, and visitor metrics. What would you like me to inspect or manage today?",
           timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
         }
       ]
@@ -475,7 +475,7 @@ export async function processAIManagerCommand(prompt: string, channel: "WEB" | "
 
     return {
       actionTaken: "RUN_HEALTH_AUDIT",
-      reply: `🛡️ **ExamHub India — Platform Health Cockpit:**\n\n` +
+      reply: `🛡️ **Exam Signal IN — Platform Health Cockpit:**\n\n` +
         `• **Overall Status:** ✅ **OPTIMAL** (All systems nominal)\n` +
         `• **Uptime:** ${state.healthMetrics.uptimePercentage}% (Last 30 days)\n` +
         `• **Average API Latency:** ${state.healthMetrics.averageLatencyMs}ms\n` +
@@ -608,7 +608,7 @@ export async function processAIManagerCommand(prompt: string, channel: "WEB" | "
 
     return {
       actionTaken: "BATCH_APPROVE",
-      reply: `✅ Successfully approved and published **${count} queued items** directly into the ExamHub India live portal. A rollback snapshot has been recorded in the Changes Ledger.`
+      reply: `✅ Successfully approved and published **${count} queued items** directly into the Exam Signal IN live portal. A rollback snapshot has been recorded in the Changes Ledger.`
     };
   }
 
@@ -633,7 +633,7 @@ export async function processAIManagerCommand(prompt: string, channel: "WEB" | "
   // 8. General Assistant Query
   return {
     actionTaken: "GENERAL_QUERY",
-    reply: `🤖 **ExamHub AI Website Administrator:**\n\n` +
+    reply: `🤖 **Exam Signal IN AI Website Administrator:**\n\n` +
       `I processed your request: *"${prompt}"*.\n\n` +
       `I can execute the following tasks autonomously or on-demand:\n` +
       `• **"Run health audit"** — inspect live route latencies, uptime, and security\n` +
@@ -654,7 +654,7 @@ export function generateTelegramDailyDigest(): string {
     year: "numeric"
   });
 
-  return `🛡️ *EXAMHUB INDIA — DAILY AI WEBSITE DIGEST*\n` +
+  return `🛡️ *EXAM SIGNAL IN — DAILY AI WEBSITE DIGEST*\n` +
     `📅 *${dateStr}* | 👤 Admin: @AJ4Y2\n` +
     `🤖 Bot: @ExamHub_AI_Guardian_Bot\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n\n` +

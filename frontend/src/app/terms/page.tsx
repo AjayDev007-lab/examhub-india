@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ShieldCheck, FileText, Scale, ArrowLeft, CheckCircle2, Lock, Award, AlertTriangle } from "lucide-react";
 
 export const metadata = {
-  title: "Terms of Service | EXAMHUB INDIA",
-  description: "Terms and conditions governing the use of ExamHub India, the centralized progressive national examination framework.",
+  title: "Terms of Service | EXAM SIGNAL IN",
+  description: "Terms and conditions governing the use of Exam Signal IN, the centralized progressive national examination framework.",
 };
 
 export default function TermsOfServicePage() {
@@ -19,7 +19,7 @@ export default function TermsOfServicePage() {
             className="inline-flex items-center space-x-2 text-xs font-bold text-blue-600 dark:text-cyan-400 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to ExamHub India Home</span>
+            <span>Back to Exam Signal IN Home</span>
           </Link>
         </div>
 
@@ -39,7 +39,7 @@ export default function TermsOfServicePage() {
             </div>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-2">
-            Welcome to ExamHub India. These Terms of Service (&quot;Terms&quot;) govern your access to and use of our national centralized examination discovery platform, personal document vault, admit card retrieval links, and educational advisory services.
+            Welcome to Exam Signal IN. These Terms of Service (&quot;Terms&quot;) govern your access to and use of our national centralized examination discovery platform, personal document vault, admit card retrieval links, and educational advisory services.
           </p>
         </div>
 
@@ -54,7 +54,7 @@ export default function TermsOfServicePage() {
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              ExamHub India is dedicated to accessible education. All core services—including examination calendar access, countdown timers, hall ticket download guides, result directories, and personal document vaults—are strictly <strong>100% free</strong>. We do not demand payments, subscriptions, or fees from candidates.
+              Exam Signal IN is dedicated to accessible education. All core services—including examination calendar access, countdown timers, hall ticket download guides, result directories, and personal document vaults—are strictly <strong>100% free</strong>. We do not demand payments, subscriptions, or fees from candidates.
             </p>
           </div>
 
@@ -67,7 +67,7 @@ export default function TermsOfServicePage() {
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              ExamHub India aggregates and indexes publicly published gazettes, notices, and links from verified Central and State examination authorities (such as UPSC, SSC, NTA, RRB, State PSCs, and State School Boards). While we take comprehensive precautions to ensure rapid and accurate updates:
+              Exam Signal IN aggregates and indexes publicly published gazettes, notices, and links from verified Central and State examination authorities (such as UPSC, SSC, NTA, RRB, State PSCs, and State School Boards). While we take comprehensive precautions to ensure rapid and accurate updates:
             </p>
             <ul className="list-disc list-inside text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 pl-2">
               <li>Official examination boards retain exclusive legal authority over syllabus, cutoff marks, eligibility criteria, and examination schedules.</li>
@@ -88,7 +88,7 @@ export default function TermsOfServicePage() {
             </p>
             <ul className="list-disc list-inside text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1 pl-2">
               <li>Use a strong, unique password not shared with other platforms.</li>
-              <li>Notify ExamHub India immediately upon discovering any unauthorized access to your account.</li>
+              <li>Notify Exam Signal IN immediately upon discovering any unauthorized access to your account.</li>
               <li>Not misuse automated scraping bots or security scanners against the platform infrastructure.</li>
             </ul>
           </div>
@@ -115,7 +115,7 @@ export default function TermsOfServicePage() {
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              ExamHub India shall not be held liable for delayed government publications, network outages of third-party examination portals, or discrepancies in hall ticket downloads conducted outside of our direct application services.
+              Exam Signal IN shall not be held liable for delayed government publications, network outages of third-party examination portals, or discrepancies in hall ticket downloads conducted outside of our direct application services.
             </p>
           </div>
         </div>

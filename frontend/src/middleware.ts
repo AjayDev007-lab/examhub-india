@@ -48,8 +48,8 @@ export async function middleware(request: NextRequest) {
 
   // 2. Administrative routes protection & RBAC
   if (pathname.startsWith("/admin") || pathname.startsWith("/api/admin")) {
-    // 2a. Allow Admin Login endpoints
-    if (pathname === "/admin/login" || pathname === "/api/admin/login") {
+    // The legacy admin login endpoint remains public only to authenticate.
+    if (pathname === "/api/admin/login") {
       return NextResponse.next();
     }
 
@@ -67,7 +67,7 @@ export async function middleware(request: NextRequest) {
     // For UI pages under /admin/*
     if (pathname.startsWith("/admin")) {
       if (!adminSession) {
-        return NextResponse.redirect(new URL("/admin/login", request.url));
+        return NextResponse.redirect(new URL("/auth/login", request.url));
       }
       return NextResponse.next();
     }
@@ -117,7 +117,7 @@ export async function middleware(request: NextRequest) {
         {
           error: "Service Unavailable",
           mode: "MAINTENANCE",
-          message: activeMessage || "ExamHub India is currently undergoing scheduled platform upgrades.",
+          message: activeMessage || "Exam Signal IN is currently undergoing scheduled platform upgrades.",
           estimated_return_time: activeEstimated || "Shortly"
         },
         {
@@ -137,7 +137,7 @@ export async function middleware(request: NextRequest) {
         {
           error: "Service Temporarily Unavailable",
           mode: "OFFLINE",
-          message: "ExamHub India is currently offline for critical administrative maintenance."
+          message: "Exam Signal IN is currently offline for critical administrative maintenance."
         },
         {
           status: 503,

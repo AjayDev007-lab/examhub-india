@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — ADMIN APPROVALS & WEBHOOK MANAGEMENT API
+// EXAM SIGNAL IN — ADMIN APPROVALS & WEBHOOK MANAGEMENT API
 // Endpoints for Admin Console to review pending approvals, resolve requests,
 // dispatch test prompts, and manage Telegram webhook configuration.
 // ============================================================================

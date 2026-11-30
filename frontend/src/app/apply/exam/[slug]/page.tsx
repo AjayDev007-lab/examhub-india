@@ -310,7 +310,7 @@ export default function SingleExamApplicationDetailPage() {
                   {exam.application_fee}
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-2 leading-relaxed bg-white/70 dark:bg-slate-900/70 p-2.5 rounded-xl border border-blue-100 dark:border-blue-900/50">
-                  <strong className="text-slate-800 dark:text-slate-200">Payment Notice:</strong> Application fees are determined and collected solely by the conducting commission ({exam.conducting_authority}) on their official government portal. ExamHub India is completely payment-free and never charges fees or collects card, UPI, or banking credentials.
+                  <strong className="text-slate-800 dark:text-slate-200">Payment Notice:</strong> Application fees are determined and collected solely by the conducting commission ({exam.conducting_authority}) on their official government portal. Exam Signal IN is completely payment-free and never charges fees or collects card, UPI, or banking credentials.
                 </p>
               </div>
 
@@ -434,7 +434,7 @@ export default function SingleExamApplicationDetailPage() {
                 <p className="font-semibold">Important Security & Anti-Phishing Advisory:</p>
               </div>
               <ul className="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
-                <li>ExamHub India does <strong>NOT</strong> collect official examination application fees or login passwords.</li>
+                <li>Exam Signal IN does <strong>NOT</strong> collect official examination application fees or login passwords.</li>
                 <li>Ensure the target browser URL ends with <strong>.gov.in</strong> or <strong>.nic.in</strong> before submitting Aadhaar, documents, or banking OTPs.</li>
                 <li>Never share confidential OTPs or registration credentials with any third party.</li>
               </ul>

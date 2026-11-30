@@ -33,7 +33,7 @@ export default function FloatingAIAssistant() {
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: "ai",
-      text: "Namaste! I am your ExamHub India AI Academic & Career Guide. I can help you check eligibility criteria, discover matching national examinations, parse syllabus modules, or summarize official notifications.",
+      text: "Namaste! I am your Exam Signal IN AI Academic & Career Guide. I can help you check eligibility criteria, discover matching national examinations, parse syllabus modules, or summarize official notifications.",
       timestamp: "Just now"
     }
   ]);
@@ -90,7 +90,7 @@ export default function FloatingAIAssistant() {
         sourceUrl = "https://ssc.gov.in/";
         sourceLabel = "Staff Selection Commission (SSC)";
       } else {
-        reply = `Based on the latest gazette publications and official recruitment boards indexed in ExamHub India: "${text}" is categorized under Central/State educational frameworks. Always cross-verify syllabus and closing dates with the verified authority portal.`;
+        reply = `Based on the latest gazette publications and official recruitment boards indexed in Exam Signal IN: "${text}" is categorized under Central/State educational frameworks. Always cross-verify syllabus and closing dates with the verified authority portal.`;
       }
 
       setMessages((prev) => [
@@ -145,7 +145,7 @@ export default function FloatingAIAssistant() {
               </div>
               <div>
                 <div className="flex items-center space-x-1.5">
-                  <span className="font-black text-sm tracking-tight text-white">ExamHub AI Assistant</span>
+                  <span className="font-black text-sm tracking-tight text-white">Exam Signal IN Assistant</span>
                   <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-500 text-white tracking-widest">
                     LIVE
                   </span>

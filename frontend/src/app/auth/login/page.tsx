@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck, Compass } from "lucide-react";
+import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -17,14 +18,9 @@ export default function LoginPage() {
     e.preventDefault();
     if (loading || loginSuccess) return;
 
-    const emailClean = email.trim().toLowerCase();
-    if (!emailClean) {
-      setErrorMsg("Please enter your email address.");
-      return;
-    }
-
-    if (!emailClean.includes("@") || !emailClean.includes(".")) {
-      setErrorMsg("Please enter a valid email address.");
+    const loginIdentifier = identifier.trim();
+    if (!loginIdentifier) {
+      setErrorMsg("Please enter your student/admin ID or email.");
       return;
     }
 
@@ -39,10 +35,11 @@ export default function LoginPage() {
     try {
       const res = await fetchApi("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email: emailClean, password }),
+        body: JSON.stringify({ identifier: loginIdentifier, password }),
       });
 
-      const isUserAdmin = res.user_type === "admin" || res.user?.role === "SUPER_ADMIN";
+      // Role comes only from the backend-authenticated session response.
+      const isUserAdmin = res.user_type === "admin";
       if (isUserAdmin) {
         localStorage.setItem("examhub_admin_user", JSON.stringify(res.user));
         setLoginSuccess(true);
@@ -67,14 +64,8 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F8FAFD] flex flex-col justify-between py-8 px-4 sm:px-6 lg:px-8">
       {/* Top Header */}
       <header className="max-w-md w-full mx-auto flex items-center justify-between pb-6">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded-lg bg-[#245FDB] text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:bg-[#1E4FBD] transition-colors">
-            <Compass className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-bold text-[#152B4B] text-base tracking-tight block">ExamHub India</span>
-            <span className="text-[10px] text-[#62748C] block -mt-0.5">Independent Educational Guide</span>
-          </div>
+        <Link href="/" aria-label="Exam Signal IN home" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+          <BrandLogo size={36} tagline="Independent Educational Guide" />
         </Link>
         <Link
           href="/"
@@ -99,7 +90,7 @@ export default function LoginPage() {
           <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-3 text-xs text-[#526983] flex items-start gap-2.5">
             <ShieldCheck className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
-              ExamHub India is an independent student information guide and is <strong>not</strong> affiliated with any government recruitment body or exam authority.
+              Exam Signal IN is an independent student information guide and is <strong>not</strong> affiliated with any government recruitment body or exam authority.
             </p>
           </div>
 
@@ -130,19 +121,19 @@ export default function LoginPage() {
           {/* Form */}
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="login-email" className="block text-xs font-semibold text-[#152B4B] mb-1.5">
-                Email address
+              <label htmlFor="login-identifier" className="block text-xs font-semibold text-[#152B4B] mb-1.5">
+                Student ID or email / Admin ID or email
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-[#8A9BA8] pointer-events-none" aria-hidden="true" />
                 <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="Enter your ID or email"
                   className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-[#D5DDE5] bg-white text-[#152B4B] placeholder-[#8A9BA8] focus:outline-none focus:ring-2 focus:ring-[#245FDB] focus:border-transparent transition-all min-h-[44px]"
                 />
               </div>
@@ -217,7 +208,7 @@ export default function LoginPage() {
 
       {/* Bottom disclaimer */}
       <footer className="max-w-md w-full mx-auto pt-6 text-center text-[11px] text-[#8A9BA8] leading-relaxed">
-        ExamHub India · Independent Education Portal.
+        Exam Signal IN · Independent Education Portal.
         <br />
         By signing in you agree to our{" "}
         <Link href="/terms" className="underline hover:text-[#152B4B]">Terms</Link> and{" "}

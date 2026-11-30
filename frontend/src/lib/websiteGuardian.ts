@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — 24/7 AI WEBSITE GUARDIAN ENGINE (PHASE 6)
+// EXAM SIGNAL IN — 24/7 AI WEBSITE GUARDIAN ENGINE (PHASE 6)
 // Continuous Scheduled & Event-Driven Monitoring, Instant Problem Detection,
 // Automatic Safe Repairs with Full Rollback, and Telegram Guardian Alerts.
 // Strictly compliant with Vercel serverless lifecycle and Hobby cron quotas.
@@ -708,7 +708,7 @@ export async function dispatchGuardianAlert(issue: GuardianIssue): Promise<boole
 
   const detectedTimeStr = new Date(issue.detectedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
-  const messageText = `🛡️ <b>EXAMHUB AI WEBSITE GUARDIAN</b>\n` +
+  const messageText = `🛡️ <b>EXAM SIGNAL IN AI WEBSITE GUARDIAN</b>\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n` +
     `<b>Status:</b> ATTENTION REQUIRED\n` +
     `<b>Problem:</b> ${issue.title}\n` +
@@ -752,7 +752,7 @@ async function notifyServiceRecovered(
   latencyMs: number
 ): Promise<void> {
   const recoveredTimeStr = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-  const msg = `✅ <b>EXAMHUB AI WEBSITE GUARDIAN — SERVICE RECOVERED</b>\n` +
+  const msg = `✅ <b>EXAM SIGNAL IN AI WEBSITE GUARDIAN — SERVICE RECOVERED</b>\n` +
     `━━━━━━━━━━━━━━━━━━━━━━\n` +
     `<b>Service:</b> ${serviceName}\n` +
     `<b>Section:</b> ${section}\n` +

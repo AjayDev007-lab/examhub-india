@@ -140,7 +140,7 @@ export default function SchoolEducationHomePage() {
           <div className="space-y-1">
             <p className="font-semibold text-[#152B4B]">Independent Study & School Resource Guide</p>
             <p className="leading-relaxed">
-              ExamHub India is an independent educational portal providing links to official board notifications, curriculum resources, and authorized digital textbooks (NCERT/State boards). ExamHub does not issue official mark sheets, admit cards, or hold examinations.
+              Exam Signal IN is an independent educational portal providing links to official board notifications, curriculum resources, and authorized digital textbooks (NCERT/State boards). We do not issue official mark sheets, admit cards, or hold examinations.
             </p>
           </div>
         </div>
@@ -529,7 +529,7 @@ export default function SchoolEducationHomePage() {
           <div className="space-y-1">
             <p className="font-bold">Official Open-Access Education Notice:</p>
             <p className="text-slate-600 dark:text-slate-400">
-              ExamHub India provides direct, authorized access to textbooks published under open government access by NCERT and State SCERTs. ExamHub India does not charge students any fees and never collects roll numbers, dates of birth, or confidential passwords.
+              Exam Signal IN provides direct, authorized access to textbooks published under open government access by NCERT and State SCERTs. Exam Signal IN does not charge students any fees and never collects roll numbers, dates of birth, or confidential passwords.
             </p>
           </div>
         </div>

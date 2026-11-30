@@ -176,7 +176,7 @@ function OfficialWebsitesContent() {
             </span>
           </div>
           <p className="text-slate-600 leading-relaxed">
-            ExamHub India is an independent directory and is <strong>not</strong> affiliated with any government ministry, recruitment agency, or examination authority. We collect links to help you find source websites. Check the destination domain and confirm the details with the authority before applying or sharing personal information.
+            Exam Signal IN is an independent directory and is <strong>not</strong> affiliated with any government ministry, recruitment agency, or examination authority. We collect links to help you find source websites. Check the destination domain and confirm the details with the authority before applying or sharing personal information.
           </p>
         </div>
       </div>
@@ -536,7 +536,7 @@ function OfficialWebsitesContent() {
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-center space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <p className="font-bold text-sm">Report Submitted Successfully</p>
-                <p className="text-xs text-emerald-700">ExamHub administrators will verify this link and update the registry.</p>
+                <p className="text-xs text-emerald-700">Exam Signal IN administrators will verify this link and update the registry.</p>
               </div>
             ) : (
               <form onSubmit={handleReportSubmit} className="space-y-3 text-xs">

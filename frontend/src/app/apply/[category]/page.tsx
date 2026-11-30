@@ -404,7 +404,7 @@ export default function CategoryExamsPage() {
                 <p className="font-semibold">Important Security & Anti-Phishing Advisory:</p>
               </div>
               <ul className="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
-                <li>ExamHub India does <strong>NOT</strong> collect official examination application fees or login passwords.</li>
+                <li>Exam Signal IN does <strong>NOT</strong> collect official examination application fees or login passwords.</li>
                 <li>Ensure the target browser URL ends with <strong>.gov.in</strong> or <strong>.nic.in</strong> before submitting Aadhaar, documents, or banking OTPs.</li>
                 <li>Never share confidential OTPs or registration credentials with any third party.</li>
               </ul>

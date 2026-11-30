@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — REAL-TIME DYNAMIC OFFICIAL JOB DISCOVERY & INGESTION ENGINE
+// EXAM SIGNAL IN — REAL-TIME DYNAMIC OFFICIAL JOB DISCOVERY & INGESTION ENGINE
 // Connects to live official recruitment portals across Central Govt (UPSC, SSC),
 // Tamil Nadu (TNPSC), Chennai (GCC), and Corporate IT Portals (Zoho, Infosys).
 // Dynamically fetches, parses official tables/notices, runs 5-Pillar Verification,

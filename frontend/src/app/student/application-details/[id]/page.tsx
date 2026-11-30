@@ -353,7 +353,7 @@ export default function SingleStudentApplicationDetailPage() {
           <div className="space-y-1">
             <p className="font-bold">Student Record Privacy:</p>
             <p className="text-slate-600 dark:text-slate-400">
-              All credentials and notes saved in this tracker remain strictly encrypted and confidential to your student account. ExamHub India never shares your registration data.
+              All credentials and notes saved in this tracker remain strictly encrypted and confidential to your student account. Exam Signal IN never shares your registration data.
             </p>
           </div>
         </div>

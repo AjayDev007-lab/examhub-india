@@ -8,7 +8,7 @@ import { fetchApi } from "@/lib/api";
 export default function MaintenancePage() {
   const [status, setStatus] = useState<any>({
     mode: "MAINTENANCE",
-    maintenance_message: "ExamHub India is currently undergoing scheduled platform upgrades to serve you better. All student records and applications are secure and will be available once maintenance completes.",
+    maintenance_message: "Exam Signal IN is currently undergoing scheduled platform upgrades to serve you better. All student records and applications are secure and will be available once maintenance completes.",
     estimated_return_time: "Tonight by 23:30 IST"
   });
 
@@ -32,7 +32,7 @@ export default function MaintenancePage() {
           </div>
           <div>
             <div className="flex items-center space-x-1.5">
-              <span className="font-black text-lg tracking-tight text-white">EXAMHUB</span>
+              <span className="font-black text-lg tracking-tight text-white">EXAM SIGNAL IN</span>
               <span className="text-xs px-1.5 py-0.5 rounded font-black bg-blue-500 text-white tracking-wider">
                 INDIA
               </span>

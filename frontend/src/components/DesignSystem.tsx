@@ -53,7 +53,7 @@ export function OfficialSourceNotice({
             Independent Student Guide Notice
           </p>
           <p className="leading-relaxed">
-            ExamHub India is an independent guide that catalogs publicly available notifications. We do not conduct examinations, issue official admit cards, or declare results.
+            Exam Signal IN is an independent guide that catalogs publicly available notifications. We do not conduct examinations, issue official admit cards, or declare results.
             {authorityName && ` Always confirm eligibility, rules, and announcements on the official ${authorityName} portal.`}
           </p>
           {(officialUrl || lastChecked) && (

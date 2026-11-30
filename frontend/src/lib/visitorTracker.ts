@@ -1,4 +1,4 @@
-// ExamHub India Privacy-Conscious First-Party Visitor Tracking Engine
+// Exam Signal IN Privacy-Conscious First-Party Visitor Tracking Engine
 // Strictly complies with India's DPDP Act 2023:
 // - Zero personal identifiers (no names, emails, roll numbers, or passwords)
 // - Cryptographically hashed daily salt + IP prefix to deduplicate unique visitors without storing IP addresses
@@ -406,7 +406,7 @@ class VisitorTrackerStore {
   public generateCsvExport(): string {
     const summary = this.getAnalyticsSummary("30d");
     const lines = [
-      "ExamHub India - Aggregated Website Traffic & Visitor Analytics Report",
+      "Exam Signal IN - Aggregated Website Traffic & Visitor Analytics Report",
       `Export Timestamp (UTC),${new Date().toISOString()}`,
       "Privacy Standard,100% Anonymized Aggregates (DPDP Act 2023 Compliant)",
       "",

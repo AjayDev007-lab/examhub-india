@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ShieldCheck, Lock, Eye, Database, UserCheck, ArrowLeft, CheckCircle2, Award } from "lucide-react";
 
 export const metadata = {
-  title: "Privacy Policy (DPDP Act) | EXAMHUB INDIA",
+  title: "Privacy Policy (DPDP Act) | EXAM SIGNAL IN",
   description: "Comprehensive privacy framework and data protection guidelines under the Digital Personal Data Protection (DPDP) Act 2023.",
 };
 
@@ -19,7 +19,7 @@ export default function PrivacyPolicyPage() {
             className="inline-flex items-center space-x-2 text-xs font-bold text-blue-600 dark:text-cyan-400 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to ExamHub India Home</span>
+            <span>Back to Exam Signal IN Home</span>
           </Link>
         </div>
 
@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
             </div>
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed pt-2">
-            ExamHub India is committed to strict data privacy, candidate confidentiality, and transparency. This policy describes how we collect, store, protect, and process student information.
+            Exam Signal IN is committed to strict data privacy, candidate confidentiality, and transparency. This policy describes how we collect, store, protect, and process student information.
           </p>
         </div>
 
@@ -72,7 +72,7 @@ export default function PrivacyPolicyPage() {
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              <strong>Your personal data is never sold.</strong> Unlike third-party job boards and coaching aggregators, ExamHub India does not sell student phone numbers, email addresses, or exam lists to coaching institutes, telemarketers, or commercial ad networks.
+              <strong>Your personal data is never sold.</strong> Unlike third-party job boards and coaching aggregators, Exam Signal IN does not sell student phone numbers, email addresses, or exam lists to coaching institutes, telemarketers, or commercial ad networks.
             </p>
           </div>
 

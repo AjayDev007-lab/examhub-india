@@ -510,7 +510,7 @@ export default function AdminAnalyticsPage() {
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Real-time active sessions browsing ExamHub India within the 5-minute inactivity window.
+                    Real-time active sessions browsing Exam Signal IN within the 5-minute inactivity window.
                   </p>
                 </div>
               </div>
@@ -683,7 +683,7 @@ export default function AdminAnalyticsPage() {
                   <span>Traffic Acquisition Channels</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  How candidates discover ExamHub India through organic search, direct links, and social platforms.
+                  How candidates discover Exam Signal IN through organic search, direct links, and social platforms.
                 </p>
               </div>
 

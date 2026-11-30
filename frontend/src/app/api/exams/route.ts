@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     const newExam = {
       id: dbStore.exams.length + 1,
       organization_id: Number(body.organization_id),
-      organization_name: org?.name || "ExamHub Board",
+      organization_name: org?.name || "Exam Signal IN Board",
       organization_code: org?.code || "EXAM",
       name: body.name.trim(),
       code: body.code.trim().toUpperCase(),

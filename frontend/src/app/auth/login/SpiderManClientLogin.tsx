@@ -171,7 +171,7 @@ export default function SpiderManClientLogin() {
           </div>
           <div>
             <span className="font-black text-sm tracking-widest uppercase bg-gradient-to-r from-white via-cyan-200 to-blue-400 bg-clip-text text-transparent">
-              EXAMHUB INDIA
+              EXAM SIGNAL IN
             </span>
             <p className="text-[10px] text-cyan-400/80 font-semibold tracking-wider uppercase">
               Student Portal
@@ -230,7 +230,7 @@ export default function SpiderManClientLogin() {
                   </div>
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black tracking-widest uppercase bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent mt-2">
-                  EXAMHUB INDIA
+                  EXAM SIGNAL IN
                 </h1>
                 <p className="text-xs font-semibold text-cyan-400/90 tracking-wide italic">
                   &quot;Your Future Starts Here.&quot;
@@ -252,7 +252,7 @@ export default function SpiderManClientLogin() {
               {loginSuccess && (
                 <div className="p-3 bg-emerald-950/60 border border-emerald-500/60 text-emerald-300 text-xs rounded-xl flex items-center space-x-2 shadow-inner">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>Authentication successful! Entering ExamHub...</span>
+                  <span>Authentication successful! Entering Exam Signal IN...</span>
                 </div>
               )}
 
@@ -375,7 +375,7 @@ export default function SpiderManClientLogin() {
 
       {/* 4. FOOTER */}
       <footer className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 text-center text-[11px] text-slate-500 border-t border-cyan-500/10">
-        <span>© 2026 EXAMHUB INDIA. Real-Time WebGL 3D Interactive Superhero Experience. 100% Free.</span>
+        <span>© 2026 EXAM SIGNAL IN. Real-Time WebGL 3D Interactive Superhero Experience. 100% Free.</span>
       </footer>
     </div>
   );

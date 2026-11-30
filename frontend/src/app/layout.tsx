@@ -5,7 +5,8 @@ import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileBottomNav";
 
 export const metadata: Metadata = {
-  title: "ExamHub India | A Clear Guide to Exams, Results, Jobs & Study Help",
+  applicationName: "Exam Signal IN",
+  title: "Exam Signal IN | A Clear Guide to Exams, Results, Jobs & Study Help",
   description: "A calm, student-first independent guide helping you find examination dates, official results, job notifications, scholarships, and study materials across India.",
   keywords: "India exam results, exam schedule, job notifications, UPSC, SSC, NEET, JEE, scholarships, syllabus, student guide",
 };

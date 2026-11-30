@@ -1,5 +1,5 @@
 // ============================================================================
-// EXAMHUB INDIA — ADMIN MONITORING ALERTS API
+// EXAM SIGNAL IN — ADMIN MONITORING ALERTS API
 // Real-time telemetry alerts ledger and resolution status
 // ============================================================================
 

@@ -466,7 +466,7 @@ export default function AutonomousAIManagerPage() {
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3">
           <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
-          <p className="text-sm font-medium text-slate-400">Loading ExamHub Autonomous AI Website Manager...</p>
+          <p className="text-sm font-medium text-slate-400">Loading Exam Signal IN AI Website Manager...</p>
         </div>
       </div>
     );
@@ -514,7 +514,7 @@ export default function AutonomousAIManagerPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-black text-white tracking-tight">ExamHub AI Website Manager</h1>
+                  <h1 className="text-2xl font-black text-white tracking-tight">Exam Signal IN AI Website Manager</h1>
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                     AUTONOMOUS LEVEL {config.autonomyLevel || 2}
                   </span>
@@ -1382,7 +1382,7 @@ export default function AutonomousAIManagerPage() {
                 <h3 className="font-bold text-white text-sm">Telegram AI Guardian Preview</h3>
                 <div className="h-56 overflow-y-auto p-3 rounded-lg bg-sky-950/20 border border-sky-500/20 text-sky-200 font-mono text-[11px] whitespace-pre-wrap leading-relaxed">
                   {telegramPreview || (
-                    `🛡️ *EXAMHUB INDIA — AI GUARDIAN MONITORING REPORT*\n` +
+                    `🛡️ *EXAM SIGNAL IN — AI GUARDIAN MONITORING REPORT*\n` +
                     `🤖 Bot: @ExamHub_AI_Guardian_Bot | 👤 Admin: @AJ4Y2\n` +
                     `━━━━━━━━━━━━━━━━━━━━━━\n\n` +
                     `⚡ 1. PLATFORM VITALS & HEALTH:\n` +

@@ -67,7 +67,7 @@ export default function AdminWebsiteControlPage() {
     setReason("");
     setOfflineConfirmationCode("");
     if (mode === "MAINTENANCE") {
-      setMaintenanceMsg(data?.maintenance_message || "ExamHub India is currently undergoing scheduled infrastructure maintenance. We will be back online shortly.");
+      setMaintenanceMsg(data?.maintenance_message || "Exam Signal IN is currently undergoing scheduled infrastructure maintenance. We will be back online shortly.");
       setEstimatedReturn(data?.estimated_return_time || "Within 45 minutes");
     }
   };
@@ -203,7 +203,7 @@ export default function AdminWebsiteControlPage() {
 
               <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
                 {currentMode === "ONLINE" &&
-                  "ExamHub India is operating at 100% capacity. All examinations, job alerts, school textbooks, countdown timers, and student accounts are fully accessible worldwide."}
+                  "Exam Signal IN is operating at 100% capacity. All examinations, job alerts, school textbooks, countdown timers, and student accounts are fully accessible worldwide."}
                 {currentMode === "MAINTENANCE" &&
                   `Public visitors are presented with the official maintenance screen. Public APIs are responding with HTTP 503. Super Admins with bypass access can still navigate and test the website.`}
                 {currentMode === "OFFLINE" &&

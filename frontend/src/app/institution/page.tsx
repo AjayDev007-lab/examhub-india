@@ -332,13 +332,13 @@ export default function InstitutionDashboardPage() {
             <div>
               <h3 className="font-bold text-slate-900 text-base">Authorized API Integration Configuration</h3>
               <p className="text-xs text-slate-500">
-                Request secure direct institutional API connectivity with ExamHub India. Encrypted using AES-256 with zero student-credential leakage.
+                Request secure direct institutional API connectivity with Exam Signal IN. Encrypted using AES-256 with zero student-credential leakage.
               </p>
             </div>
 
             {requestSubmitted && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                Integration request submitted. ExamHub Infrastructure Engineers will review and provision endpoints.
+                Integration request submitted. Exam Signal IN infrastructure administrators will review and provision endpoints.
               </div>
             )}
 

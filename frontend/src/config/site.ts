@@ -1,10 +1,10 @@
 /**
- * Centralized Site and Social Configuration for ExamHub India
+ * Centralized Site and Social Configuration for Exam Signal IN
  * All social URLs and contact handles are defined here for easy updates.
  */
 
 export const SITE_CONFIG = {
-  name: "EXAMHUB INDIA",
+  name: "EXAM SIGNAL IN",
   tagline: "All Your Examination Documents and Results in One Place",
   description: "Centralized Educational & Career Platform for Indian Students",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://examhub-india.vercel.app",

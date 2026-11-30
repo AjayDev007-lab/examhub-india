@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="880" viewBox="0 0 1440 880" role="img" aria-labelledby="title desc">
+  <title id="title">Revised Exam Signal logo for Exam Signal IN</title>
+  <desc id="desc">A clean exam notice icon with a gold alert dot and teal signal waves, paired with the Exam Signal IN wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7FAFF"/><stop offset="1" stop-color="#EAF1FC"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1B3C70"/><stop offset="1" stop-color="#102544"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#142B4F" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1440" height="880" rx="34" fill="url(#bg)"/>
+  <circle cx="1285" cy="125" r="210" fill="#DCE8FA" opacity=".7"/>
+  <circle cx="122" cy="775" r="190" fill="#E0F5F2" opacity=".7"/>
+  <text x="100" y="105" fill="#245FDB" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="800" letter-spacing="4">REVISED LOGO · EXAM SIGNAL</text>
+  <text x="100" y="171" fill="#142B4F" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="600">A sharper update signal for students.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="100" y="235" width="1240" height="350" rx="28" fill="#fff"/>
+  </g>
+  <rect x="190" y="320" width="180" height="180" rx="50" fill="url(#blue)"/>
+  <path d="M235 358h56l25 25v79h-81V358Z" fill="#fff"/>
+  <path d="M291 358v25h25" fill="#dce9ff"/>
+  <path d="M253 401h45M253 419h36M253 437h27" stroke="#245FDB" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="325" cy="423.5" r="18" fill="#ffc857" stroke="#142B4F" stroke-width="7"/>
+  <path d="M339 409a21 21 0 0 1 0 29M349 398a36 36 0 0 1 0 51" fill="none" stroke="#62d6c5" stroke-width="8" stroke-linecap="round"/>
+  <text x="420" y="394" fill="#142B4F" font-family="Inter,Arial,sans-serif" font-size="61" font-weight="800" letter-spacing="-2">Exam <tspan fill="#245FDB">Signal IN</tspan></text>
+  <text x="423" y="444" fill="#64748b" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="500">A clear guide to what’s next</text>
+  <rect x="423" y="477" width="195" height="38" rx="19" fill="#eef4fd"/>
+  <text x="443" y="502" fill="#245FDB" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" letter-spacing="1.4">EXAM SIGNAL MARK</text>
+
+  <text x="101" y="674" fill="#142B4F" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="800" letter-spacing="3">WHY THIS FITS</text>
+  <g font-family="Inter,Arial,sans-serif" font-size="21" fill="#526681">
+    <circle cx="111" cy="722" r="6" fill="#62d6c5"/><text x="132" y="730">Exam notice = useful updates</text>
+    <circle cx="535" cy="722" r="6" fill="#ffc857"/><text x="556" y="730">Pulse = timely signal</text>
+    <circle cx="915" cy="722" r="6" fill="#245FDB"/><text x="936" y="730">Compact = clear on mobile</text>
+  </g>
+  <text x="100" y="812" fill="#70819b" font-family="Inter,Arial,sans-serif" font-size="17">Independent student information guide · No government emblem or affiliation implied</text>
+</svg>

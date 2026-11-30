@@ -226,7 +226,7 @@ export default function SpiderManClientRegister() {
           </div>
           <div>
             <span className="font-black text-sm tracking-widest uppercase bg-gradient-to-r from-white via-cyan-200 to-blue-400 bg-clip-text text-transparent">
-              EXAMHUB INDIA
+              EXAM SIGNAL IN
             </span>
             <p className="text-[10px] text-cyan-400/80 font-semibold tracking-wider uppercase">
               Free Student Vault Registration
@@ -267,7 +267,7 @@ export default function SpiderManClientRegister() {
                 <span>100% Free Forever • Verified Student Portal</span>
               </div>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
-                Join the ExamHub India Community
+                Join the Exam Signal IN Community
               </h2>
               <p className="text-sm text-cyan-200/80 max-w-lg">
                 Your journey to exams, results, jobs and new opportunities starts here.
@@ -302,7 +302,7 @@ export default function SpiderManClientRegister() {
                   Create Your Free Account
                 </h1>
                 <p className="text-xs font-semibold text-cyan-400/90 tracking-wide">
-                  Start your journey with ExamHub India.
+                  Start your journey with Exam Signal IN.
                 </p>
               </div>
 
@@ -544,7 +544,7 @@ export default function SpiderManClientRegister() {
 
       {/* 4. FOOTER */}
       <footer className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 text-center text-[11px] text-slate-500 border-t border-cyan-500/10">
-        <span>© 2026 EXAMHUB INDIA. Progressive National Examination Access Framework. 100% Free.</span>
+        <span>© 2026 EXAM SIGNAL IN. Progressive National Examination Access Framework. 100% Free.</span>
       </footer>
     </div>
   );
