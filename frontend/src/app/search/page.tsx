@@ -20,9 +20,10 @@ export default function GlobalSearchPage() {
 function GlobalSearchContent() {
   const searchParams = useSearchParams();
   const initialQ = searchParams?.get("q") || "";
+  const initialCategory = searchParams?.get("category") || "ALL";
 
   const [query, setQuery] = useState(initialQ);
-  const [category, setCategory] = useState("ALL");
+  const [category, setCategory] = useState(initialCategory);
   const [results, setResults] = useState<GlobalSearchResultItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -71,10 +72,26 @@ function GlobalSearchContent() {
 
   const categoryFilters = [
     { id: "ALL", label: "All Content" },
+    { id: "EXAM", label: "Exams" },
+    { id: "ADMIT_CARD", label: "Admit Cards" },
+    { id: "RESULT", label: "Results" },
+    { id: "DEADLINE", label: "Deadlines" },
     { id: "GOVT_JOB", label: "Government Jobs" },
-    { id: "IT_JOB", label: "IT & Tech Jobs" },
-    { id: "EXAM", label: "Exam Updates" }
+    { id: "IT_JOB", label: "IT & Tech Jobs" }
   ];
+
+  function rememberViewedItem(item: GlobalSearchResultItem) {
+    try {
+      const previous = JSON.parse(localStorage.getItem("exam_signal_recent_views") || "[]");
+      const next = [
+        { title: item.title, subtitle: item.subtitle, category_label: item.category_label, url: item.url, meta: item.meta, viewedAt: new Date().toISOString() },
+        ...(Array.isArray(previous) ? previous.filter((entry: any) => entry.url !== item.url || entry.title !== item.title) : []),
+      ].slice(0, 6);
+      localStorage.setItem("exam_signal_recent_views", JSON.stringify(next));
+    } catch {
+      // Recent history is optional and must not block navigation.
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-20">
@@ -95,7 +112,8 @@ function GlobalSearchContent() {
                 type="text"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="Try '12th Physics', 'Anna University', 'Zoho', 'SSC CGL'..."
+                aria-label="Search exams, admit cards, results, deadlines, and jobs"
+                placeholder="Search exams, admit cards, results, deadlines, or jobs..."
                 className="w-full pl-12 pr-10 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-500 shadow-xl"
               />
               {query && (
@@ -110,14 +128,14 @@ function GlobalSearchContent() {
             </div>
             <button
               type="submit"
-              className="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition-all shrink-0"
+              className="min-h-12 px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 transition-all shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
             >
               Search
             </button>
           </form>
 
           {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2" role="group" aria-label="Filter search results">
             {categoryFilters.map(c => (
               <button
                 key={c.id}
@@ -157,7 +175,7 @@ function GlobalSearchContent() {
                 ].map((s, idx) => (
                   <button
                     key={idx}
-                    onClick={() => { setQuery(s); executeSearch(s, category); }}
+                  onClick={() => { setQuery(s); executeSearch(s, category); }}
                     className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5 transition-all"
                   >
                     <Search className="w-3 h-3 text-slate-400" />
@@ -192,6 +210,7 @@ function GlobalSearchContent() {
                 <Link
                   key={item.id}
                   href={item.url}
+                  onClick={() => rememberViewedItem(item)}
                   className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 hover:border-blue-400 dark:hover:border-blue-600 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
                 >
                   <div className="space-y-1">

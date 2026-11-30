@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifySessionToken } from "@/lib/session";
 
 const BACKEND_URL = process.env.BACKEND_URL;
 
@@ -20,6 +21,9 @@ export async function POST(request: NextRequest) {
     if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
     if (typeof data.access_token !== "string" || data.user_type !== "student") {
       return NextResponse.json({ detail: "Authentication service returned an invalid session" }, { status: 502 });
+    }
+    if (!await verifySessionToken(data.access_token, "student")) {
+      return NextResponse.json({ detail: "Session signing configuration is invalid or the returned session is invalid." }, { status: 503 });
     }
     const { access_token: _accessToken, ...publicSession } = data;
     const response = NextResponse.json(publicSession);

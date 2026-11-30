@@ -120,6 +120,8 @@ function StudentDashboardContent() {
   const [supportTickets, setSupportTickets] = useState<any[]>([]);
   const [exams, setExams] = useState<any[]>([]);
   const [registeredExams, setRegisteredExams] = useState<any[]>([]);
+  const [applicationTrackers, setApplicationTrackers] = useState<any[]>([]);
+  const [recentViews, setRecentViews] = useState<any[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
   const [jobs, setJobs] = useState<any[]>([]);
   const [jobPrefs, setJobPrefs] = useState<any>(null);
@@ -138,6 +140,10 @@ function StudentDashboardContent() {
         setCurrentUser(JSON.parse(userStr));
       } catch (_) {}
     }
+    try {
+      const storedViews = JSON.parse(localStorage.getItem("exam_signal_recent_views") || "[]");
+      if (Array.isArray(storedViews)) setRecentViews(storedViews.slice(0, 4));
+    } catch {}
     loadDashboardData();
   }, []);
 
@@ -150,6 +156,7 @@ function StudentDashboardContent() {
         tickets,
         exList,
         regExamsRes,
+        applicationRes,
         calEventsRes,
         jobsRes,
         prefsRes
@@ -159,6 +166,7 @@ function StudentDashboardContent() {
         fetchApi("/api/support").catch(() => []),
         fetchApi("/api/exams?limit=8").catch(() => []),
         fetchApi("/api/student/exams").catch(() => ({ registered_exams: [] })),
+        fetchApi("/api/student/applications").catch(() => ({ applications: [] })),
         fetchApi("/api/student/calendar/events").catch(() => ({ events: [] })),
         fetchApi("/api/jobs?limit=4").catch(() => ({ jobs: [] })),
         fetchApi("/api/student/job-preferences").catch(() => null)
@@ -169,6 +177,7 @@ function StudentDashboardContent() {
       setSupportTickets(tickets || []);
       setExams(exList || []);
       setRegisteredExams(regExamsRes?.registered_exams || []);
+      setApplicationTrackers(applicationRes?.applications || []);
       setCalendarEvents(calEventsRes?.events || []);
       setJobs(jobsRes?.jobs || []);
       setJobPrefs(prefsRes || null);
@@ -428,22 +437,22 @@ function StudentDashboardContent() {
 
                     <div className="space-y-1">
                       <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {registeredExams.length > 0 ? `${registeredExams.length} Active` : "No pending applications"}
+                        {applicationTrackers.length > 0 ? `${applicationTrackers.length} Tracked` : "No tracked applications"}
                       </h3>
                       <p className="text-xs text-slate-500">
-                        {registeredExams.length > 0
-                          ? "Your ongoing application filings"
-                          : "Explore current examination and job opportunities."}
+                        {applicationTrackers[0]
+                          ? `${applicationTrackers[0].exam_name} · ${String(applicationTrackers[0].status || "APPLICATION_STARTED").replace(/_/g, " ")}`
+                          : "Track your application status, numbers, and deadlines in one place."}
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <Link
-                      href={registeredExams.length > 0 ? "/student/my-applications" : "/jobs"}
+                      href="/student/my-applications"
                       className="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
                     >
-                      <span>{registeredExams.length > 0 ? "Continue Application" : "Explore Opportunities"}</span>
+                      <span>{applicationTrackers.length > 0 ? "View Application Progress" : "Track an Application"}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
@@ -494,6 +503,28 @@ function StudentDashboardContent() {
                 </div>
 
               </div>
+
+              <section aria-labelledby="recently-viewed-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 id="recently-viewed-heading" className="text-sm font-bold text-slate-900 dark:text-white">Recently viewed</h3>
+                    <p className="mt-1 text-xs text-slate-500">Your recent searches are saved on this device.</p>
+                  </div>
+                  <Link href="/search" className="text-xs font-bold text-blue-600 hover:underline">Search</Link>
+                </div>
+                {recentViews.length ? (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {recentViews.map((item, index) => (
+                      <Link key={`${item.title}-${index}`} href={item.url || "/search"} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm hover:border-blue-200 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-800 dark:hover:bg-slate-800">
+                        <span className="min-w-0 truncate font-semibold text-slate-800 dark:text-slate-100">{item.title}</span>
+                        <span className="shrink-0 text-[11px] text-slate-500">{item.category_label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-xl bg-slate-50 px-3 py-4 text-xs text-slate-500 dark:bg-slate-800">Items you open from search will appear here for quick access.</p>
+                )}
+              </section>
 
               {/* 5. QUICK ACCESS SHORTCUTS (Requirement 9) */}
               <div className="space-y-3">

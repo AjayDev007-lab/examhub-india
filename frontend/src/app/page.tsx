@@ -153,7 +153,7 @@ export default function HomePage() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search an exam, result, or job name..."
+                    placeholder="Search exams, admit cards, results, deadlines..."
                     className="w-full text-sm sm:text-base text-[#152B4B] placeholder-[#7A8AA0] bg-transparent focus:outline-none py-2"
                   />
                 </div>
@@ -161,7 +161,7 @@ export default function HomePage() {
                   type="submit"
                   className="px-6 py-3 rounded-xl bg-[#245FDB] hover:bg-[#1D4ED8] text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5"
                 >
-                  <span>Find it</span>
+                  <span>Search</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -183,6 +183,20 @@ export default function HomePage() {
                   className="px-2.5 py-1 rounded-full bg-white border border-[#D9E4F2] text-[#245FDB] hover:bg-blue-50 font-semibold transition-colors"
                 >
                   {pill.name}
+                </Link>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2" aria-label="Popular exam searches">
+              <span className="text-xs font-semibold text-[#62748C]">Quick links:</span>
+              {[
+                { label: "Admit cards", href: "/updates/admit-cards" },
+                { label: "Application deadlines", href: "/search?q=deadline&category=DEADLINE" },
+                { label: "Exam dates", href: "/updates/exams" },
+                { label: "Results", href: "/results" },
+              ].map((item) => (
+                <Link key={item.label} href={item.href} className="min-h-10 inline-flex items-center rounded-xl border border-[#D9E4F2] bg-white px-3 text-xs font-bold text-[#245FDB] hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+                  {item.label}
                 </Link>
               ))}
             </div>

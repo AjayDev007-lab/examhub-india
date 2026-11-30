@@ -1,11 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { dbStore } from "@/lib/data";
+import { verifyAdminAuthorization, unauthorizedResponse } from "@/lib/adminAuth";
 
 export async function GET() {
   return NextResponse.json(dbStore.exams);
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await verifyAdminAuthorization(request);
+  if (!auth.authorized) return unauthorizedResponse(auth);
   try {
     const body = await request.json();
     const org = dbStore.organizations.find(o => o.id === Number(body.organization_id));

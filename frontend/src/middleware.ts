@@ -43,7 +43,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = request.cookies.get("examhub_token")?.value;
+  const token = request.cookies.get("examhub_token")?.value ||
+    (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const adminSession = await verifySessionToken(token, "admin");
 
   // 2. Administrative routes protection & RBAC
@@ -75,6 +76,18 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/institution") && pathname !== "/institution/login" && !adminSession) {
     return NextResponse.redirect(new URL("/institution/login", request.url));
+  }
+
+  // Student APIs accept a signed student session, or a signed admin session
+  // for existing administrative views. Each route scopes student data by ID.
+  if (pathname.startsWith("/api/student")) {
+    const studentSession = await verifySessionToken(token, "student");
+    if (!studentSession && !adminSession) {
+      return NextResponse.json(
+        { detail: "A valid student or administrator session is required." },
+        { status: token ? 403 : 401 }
+      );
+    }
   }
 
   // 3. Student routes protection (Requirement 12)

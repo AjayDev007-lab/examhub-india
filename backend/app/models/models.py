@@ -784,6 +784,27 @@ class JobReport(Base):
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
+# STUDENT APPLICATION TRACKER
+class StudentApplicationTracker(Base):
+    __tablename__ = "student_application_trackers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_id = Column(Integer, nullable=True, index=True)
+    exam_slug = Column(String(255), nullable=True, index=True)
+    exam_name = Column(String(255), nullable=False)
+    authority_code = Column(String(80), nullable=False, default="EXAM")
+    conducting_authority = Column(String(255), nullable=False, default="Examination Board")
+    application_number = Column(String(100), nullable=True)
+    roll_number = Column(String(100), nullable=True)
+    status = Column(String(50), nullable=False, default="APPLICATION_STARTED", index=True)
+    submission_date = Column(DateTime, nullable=True)
+    private_notes = Column(Text, nullable=True)
+    reminders_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
 # 43. STUDENT EXAMINATION REGISTRATIONS
 class StudentExamRegistration(Base):
     __tablename__ = "student_exam_registrations"

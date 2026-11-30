@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbStore } from "@/lib/data";
+import { getRequestSession } from "@/lib/requestSession";
+import { proxyBackendRequest } from "@/lib/backendProxy";
 
 export async function GET(request: NextRequest) {
+  const session = await getRequestSession(request);
+  if (!session) return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
+  if (session.role === "student") return proxyBackendRequest(request, "/api/student/job-preferences", "student");
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = parseInt(searchParams.get("user_id") || "1");
+    const userId = session.id;
 
     const pref = dbStore.studentJobPreferences.find((p: any) => p.userId === userId);
     if (!pref) {
@@ -49,9 +53,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const session = await getRequestSession(request);
+  if (!session) return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
+  if (session.role === "student") return proxyBackendRequest(request, "/api/student/job-preferences", "student");
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = parseInt(searchParams.get("user_id") || "1");
+    const userId = session.id;
     const body = await request.json();
 
     let pref = dbStore.studentJobPreferences.find((p: any) => p.userId === userId);

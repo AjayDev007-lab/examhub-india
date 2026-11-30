@@ -1,23 +1,28 @@
 import { NextResponse } from "next/server";
 
+const BACKEND_URL = process.env.BACKEND_URL;
+
 export async function POST(request: Request) {
+  if (!BACKEND_URL) {
+    return NextResponse.json({ detail: "OTP delivery is not configured." }, { status: 503 });
+  }
   try {
     const body = await request.json();
-    const mobile = (body.mobile || "").trim();
-
-    if (!mobile || !/^[6-9]\d{9}$/.test(mobile)) {
-      return NextResponse.json({ detail: "Please enter a valid 10-digit Indian mobile number" }, { status: 400 });
+    const mobile = typeof body.mobile === "string" ? body.mobile.trim() : "";
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      return NextResponse.json({ detail: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
     }
 
-    // Deterministic test code for standard demo number, else random 6-digits
-    const otp = mobile === "9876543210" ? "123456" : `${Math.floor(100000 + Math.random() * 900000)}`;
-
-    return NextResponse.json({
-      success: true,
-      message: `OTP sent to ${mobile.slice(0, 2)}******${mobile.slice(-2)}. Valid for 5 minutes.`,
-      debug_demo_otp: otp
+    const upstream = await fetch(`${BACKEND_URL}/api/auth/send-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile, purpose: "LOGIN" }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
     });
-  } catch (err: any) {
-    return NextResponse.json({ detail: err.message || "Failed to send OTP" }, { status: 500 });
+    const data = await upstream.json().catch(() => ({}));
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
+    return NextResponse.json({ detail: "OTP delivery service is unavailable." }, { status: 503 });
   }
 }

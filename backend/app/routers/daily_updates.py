@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, or_, and_
+from sqlalchemy.orm import selectinload
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone, timedelta
 from pydantic import BaseModel
@@ -375,7 +376,7 @@ async def get_public_updates(
     limit: int = Query(50, ge=1, le=100),
     db: AsyncSession = Depends(get_db)
 ):
-    query = select(DetectedUpdate).where(DetectedUpdate.verification_status == "PUBLISHED")
+    query = select(DetectedUpdate).options(selectinload(DetectedUpdate.source)).where(DetectedUpdate.verification_status == "PUBLISHED")
     if category and category != "ALL":
         query = query.where(DetectedUpdate.category == category)
     if badge and badge != "ALL":
@@ -410,6 +411,7 @@ async def get_public_updates(
                 "important_dates": u.important_dates or {},
                 "publication_date": u.publication_date.isoformat() if u.publication_date else None,
                 "detection_date": u.detection_date.isoformat(),
+                "last_checked_at": (u.source.last_successful_check_at or u.source.last_checked_at).isoformat() if u.source and (u.source.last_successful_check_at or u.source.last_checked_at) else None,
                 "is_officially_verified": u.is_officially_verified,
                 "verification_badge": u.verification_badge,
                 "is_featured": u.is_featured,

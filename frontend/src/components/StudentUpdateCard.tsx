@@ -6,6 +6,7 @@ import {
   Bookmark, Check, Building, Clock, ArrowUpRight, AlertCircle
 } from "lucide-react";
 import { DetectedUpdate } from "@/lib/dailyUpdatesData";
+import { SITE_CONFIG } from "@/config/site";
 
 interface StudentUpdateCardProps {
   update: DetectedUpdate;
@@ -138,20 +139,21 @@ export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
       </div>
 
       {/* Action Links */}
-      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-blue-900/30 gap-3 mt-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pt-3 border-t border-slate-100 dark:border-blue-900/30 gap-3 mt-2">
         <div className="text-[11px] text-slate-400">
-          Published: {new Date(update.detection_date).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
+          <div>Published: {new Date(update.detection_date).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</div>
+          {update.last_checked_at && <div>Source last checked: {new Date(update.last_checked_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</div>}
         </div>
 
-        <div className="flex items-center space-x-2">
-          {update.official_notification_url && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(update.official_notification_url || update.source_url) && (
             <a
-              href={update.official_notification_url}
+              href={update.official_notification_url || update.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1"
+              className="min-h-10 px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1"
             >
-              <span>Official Notice</span>
+              <span>{update.is_officially_verified ? "Official source" : "View source"}</span>
               <ExternalLink className="w-3 h-3" />
             </a>
           )}
@@ -166,6 +168,12 @@ export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
               <ArrowUpRight className="w-3 h-3" />
             </a>
           )}
+          <a
+            href={`mailto:${SITE_CONFIG.social.email}?subject=${encodeURIComponent(`Report incorrect exam information: ${update.title}`)}&body=${encodeURIComponent(`Update ID: ${update.id}\nTitle: ${update.title}\nSource: ${update.source_url}\n\nWhat looks incorrect?`)}`}
+            className="min-h-10 inline-flex items-center rounded-xl px-2 text-xs font-semibold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300"
+          >
+            Report incorrect info
+          </a>
         </div>
       </div>
     </div>

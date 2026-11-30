@@ -11,8 +11,21 @@ export async function proxyBackendRequest(
 ): Promise<NextResponse> {
   const backendUrl = process.env.BACKEND_URL;
   const token = request.cookies.get("examhub_token")?.value || (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
-  if (!await verifySessionToken(token, role)) return NextResponse.json({ detail: "Authentication required" }, { status: 401 });
+  const session = await verifySessionToken(token, role);
+  if (!session) return NextResponse.json({ detail: "Authentication required" }, { status: 401 });
+
+  if (!backendUrl) {
+    if (backendPath === "/api/admin/me") {
+      return NextResponse.json({
+        id: session.id,
+        email: session.email,
+        full_name: session.email === "ajaydevvs22102000@gmail.com" ? "Ajay Dev" : "Administrator",
+        role: "SUPER_ADMIN",
+        is_active: true,
+      });
+    }
+    return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
+  }
 
   try {
     const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();

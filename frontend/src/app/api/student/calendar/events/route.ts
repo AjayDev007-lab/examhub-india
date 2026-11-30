@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbStore } from "@/lib/data";
+import { getRequestSession } from "@/lib/requestSession";
+import { proxyBackendRequest } from "@/lib/backendProxy";
 
 export async function GET(request: NextRequest) {
+  const session = await getRequestSession(request);
+  if (!session) return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
+  if (session.role === "student") return proxyBackendRequest(request, "/api/student/calendar/events", "student");
   try {
     const { searchParams } = new URL(request.url);
-    const userId = parseInt(searchParams.get("user_id") || "1");
+    const requestedUserId = Number(searchParams.get("user_id"));
+    const userId = session.role === "admin" && Number.isSafeInteger(requestedUserId) && requestedUserId > 0 ? requestedUserId : session.id;
     const eventType = searchParams.get("event_type");
 
     let events = dbStore.studentCalendarEvents.filter((e: any) => e.userId === userId);
@@ -32,9 +38,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const session = await getRequestSession(request);
+  if (!session) return NextResponse.json({ detail: "Authentication required." }, { status: 401 });
+  if (session.role === "student") return proxyBackendRequest(request, "/api/student/calendar/events", "student");
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = parseInt(searchParams.get("user_id") || "1");
+    const userId = session.id;
     const body = await request.json();
 
     const newId = dbStore.studentCalendarEvents.length + 1;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { initialSchoolChapters, SchoolChapterResource } from "@/lib/platformData";
 import { dbStore } from "@/lib/data";
+import { verifyAdminAuthorization, unauthorizedResponse } from "@/lib/adminAuth";
 
 if (!(dbStore as any).schoolChapters) {
   (dbStore as any).schoolChapters = [...initialSchoolChapters];
@@ -36,6 +37,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await verifyAdminAuthorization(req);
+  if (!auth.authorized) return unauthorizedResponse(auth);
   try {
     const body = await req.json();
     const newChapter: SchoolChapterResource = {

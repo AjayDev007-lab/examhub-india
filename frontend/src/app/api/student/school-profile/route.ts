@@ -1,28 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { defaultStudentSchoolProfile, StudentSchoolProfile } from "@/lib/schoolData";
+import { getRequestSession } from "@/lib/requestSession";
+import { proxyBackendRequest } from "@/lib/backendProxy";
 
-let studentProfileStore: StudentSchoolProfile = { ...defaultStudentSchoolProfile };
-
-export async function GET() {
-  return NextResponse.json({
-    success: true,
-    profile: studentProfileStore
-  });
+async function proxySchoolProfile(request: NextRequest) {
+  const session = await getRequestSession(request);
+  if (!session || session.role !== "student") {
+    return NextResponse.json({ detail: "Student authentication required." }, { status: session ? 403 : 401 });
+  }
+  return proxyBackendRequest(request, "/api/student/school-profile", "student");
 }
 
-export async function PUT(req: NextRequest) {
-  try {
-    const body = await req.json();
-    studentProfileStore = {
-      ...studentProfileStore,
-      ...body
-    };
-    return NextResponse.json({
-      success: true,
-      message: "School academic profile updated successfully",
-      profile: studentProfileStore
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Failed to update school profile" }, { status: 500 });
-  }
+export async function GET(request: NextRequest) {
+  return proxySchoolProfile(request);
+}
+
+export async function PUT(request: NextRequest) {
+  return proxySchoolProfile(request);
 }

@@ -20,7 +20,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="min-h-screen flex flex-col bg-[#F8FAFD] text-[#152B4B] selection:bg-[#245FDB] selection:text-white antialiased">
         <Navbar />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
         <Footer />
         <MobileBottomNav />
       </body>
