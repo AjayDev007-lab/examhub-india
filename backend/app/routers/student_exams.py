@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app.database import get_db
 from app.models.models import (
     StudentExamRegistration, StudentCalendarEvent, ExamReminder,
-    Examination, ExamSchedule, User
+    Examination, ExamSchedule, User, StudentReminderPreference
 )
 from app.auth.security import get_current_user
 
@@ -59,6 +59,36 @@ class ReminderPreferenceUpdate(BaseModel):
     exam_1d: bool = True
     app_closing: bool = True
     admit_card: bool = True
+
+
+@router.get("/reminder-preferences")
+async def get_reminder_preferences(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(select(StudentReminderPreference).where(StudentReminderPreference.user_id == current_user.id))
+    pref = result.scalar_one_or_none()
+    if not pref:
+        return {"exam_30d": True, "exam_7d": True, "exam_1d": True, "app_closing": True, "admit_card": True}
+    return {"exam_30d": pref.exam_30d, "exam_7d": pref.exam_7d, "exam_1d": pref.exam_1d, "app_closing": pref.app_closing, "admit_card": pref.admit_card}
+
+
+@router.put("/reminder-preferences")
+async def update_reminder_preferences(
+    payload: ReminderPreferenceUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(select(StudentReminderPreference).where(StudentReminderPreference.user_id == current_user.id))
+    pref = result.scalar_one_or_none()
+    if pref is None:
+        pref = StudentReminderPreference(user_id=current_user.id)
+        db.add(pref)
+    for field in ("exam_30d", "exam_7d", "exam_1d", "app_closing", "admit_card"):
+        setattr(pref, field, getattr(payload, field))
+    pref.updated_at = utc_now()
+    await db.commit()
+    return {"success": True, "message": "Examination reminder preferences saved"}
 
 
 # =========================================================================
@@ -133,6 +163,9 @@ async def register_student_exam(
     current_user: User = Depends(get_current_user)
 ):
     target_user_id = current_user.id
+    reminder_result = await db.execute(select(StudentReminderPreference).where(StudentReminderPreference.user_id == target_user_id))
+    reminder_preferences = reminder_result.scalar_one_or_none()
+    reminder_enabled = lambda key: getattr(reminder_preferences, key, True) if reminder_preferences else True
 
     exam_res = await db.execute(
         select(Examination).options(selectinload(Examination.organization)).where(Examination.id == payload.examination_id)
@@ -204,6 +237,18 @@ async def register_student_exam(
                     event_date=sched.end_date,
                     notes="Last day to submit online application & fees."
                 ))
+                if reminder_enabled("app_closing") and sched.end_date > utc_now():
+                    for days_before in (3, 1):
+                        if sched.end_date > utc_now() + timedelta(days=days_before):
+                            db.add(ExamReminder(
+                                user_id=target_user_id,
+                                registration_id=new_reg.id,
+                                examination_id=exam.id,
+                                reminder_type=f"APP_CLOSING_{days_before}D",
+                                title=f"{days_before} day{'s' if days_before > 1 else ''} to apply for {exam.name}",
+                                message=f"The application deadline for {exam.name} is approaching.",
+                                scheduled_for=sched.end_date - timedelta(days=days_before),
+                            ))
             if sched.hall_ticket_release_date:
                 db.add(StudentCalendarEvent(
                     user_id=target_user_id,
@@ -214,11 +259,21 @@ async def register_student_exam(
                     event_date=sched.hall_ticket_release_date,
                     notes="Download official hall ticket."
                 ))
+                if reminder_enabled("admit_card") and sched.hall_ticket_release_date > utc_now():
+                    db.add(ExamReminder(
+                        user_id=target_user_id,
+                        registration_id=new_reg.id,
+                        examination_id=exam.id,
+                        reminder_type="ADMIT_CARD_RELEASE",
+                        title=f"Admit card update: {exam.name}",
+                        message=f"Check the official portal for the {exam.name} admit card.",
+                        scheduled_for=sched.hall_ticket_release_date,
+                    ))
 
             # Automatically schedule reminders: 30d, 7d, 1d before exam
             exam_target_date = sched.start_date
             if exam_target_date and exam_target_date > utc_now():
-                if exam_target_date > utc_now() + timedelta(days=30):
+                if reminder_enabled("exam_30d") and exam_target_date > utc_now() + timedelta(days=30):
                     db.add(ExamReminder(
                         user_id=target_user_id,
                         registration_id=new_reg.id,
@@ -228,7 +283,7 @@ async def register_student_exam(
                         message=f"30 days remaining for {exam.name}. Ensure all revision modules are complete.",
                         scheduled_for=exam_target_date - timedelta(days=30)
                     ))
-                if exam_target_date > utc_now() + timedelta(days=7):
+                if reminder_enabled("exam_7d") and exam_target_date > utc_now() + timedelta(days=7):
                     db.add(ExamReminder(
                         user_id=target_user_id,
                         registration_id=new_reg.id,
@@ -238,15 +293,16 @@ async def register_student_exam(
                         message=f"Only 7 days left before {exam.name}. Check your exam venue logistics.",
                         scheduled_for=exam_target_date - timedelta(days=7)
                     ))
-                db.add(ExamReminder(
-                    user_id=target_user_id,
-                    registration_id=new_reg.id,
-                    examination_id=exam.id,
-                    reminder_type="EXAM_1D",
-                    title=f"Tomorrow: {exam.name}",
-                    message=f"Tomorrow is your {exam.name} exam. Bring your original Photo ID and Admit Card.",
-                    scheduled_for=exam_target_date - timedelta(days=1)
-                ))
+                if reminder_enabled("exam_1d"):
+                    db.add(ExamReminder(
+                        user_id=target_user_id,
+                        registration_id=new_reg.id,
+                        examination_id=exam.id,
+                        reminder_type="EXAM_1D",
+                        title=f"Tomorrow: {exam.name}",
+                        message=f"Tomorrow is your {exam.name} exam. Bring your original Photo ID and Admit Card.",
+                        scheduled_for=exam_target_date - timedelta(days=1)
+                    ))
     else:
         # Generic upcoming calendar event
         future_date = utc_now() + timedelta(days=60)
@@ -276,6 +332,9 @@ async def add_external_student_exam(
     current_user: User = Depends(get_current_user)
 ):
     target_user_id = current_user.id
+    reminder_result = await db.execute(select(StudentReminderPreference).where(StudentReminderPreference.user_id == target_user_id))
+    reminder_preferences = reminder_result.scalar_one_or_none()
+    reminder_enabled = lambda key: getattr(reminder_preferences, key, True) if reminder_preferences else True
 
     new_reg = StudentExamRegistration(
         user_id=target_user_id,
@@ -305,7 +364,7 @@ async def add_external_student_exam(
     ))
 
     # Add reminders
-    if payload.external_exam_date > utc_now() + timedelta(days=7):
+    if reminder_enabled("exam_7d") and payload.external_exam_date > utc_now() + timedelta(days=7):
         db.add(ExamReminder(
             user_id=target_user_id,
             registration_id=new_reg.id,
@@ -314,14 +373,15 @@ async def add_external_student_exam(
             message=f"Only 7 days until {payload.external_exam_name} conducted by {payload.external_authority}.",
             scheduled_for=payload.external_exam_date - timedelta(days=7)
         ))
-    db.add(ExamReminder(
+    if reminder_enabled("exam_1d"):
+        db.add(ExamReminder(
         user_id=target_user_id,
         registration_id=new_reg.id,
         reminder_type="EXAM_1D",
         title=f"Exam Tomorrow: {payload.external_exam_name}",
         message=f"Tomorrow is your {payload.external_exam_name} exam.",
         scheduled_for=payload.external_exam_date - timedelta(days=1)
-    ))
+        ))
 
     await db.commit()
     await db.refresh(new_reg)

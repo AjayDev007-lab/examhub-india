@@ -917,6 +917,19 @@ class StudentJobPreference(Base):
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+class StudentReminderPreference(Base):
+    __tablename__ = "student_reminder_preferences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    exam_30d = Column(Boolean, nullable=False, default=True)
+    exam_7d = Column(Boolean, nullable=False, default=True)
+    exam_1d = Column(Boolean, nullable=False, default=True)
+    app_closing = Column(Boolean, nullable=False, default=True)
+    admit_card = Column(Boolean, nullable=False, default=True)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
 class StudentSchoolProfile(Base):
     __tablename__ = "student_school_profiles"
 
@@ -1112,6 +1125,20 @@ class DetectedUpdate(Base):
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
     source = relationship("MonitoringSource")
+
+
+class StudentUpdateReport(Base):
+    __tablename__ = "student_update_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    update_id = Column(Integer, ForeignKey("detected_updates.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    issue_type = Column(String(50), nullable=False, default="INCORRECT_INFORMATION")
+    details = Column(Text, nullable=False)
+    status = Column(String(30), nullable=False, default="PENDING", index=True)
+    admin_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    reviewed_at = Column(DateTime, nullable=True)
 
 
 # 57. UPDATE VERIFICATION AUDIT LOGS

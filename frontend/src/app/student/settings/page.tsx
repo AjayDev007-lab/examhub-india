@@ -24,6 +24,7 @@ export default function StudentSettingsPage() {
   const [remind7d, setRemind7d] = useState(true);
   const [remind1d, setRemind1d] = useState(true);
   const [remindClosing, setRemindClosing] = useState(true);
+  const [remindAdmitCard, setRemindAdmitCard] = useState(true);
   const [jobAlerts, setJobAlerts] = useState(true);
   const [emailAlerts, setEmailAlerts] = useState(true);
 
@@ -36,11 +37,10 @@ export default function StudentSettingsPage() {
 
   async function loadPreferences() {
     try {
-      const userStr = localStorage.getItem("examhub_user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.id || 1;
-
-      const res = await fetchApi(`/api/student/job-preferences?user_id=${userId}`);
+      const [res, reminderPrefs] = await Promise.all([
+        fetchApi("/api/student/job-preferences"),
+        fetchApi("/api/student/reminder-preferences").catch(() => null),
+      ]);
       if (res) {
         if (res.qualification) setQual(res.qualification);
         if (res.degree_department) setDept(res.degree_department);
@@ -53,6 +53,13 @@ export default function StudentSettingsPage() {
         if (res.job_alerts_enabled !== undefined) setJobAlerts(res.job_alerts_enabled);
         if (res.email_alerts_enabled !== undefined) setEmailAlerts(res.email_alerts_enabled);
       }
+      if (reminderPrefs) {
+        setRemind30d(reminderPrefs.exam_30d ?? true);
+        setRemind7d(reminderPrefs.exam_7d ?? true);
+        setRemind1d(reminderPrefs.exam_1d ?? true);
+        setRemindClosing(reminderPrefs.app_closing ?? true);
+        setRemindAdmitCard(reminderPrefs.admit_card ?? true);
+      }
     } catch (err) {
       console.error("Failed to load student preferences:", err);
     }
@@ -62,14 +69,11 @@ export default function StudentSettingsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const userStr = localStorage.getItem("examhub_user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.id || 1;
-
-      await fetchApi(`/api/student/job-preferences?user_id=${userId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await Promise.all([
+        fetchApi("/api/student/job-preferences", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
           qualification: qual,
           degree_department: dept.trim(),
           graduation_year: parseInt(gradYear) || 2025,
@@ -80,8 +84,14 @@ export default function StudentSettingsPage() {
           sector_preference: sectorPref,
           job_alerts_enabled: jobAlerts,
           email_alerts_enabled: emailAlerts
-        })
-      });
+          })
+        }),
+        fetchApi("/api/student/reminder-preferences", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ exam_30d: remind30d, exam_7d: remind7d, exam_1d: remind1d, app_closing: remindClosing, admit_card: remindAdmitCard }),
+        }),
+      ]);
 
       setSuccessMsg("Career profile & automated reminder preferences saved successfully!");
       setTimeout(() => setSuccessMsg(""), 4000);
@@ -211,6 +221,18 @@ export default function StudentSettingsPage() {
                 </select>
               </div>
             </div>
+            <div>
+              <label htmlFor="preferred-job-locations" className="block font-semibold text-slate-700 mb-1">Preferred Job Locations</label>
+              <input
+                id="preferred-job-locations"
+                type="text"
+                value={locations}
+                onChange={(e) => setLocations(e.target.value)}
+                placeholder="e.g. Tamil Nadu, Karnataka, Delhi, All India"
+                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">Separate regions with commas. We use this to rank matching job recommendations.</p>
+            </div>
           </div>
 
           {/* Automated Examination Reminders */}
@@ -271,6 +293,13 @@ export default function StudentSettingsPage() {
                   onChange={(e) => setRemindClosing(e.target.checked)}
                   className="w-4 h-4 text-blue-600 rounded"
                 />
+              </label>
+              <label className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3 transition-colors hover:bg-slate-100">
+                <div>
+                  <div className="font-bold text-slate-900">Admit Card Release Reminder</div>
+                  <div className="text-[11px] text-slate-500">Reminder on the published admit card release date, when available.</div>
+                </div>
+                <input type="checkbox" checked={remindAdmitCard} onChange={(e) => setRemindAdmitCard(e.target.checked)} className="h-4 w-4 rounded text-blue-600" />
               </label>
             </div>
           </div>

@@ -10,9 +10,9 @@ from app.database import get_db
 from app.models.models import (
     User, AdminUser, MonitoringSource, MonitoringSchedule, MonitoringRun,
     DetectedUpdate, UpdateVerificationLog, StudentUpdateBookmark, StudentUpdatePreference,
-    Notification
+    Notification, StudentUpdateReport
 )
-from app.auth.security import get_current_admin, get_current_user
+from app.auth.security import get_current_admin, get_current_user, get_optional_user
 
 router = APIRouter(prefix="/api", tags=["Smart Daily Updates & Monitoring Engine"])
 
@@ -64,6 +64,14 @@ class StudentUpdatePreferenceUpdate(BaseModel):
     in_app_enabled: Optional[bool] = None
     email_enabled: Optional[bool] = None
     push_enabled: Optional[bool] = None
+
+class StudentUpdateReportCreate(BaseModel):
+    issue_type: str = "INCORRECT_INFORMATION"
+    details: str
+
+class StudentUpdateReportReview(BaseModel):
+    status: str
+    admin_notes: Optional[str] = None
 
 # =========================================================================
 # 1. ADMIN MONITORING DASHBOARD STATS
@@ -421,3 +429,63 @@ async def get_public_updates(
             for u in updates
         ]
     }
+
+
+@router.post("/updates/{update_id}/reports", status_code=status.HTTP_201_CREATED)
+async def report_update_information(
+    update_id: int,
+    payload: StudentUpdateReportCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    update = await db.get(DetectedUpdate, update_id)
+    if not update or update.verification_status != "PUBLISHED":
+        raise HTTPException(status_code=404, detail="Published update not found")
+    details = payload.details.strip()
+    if len(details) < 5 or len(details) > 2000:
+        raise HTTPException(status_code=400, detail="Please provide 5 to 2000 characters describing the issue")
+    issue_type = payload.issue_type.strip().upper()
+    if issue_type not in {"INCORRECT_DATE", "BROKEN_SOURCE", "INCORRECT_DETAILS", "OTHER"}:
+        raise HTTPException(status_code=400, detail="Choose a valid report reason")
+    report = StudentUpdateReport(update_id=update_id, user_id=current_user.id if current_user else None, issue_type=issue_type, details=details)
+    db.add(report)
+    await db.commit()
+    await db.refresh(report)
+    return {"success": True, "report_id": report.id, "message": "Thanks. Our team will review this report."}
+
+
+@router.get("/admin/daily-updates/reports", dependencies=[Depends(get_current_admin)])
+async def list_student_update_reports(
+    report_status: str = Query("PENDING", alias="status"),
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(StudentUpdateReport, DetectedUpdate).join(DetectedUpdate, DetectedUpdate.id == StudentUpdateReport.update_id)
+    if report_status != "ALL":
+        query = query.where(StudentUpdateReport.status == report_status)
+    result = await db.execute(query.order_by(desc(StudentUpdateReport.created_at)).limit(200))
+    reports = [
+        {"id": report.id, "update_id": report.update_id, "title": update.title, "organization": update.organization,
+         "issue_type": report.issue_type, "details": report.details, "status": report.status,
+         "created_at": report.created_at.isoformat(), "admin_notes": report.admin_notes}
+        for report, update in result.all()
+    ]
+    return {"total": len(reports), "reports": reports}
+
+
+@router.put("/admin/daily-updates/reports/{report_id}")
+async def review_student_update_report(
+    report_id: int,
+    payload: StudentUpdateReportReview,
+    db: AsyncSession = Depends(get_db),
+    _: AdminUser = Depends(get_current_admin),
+):
+    if payload.status not in {"RESOLVED", "REJECTED"}:
+        raise HTTPException(status_code=400, detail="Status must be RESOLVED or REJECTED")
+    report = await db.get(StudentUpdateReport, report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    report.status = payload.status
+    report.admin_notes = payload.admin_notes
+    report.reviewed_at = utc_now()
+    await db.commit()
+    return {"success": True, "message": "Report review saved"}

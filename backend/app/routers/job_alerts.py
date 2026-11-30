@@ -150,6 +150,7 @@ async def get_personalized_job_recommendations(
 
     student_skills = [s.strip().lower() for s in (pref.skills or "").split(",") if s.strip()] if pref else []
     student_roles = [r.strip().lower() for r in (pref.preferred_roles or "").split(",") if r.strip()] if pref else []
+    student_locations = [location.strip().lower() for location in (pref.preferred_locations or "").split(",") if location.strip()] if pref else []
     student_qual = (pref.qualification or "GRADUATION").upper() if pref else "GRADUATION"
     student_sector = (pref.sector_preference or "ALL").upper() if pref else "ALL"
 
@@ -167,6 +168,11 @@ async def get_personalized_job_recommendations(
         if student_qual in (j.qualification or "").upper():
             score += 20
             match_reasons.append(f"Matches educational criteria ({j.qualification})")
+
+        job_location = (j.location or "").lower()
+        if student_locations and ("all india" in student_locations or any(location in job_location for location in student_locations)):
+            score += 10
+            match_reasons.append(f"Matches preferred location ({j.location or 'All India'})")
 
         # Skill match
         matched_skills = []

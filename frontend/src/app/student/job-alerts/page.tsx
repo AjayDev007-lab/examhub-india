@@ -30,13 +30,9 @@ export default function StudentJobAlertsPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const userStr = localStorage.getItem("examhub_user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.id || 1;
-
       const [recsRes, alertsRes] = await Promise.all([
-        fetchApi(`/api/student/job-recommendations?user_id=${userId}&limit=12`),
-        fetchApi(`/api/student/job-alerts?user_id=${userId}`)
+        fetchApi("/api/student/job-recommendations?limit=12"),
+        fetchApi("/api/student/job-alerts")
       ]);
 
       if (recsRes && recsRes.recommendations) {
@@ -57,11 +53,7 @@ export default function StudentJobAlertsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const userStr = localStorage.getItem("examhub_user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.id || 1;
-
-      const res = await fetchApi(`/api/student/job-alerts/subscribe?user_id=${userId}`, {
+      const res = await fetchApi("/api/student/job-alerts/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -74,7 +66,7 @@ export default function StudentJobAlertsPage() {
       if (res && res.success) {
         setIsModalOpen(false);
         setSubKeyword("");
-        setSuccessMsg("Job alert subscription created! You will receive notifications when matching vacancies appear.");
+        setSuccessMsg("Your alert is saved. Matching openings will appear in this feed.");
         setTimeout(() => setSuccessMsg(""), 4000);
         loadData();
       }
@@ -88,11 +80,7 @@ export default function StudentJobAlertsPage() {
   async function handleDeleteSubscription(id: number) {
     if (!confirm("Are you sure you want to cancel this job alert?")) return;
     try {
-      const userStr = localStorage.getItem("examhub_user");
-      const user = userStr ? JSON.parse(userStr) : null;
-      const userId = user?.id || 1;
-
-      await fetchApi(`/api/student/job-alerts/subscriptions/${id}?user_id=${userId}`, {
+      await fetchApi(`/api/student/job-alerts/subscriptions/${id}`, {
         method: "DELETE"
       });
       setSubscriptions(subscriptions.filter((s) => s.id !== id));

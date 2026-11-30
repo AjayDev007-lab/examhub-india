@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
       requests.push(fetch(`${backend}/api/jobs?search=${encodeURIComponent(query)}&category=${jobCategory}&limit=10`, { cache: "no-store" }));
     }
     if (["ALL", "GOVT_JOB", "EXAM", "ADMIT_CARD", "RESULT", "DEADLINE"].includes(category)) {
-      const updateCategory = ["ADMIT_CARD", "RESULT"].includes(category) ? `&category=${category}` : "";
+      const updateCategory = ["GOVT_JOB", "ADMIT_CARD", "RESULT"].includes(category) ? `&category=${category}` : "";
       requests.push(fetch(`${backend}/api/updates?search=${encodeURIComponent(query)}${updateCategory}&limit=20`, { cache: "no-store" }));
     }
     if (["ALL", "GOVT_JOB", "EXAM"].includes(category)) {
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
       const updates = Array.isArray(body.updates) ? body.updates : [];
       for (const item of updates) {
         if (category === "DEADLINE" && !item.important_dates?.application_end) continue;
-        if (["EXAM", "ADMIT_CARD", "RESULT"].includes(category) && item.category !== category) continue;
+        if (["EXAM", "ADMIT_CARD", "RESULT", "GOVT_JOB"].includes(category) && item.category !== category) continue;
         const label = item.category === "ADMIT_CARD" ? "Admit card" : item.category === "RESULT" ? "Result" : "Exam update";
         const deadline = item.important_dates?.application_end;
         results.push({

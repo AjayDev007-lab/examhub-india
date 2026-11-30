@@ -218,7 +218,7 @@ export default function ITJobsPage() {
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
                           {job.company_logo_url ? (
-                            <img src={job.company_logo_url} alt={job.company_name} className="max-w-full max-h-full object-contain" />
+                            <img src={job.company_logo_url} alt={job.company_name} loading="lazy" decoding="async" className="max-w-full max-h-full object-contain" />
                           ) : (
                             <Building2 className="w-6 h-6 text-slate-400" />
                           )}

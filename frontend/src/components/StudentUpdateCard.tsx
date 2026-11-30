@@ -6,7 +6,7 @@ import {
   Bookmark, Check, Building, Clock, ArrowUpRight, AlertCircle
 } from "lucide-react";
 import { DetectedUpdate } from "@/lib/dailyUpdatesData";
-import { SITE_CONFIG } from "@/config/site";
+import { fetchApi } from "@/lib/api";
 
 interface StudentUpdateCardProps {
   update: DetectedUpdate;
@@ -14,6 +14,30 @@ interface StudentUpdateCardProps {
 
 export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
   const [saved, setSaved] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportIssue, setReportIssue] = useState("INCORRECT_DETAILS");
+  const [reportMessage, setReportMessage] = useState("");
+  const [reporting, setReporting] = useState(false);
+
+  async function submitReport(event: React.FormEvent) {
+    event.preventDefault();
+    setReporting(true);
+    setReportMessage("");
+    try {
+      const response = await fetchApi(`/api/updates/${update.id}/reports`, {
+        method: "POST",
+        body: JSON.stringify({ issue_type: reportIssue, details: reportDetails }),
+      });
+      setReportMessage(response.message || "Thanks. Our team will review this report.");
+      setReportDetails("");
+      setReportOpen(false);
+    } catch (error: any) {
+      setReportMessage(error.message || "Could not submit the report. Please try again.");
+    } finally {
+      setReporting(false);
+    }
+  }
 
   const toggleSave = () => {
     setSaved(!saved);
@@ -168,14 +192,31 @@ export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
               <ArrowUpRight className="w-3 h-3" />
             </a>
           )}
-          <a
-            href={`mailto:${SITE_CONFIG.social.email}?subject=${encodeURIComponent(`Report incorrect exam information: ${update.title}`)}&body=${encodeURIComponent(`Update ID: ${update.id}\nTitle: ${update.title}\nSource: ${update.source_url}\n\nWhat looks incorrect?`)}`}
-            className="min-h-10 inline-flex items-center rounded-xl px-2 text-xs font-semibold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300"
-          >
+          <button type="button" onClick={() => setReportOpen((open) => !open)} aria-expanded={reportOpen} className="min-h-10 inline-flex items-center rounded-xl px-2 text-xs font-semibold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300">
             Report incorrect info
-          </a>
+          </button>
         </div>
       </div>
+
+      {reportMessage && <p role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-900 dark:text-slate-200">{reportMessage}</p>}
+      {reportOpen && (
+        <form onSubmit={submitReport} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            What is wrong?
+            <select value={reportIssue} onChange={(event) => setReportIssue(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+              <option value="INCORRECT_DETAILS">Incorrect details</option>
+              <option value="INCORRECT_DATE">Incorrect date</option>
+              <option value="BROKEN_SOURCE">Source link is broken</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </label>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Add details
+            <textarea required minLength={5} maxLength={2000} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 bg-white p-3 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" placeholder="Tell us which information needs checking." />
+          </label>
+          <button disabled={reporting} className="min-h-10 rounded-lg bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-60">{reporting ? "Sending…" : "Send report"}</button>
+        </form>
+      )}
     </div>
   );
 }

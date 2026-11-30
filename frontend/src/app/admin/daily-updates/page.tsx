@@ -13,10 +13,13 @@ import {
 export default function AdminDailyUpdatesDashboard() {
   const [stats, setStats] = useState<any>(null);
   const [updates, setUpdates] = useState<any[]>([]);
+  const [studentReports, setStudentReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState("");
   const [notificationError, setNotificationError] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkWorking, setBulkWorking] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -25,12 +28,14 @@ export default function AdminDailyUpdatesDashboard() {
   async function loadData() {
     setLoading(true);
     try {
-      const [sRes, uRes] = await Promise.all([
+      const [sRes, uRes, rRes] = await Promise.all([
         fetchApi("/api/admin/daily-updates/stats"),
-        fetchApi("/api/admin/daily-updates/updates")
+        fetchApi("/api/admin/daily-updates/updates"),
+        fetchApi("/api/admin/daily-updates/reports?status=PENDING").catch(() => ({ reports: [] }))
       ]);
       setStats(sRes);
       setUpdates(uRes.updates || []);
+      setStudentReports(rRes.reports || []);
     } catch (err) {
       console.error("Failed to load daily updates dashboard data:", err);
     } finally {
@@ -66,6 +71,33 @@ export default function AdminDailyUpdatesDashboard() {
       await loadData();
     } catch (err) {
       console.error("Failed verification action:", err);
+    }
+  }
+
+  async function handleBulkAction(action: "PUBLISH" | "REJECT") {
+    if (!selectedIds.length || bulkWorking) return;
+    const confirmed = window.confirm(`${action === "PUBLISH" ? "Publish" : "Reject"} ${selectedIds.length} selected updates?`);
+    if (!confirmed) return;
+    setBulkWorking(true);
+    const results = await Promise.allSettled(selectedIds.map((id) => fetchApi(`/api/admin/daily-updates/updates/${id}/verify`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    })));
+    const failed = results.filter((result) => result.status === "rejected").length;
+    setSelectedIds([]);
+    setNotificationError(failed > 0);
+    setNotificationMsg(failed ? `${results.length - failed} updated; ${failed} failed. Review the remaining items individually.` : `${results.length} updates ${action === "PUBLISH" ? "published" : "rejected"}.`);
+    await loadData();
+    setBulkWorking(false);
+  }
+
+  async function handleReportReview(id: number, status: "RESOLVED" | "REJECTED") {
+    try {
+      await fetchApi(`/api/admin/daily-updates/reports/${id}`, { method: "PUT", body: JSON.stringify({ status }) });
+      setStudentReports((current) => current.filter((report) => report.id !== id));
+    } catch (error: any) {
+      setNotificationError(true);
+      setNotificationMsg(error.message || "Could not update the report status.");
     }
   }
 
@@ -161,6 +193,33 @@ export default function AdminDailyUpdatesDashboard() {
           })}
         </div>
 
+        <section aria-labelledby="student-report-queue" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="student-report-queue" className="text-lg font-bold text-slate-900 dark:text-white">Student correction reports ({studentReports.length})</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Review reports about dates, details, or source links.</p>
+            </div>
+            <Link href="/admin/auto-publishing" className="min-h-10 inline-flex items-center rounded-lg px-3 text-xs font-bold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40">Delivery status & Telegram →</Link>
+          </div>
+          {studentReports.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900">No pending student correction reports.</p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {studentReports.map((report) => (
+                <article key={report.id} className="rounded-xl border border-amber-200 bg-white p-4 dark:border-amber-900 dark:bg-slate-900">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">{report.issue_type.replace(/_/g, " ")} · {report.organization}</p>
+                  <h3 className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{report.title}</h3>
+                  <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">{report.details}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => handleReportReview(report.id, "RESOLVED")} className="min-h-10 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">Mark reviewed</button>
+                    <button type="button" onClick={() => handleReportReview(report.id, "REJECTED")} className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200">Dismiss</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* Live Detected Updates Stream */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -188,15 +247,26 @@ export default function AdminDailyUpdatesDashboard() {
               No updates detected in the current cycle.
             </div>
           ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                <span className="mr-auto text-xs font-semibold text-slate-600 dark:text-slate-300">{selectedIds.length} selected</span>
+                <button type="button" onClick={() => setSelectedIds(updates.filter((item) => item.verification_status === "PENDING_VERIFICATION").map((item) => item.id))} className="min-h-10 rounded-lg px-3 text-xs font-bold text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:bg-blue-950/40">Select pending</button>
+                {selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="min-h-10 rounded-lg px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-800">Clear</button>}
+                <button type="button" disabled={!selectedIds.length || bulkWorking} onClick={() => handleBulkAction("PUBLISH")} className="min-h-10 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">{bulkWorking ? "Working…" : "Publish selected"}</button>
+                <button type="button" disabled={!selectedIds.length || bulkWorking} onClick={() => handleBulkAction("REJECT")} className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs font-bold text-slate-700 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-200">Reject selected</button>
+              </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {updates.map((update) => (
                 <AdminUpdateCard
                   key={update.id}
                   update={update}
+                  selected={selectedIds.includes(update.id)}
+                  onSelect={(id, selected) => setSelectedIds((current) => selected ? [...new Set([...current, id])] : current.filter((value) => value !== id))}
                   onVerify={(action) => handleVerify(update.id, action)}
                 />
               ))}
             </div>
+            </>
           )}
         </div>
       </main>
