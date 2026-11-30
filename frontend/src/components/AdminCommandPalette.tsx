@@ -51,6 +51,7 @@ export default function AdminCommandPalette({
     { id: "nav-audit", title: "Tamper-Evident Audit Logs", category: "Navigation", icon: FileText, href: "/admin/audit-logs" },
     { id: "nav-backups", title: "Database Backups & Disaster Recovery", category: "Navigation", icon: Database, href: "/admin/backups" },
     { id: "nav-alerts", title: "Admin Alert Centre", category: "Navigation", icon: Bell, href: "/admin/notifications" },
+    { id: "nav-alert-deliveries", title: "Student Alert Delivery Logs", category: "Navigation", icon: Bell, href: "/admin/alert-deliveries" },
     
     // Actions
     { id: "act-new-inst", title: "Register New Institution", category: "Actions", icon: Plus, actionId: "new-institution", detail: "Open institution registration modal" },

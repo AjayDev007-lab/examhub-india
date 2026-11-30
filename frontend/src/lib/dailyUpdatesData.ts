@@ -47,6 +47,7 @@ export interface DetectedUpdate {
   publication_date?: string;
   detection_date: string;
   last_checked_at?: string | null;
+  is_source_stale?: boolean;
   verification_status: "DETECTED" | "PROCESSING" | "PENDING_VERIFICATION" | "APPROVED" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
   change_type: "NEW" | "UPDATED" | "DUPLICATE" | "EXPIRED" | "CANCELLED" | "DATE_CHANGED" | "BROKEN_LINK";
   is_officially_verified: boolean;

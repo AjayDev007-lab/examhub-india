@@ -124,7 +124,7 @@ export default function AdminDailyUpdatesDashboard() {
               {stats?.sources?.active ?? "—"} / {stats?.sources?.total ?? "—"}
             </div>
             <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
-              Configured monitoring sources
+              {stats?.sources?.stale ?? 0} need a fresh check · <Link href="/admin/daily-updates/sources" className="underline">Review sources</Link>
             </div>
           </div>
 

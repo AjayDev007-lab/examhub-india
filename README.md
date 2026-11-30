@@ -149,7 +149,9 @@ pytest tests/test_api.py -v
 
 ## 5. Production Setup
 
-The application does not ship with production credentials. Configure unique values from `.env.example` before starting the services. Production startup requires a strong `SECRET_KEY`, administrator credentials, an HTTPS frontend origin, and SMTP credentials for account recovery. Mobile OTP sign-in remains unavailable until an SMS provider is integrated.
+The application does not ship with production credentials. Configure unique values from `.env.example` before starting the services. Production startup requires a strong `SECRET_KEY`, administrator credentials, an HTTPS frontend origin, and SMTP credentials for account recovery and job alerts. Set the same `CRON_SECRET` on the frontend and backend to enable protected scheduled job-alert dispatch. Job alerts are dispatched once per day by the included Vercel cron schedule; the selected daily or weekly cadence is respected, while instant alerts are delivered at the next scheduled run. Mobile OTP sign-in remains unavailable until Twilio credentials (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`) are configured on the backend.
+
+Telegram job publishing requires `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHANNEL_ID` in the frontend server environment (including the Vercel project). Add that bot to the target channel as an administrator with permission to post messages. Publishing a job on the website and posting it to Telegram are separate steps; the admin job page displays a failure status and error when channel delivery fails.
 
 For Vercel, set the project Root Directory to `frontend`. Configure `BACKEND_URL` as a server-only variable pointing to the FastAPI service, and set `SECRET_KEY` to the same random key used by FastAPI. Do not set `NEXT_PUBLIC_API_URL`; API requests are handled by the Next.js server routes.
 

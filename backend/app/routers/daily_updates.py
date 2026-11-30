@@ -19,6 +19,16 @@ router = APIRouter(prefix="/api", tags=["Smart Daily Updates & Monitoring Engine
 def utc_now():
     return datetime.now(timezone.utc)
 
+def source_is_stale(source: Optional[MonitoringSource], now: Optional[datetime] = None) -> bool:
+    if not source:
+        return True
+    checked = source.last_successful_check_at or source.last_checked_at
+    if not checked:
+        return True
+    checked = checked if checked.tzinfo else checked.replace(tzinfo=timezone.utc)
+    hours = {"6_HOURS": 12, "TWICE_DAILY": 36, "DAILY": 36}.get((source.check_frequency or "DAILY").upper(), 36)
+    return (now or utc_now()) - checked > timedelta(hours=hours)
+
 # ----------------- Schemas -----------------
 class SourceCreate(BaseModel):
     name: str
@@ -80,6 +90,8 @@ class StudentUpdateReportReview(BaseModel):
 async def get_daily_updates_stats(db: AsyncSession = Depends(get_db)):
     sources_cnt = (await db.execute(select(func.count(MonitoringSource.id)))).scalar() or 0
     active_sources = (await db.execute(select(func.count(MonitoringSource.id)).where(MonitoringSource.is_enabled == True))).scalar() or 0
+    source_rows = (await db.execute(select(MonitoringSource).where(MonitoringSource.is_enabled == True))).scalars().all()
+    stale_sources = sum(1 for source in source_rows if source_is_stale(source))
     
     total_updates = (await db.execute(select(func.count(DetectedUpdate.id)))).scalar() or 0
     pending_verification = (await db.execute(select(func.count(DetectedUpdate.id)).where(DetectedUpdate.verification_status == "PENDING_VERIFICATION"))).scalar() or 0
@@ -99,7 +111,8 @@ async def get_daily_updates_stats(db: AsyncSession = Depends(get_db)):
         "sources": {
             "total": sources_cnt,
             "active": active_sources,
-            "broken": 0
+            "broken": 0,
+            "stale": stale_sources,
         },
         "updates": {
             "total": total_updates,
@@ -152,7 +165,8 @@ async def list_monitoring_sources(
             "is_enabled": s.is_enabled,
             "priority": s.priority,
             "last_checked_at": s.last_checked_at.isoformat() if s.last_checked_at else None,
-            "last_successful_check_at": s.last_successful_check_at.isoformat() if s.last_successful_check_at else None
+            "last_successful_check_at": s.last_successful_check_at.isoformat() if s.last_successful_check_at else None,
+            "is_stale": source_is_stale(s),
         }
         for s in sources
     ]}
@@ -210,7 +224,7 @@ async def list_admin_detected_updates(
     search: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db)
 ):
-    query = select(DetectedUpdate)
+    query = select(DetectedUpdate).options(selectinload(DetectedUpdate.source))
     if category and category != "ALL":
         query = query.where(DetectedUpdate.category == category)
     if verification_status and verification_status != "ALL":
@@ -420,6 +434,7 @@ async def get_public_updates(
                 "publication_date": u.publication_date.isoformat() if u.publication_date else None,
                 "detection_date": u.detection_date.isoformat(),
                 "last_checked_at": (u.source.last_successful_check_at or u.source.last_checked_at).isoformat() if u.source and (u.source.last_successful_check_at or u.source.last_checked_at) else None,
+                "is_source_stale": source_is_stale(u.source),
                 "is_officially_verified": u.is_officially_verified,
                 "verification_badge": u.verification_badge,
                 "is_featured": u.is_featured,

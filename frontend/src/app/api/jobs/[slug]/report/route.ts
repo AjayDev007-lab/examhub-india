@@ -1,37 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
-import { dbStore } from "@/lib/data";
+import { NextRequest } from "next/server";
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const backend = process.env.BACKEND_URL;
+  if (!backend) return Response.json({ detail: "Report service is temporarily unavailable." }, { status: 503 });
+  const { slug } = await params;
   try {
-    const { slug } = await params;
-    const body = await req.json();
-    const jobs = (dbStore as any).jobs || [];
-    const job = jobs.find((j: any) => j.slug === slug.toLowerCase() || String(j.id) === slug);
-
-    if (!job) {
-      return NextResponse.json({ error: "Job notification not found" }, { status: 404 });
-    }
-
-    const reports = (dbStore as any).jobReports || [];
-    reports.push({
-      id: Date.now(),
-      jobId: job.id,
-      userId: 1,
-      reporter_email: body.reporter_email || "student@examhub.gov.in",
-      issue_type: body.issue_type || "OTHER",
-      details: body.details || "",
-      status: "PENDING",
-      created_at: new Date().toISOString()
+    const body = await request.arrayBuffer();
+    const token = request.cookies.get("examhub_token")?.value;
+    const upstream = await fetch(`${backend}/api/jobs/${encodeURIComponent(slug)}/report`, {
+      method: "POST",
+      headers: { "Content-Type": request.headers.get("content-type") || "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
     });
-
-    return NextResponse.json({
-      success: true,
-      message: "Your report has been submitted to our job verification desk."
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return Response.json(await upstream.json().catch(() => ({})), { status: upstream.status });
+  } catch {
+    return Response.json({ detail: "Report service is temporarily unavailable." }, { status: 503 });
   }
 }

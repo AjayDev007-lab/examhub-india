@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   // 1. Try upstream backend if configured
   if (BACKEND_URL) {
     try {
-      const upstream = await fetch(`${BACKEND_URL}/api/auth/login`, {
+      const upstream = await fetch(`${BACKEND_URL.replace(/\/$/, "")}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier, password }),

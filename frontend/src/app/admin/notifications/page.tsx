@@ -53,6 +53,7 @@ export default function AdminNotificationsPage() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6 lg:p-8">
       <div className="max-w-6xl mx-auto space-y-6">
+        <Link href="/admin/alert-deliveries" className="inline-flex min-h-10 items-center rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-900">View student email delivery logs</Link>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-5">
           <div className="flex items-center space-x-3">
             <Link

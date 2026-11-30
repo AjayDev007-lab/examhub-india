@@ -1,8 +1,5 @@
 import datetime
-import secrets
-import hmac
-import hashlib
-from typing import Optional, Dict, Any
+from typing import Optional
 import jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status, Header
@@ -16,9 +13,6 @@ from app.models.models import User, AdminUser, UserSession
 # Argon2id password hashing
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 security_bearer = HTTPBearer(auto_error=False)
-
-# In-memory OTP storage for secure demo/mock SMS validation (Mobile -> {otp_hash, expires_at})
-_OTP_STORE: Dict[str, Dict[str, Any]] = {}
 
 def hash_password(password: str) -> str:
     """Hashes a password using Argon2id."""
@@ -46,32 +40,6 @@ def decode_access_token(token: str) -> Optional[dict]:
         return payload
     except jwt.PyJWTError:
         return None
-
-def generate_otp(mobile: str) -> str:
-    """Generates a secure 6-digit OTP and stores its SHA-256 hash with a 5-minute expiry."""
-    otp = f"{secrets.randbelow(900000) + 100000}"
-    
-    otp_hash = hashlib.sha256(otp.encode()).hexdigest()
-    expires_at = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=5)
-    _OTP_STORE[mobile] = {
-        "hash": otp_hash,
-        "expires_at": expires_at
-    }
-    return otp
-
-def verify_otp(mobile: str, entered_otp: str) -> bool:
-    """Verifies an OTP against its stored hash and checks expiry."""
-    entry = _OTP_STORE.get(mobile)
-    if not entry:
-        return False
-    if datetime.datetime.now(datetime.timezone.utc) > entry["expires_at"]:
-        del _OTP_STORE[mobile]
-        return False
-    entered_hash = hashlib.sha256(entered_otp.encode()).hexdigest()
-    if hmac.compare_digest(entry["hash"], entered_hash):
-        del _OTP_STORE[mobile]
-        return True
-    return False
 
 async def get_current_user(
     auth: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),

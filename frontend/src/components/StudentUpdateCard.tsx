@@ -91,6 +91,11 @@ export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
                 Closing Soon
               </span>
             )}
+            {update.is_source_stale && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200" role="status">
+                <AlertTriangle className="h-3 w-3"/> Source check overdue
+              </span>
+            )}
           </div>
 
           <button
@@ -167,6 +172,7 @@ export default function StudentUpdateCard({ update }: StudentUpdateCardProps) {
         <div className="text-[11px] text-slate-400">
           <div>Published: {new Date(update.detection_date).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</div>
           {update.last_checked_at && <div>Source last checked: {new Date(update.last_checked_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</div>}
+          {!update.last_checked_at && <div className="text-amber-700 dark:text-amber-300">Source check date unavailable</div>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

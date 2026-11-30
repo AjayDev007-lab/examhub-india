@@ -626,7 +626,8 @@ export async function sendTelegramChannelPost(
         text: messageText,
         parse_mode: options?.parseMode || "HTML",
         disable_web_page_preview: options?.disablePreview ?? false
-      })
+      }),
+      signal: AbortSignal.timeout(15000),
     });
 
     const data = await res.json();
@@ -666,13 +667,14 @@ export async function sendTelegramChannelPost(
  * Uses HTML formatting with escapeHtml for 100% reliability against entity parse errors.
  */
 export function formatJobTelegramPost(job: any): string {
-  const title = escapeHtml(job.title || job.job_title || "Recruitment Opening");
-  const org = escapeHtml(job.organization_name || job.organization || job.company || "Official Recruitment Board");
+  const title = escapeHtml(String(job.title || job.job_title || "Recruitment Opening").slice(0, 180));
+  const org = escapeHtml(String(job.organization_name || job.organization || job.company || "Official Recruitment Board").slice(0, 140));
   const vacancies = job.total_vacancies || job.vacancies_count || null;
-  const qualification = escapeHtml(job.qualification || job.educational_qualification || "Verify from official notification");
-  const location = escapeHtml(job.job_location || job.location || "All India");
-  const lastDate = escapeHtml(job.last_date_to_apply || job.application_end_date || "Verify from official notification");
-  const details = escapeHtml(job.job_description || job.description || job.summary || job.short_description || `Recruitment notice released by ${org}.`);
+  const qualification = escapeHtml(String(job.qualification || job.educational_qualification || "Verify from official notification").slice(0, 180));
+  const location = escapeHtml(String(job.job_location || job.location || "All India").slice(0, 120));
+  const lastDate = escapeHtml(String(job.last_date_to_apply || job.application_end_date || "Verify from official notification").slice(0, 100));
+  const rawDetails = String(job.job_description || job.description || job.summary || job.short_description || `Recruitment notice released by ${org}.`);
+  const details = escapeHtml(rawDetails.length > 900 ? `${rawDetails.slice(0, 897)}...` : rawDetails);
   const applyUrl = job.official_application_url || job.official_apply_url || job.officialCareerUrl || `https://examhub-india.vercel.app/jobs/${job.slug || job.id}`;
   const pdfUrl = job.official_notification_pdf || job.official_notification_pdf_url || null;
   const officialLink = escapeHtml(pdfUrl || applyUrl);

@@ -1,18 +1,21 @@
 import secrets
 import hashlib
+import hmac
+import httpx
+import secrets
 import smtplib
 from email.message import EmailMessage
 from email.utils import formataddr
 from fastapi import BackgroundTasks
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, desc
 from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import get_db
-from app.models.models import User, UserSession, NotificationPreference, PasswordResetToken, AdminUser
+from app.models.models import User, UserSession, NotificationPreference, PasswordResetToken, AdminUser, OtpChallenge
 from app.schemas.schemas import UserRegister, UserLogin, SendOtpRequest, VerifyOtpRequest, Token, UserOut, ForgotPasswordRequest, ResetPasswordRequest
-from app.auth.security import hash_password, verify_password, create_access_token, generate_otp, verify_otp, get_current_user
+from app.auth.security import hash_password, verify_password, create_access_token, get_current_user
 from app.services.audit_service import log_audit_event
 from datetime import datetime, timezone, timedelta
 
@@ -194,13 +197,66 @@ async def login(req: UserLogin, request: Request, db: AsyncSession = Depends(get
     )
 
 @router.post("/send-otp")
-async def send_otp(req: SendOtpRequest):
-    raise HTTPException(status_code=503, detail="Mobile OTP delivery is not configured")
+async def send_otp(req: SendOtpRequest, db: AsyncSession = Depends(get_db)):
+    if not all((settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN, settings.TWILIO_FROM_NUMBER)):
+        raise HTTPException(status_code=503, detail="Mobile OTP is unavailable until the SMS provider is configured")
+    now = datetime.now(timezone.utc)
+    recent_result = await db.execute(
+        select(OtpChallenge).where(OtpChallenge.mobile == req.mobile, OtpChallenge.created_at > now - timedelta(seconds=60))
+    )
+    if recent_result.scalar_one_or_none():
+        raise HTTPException(status_code=429, detail="Wait one minute before requesting another code")
+    daily_result = await db.execute(
+        select(OtpChallenge).where(OtpChallenge.mobile == req.mobile, OtpChallenge.created_at > now - timedelta(days=1))
+    )
+    if len(daily_result.scalars().all()) >= 5:
+        raise HTTPException(status_code=429, detail="Daily code request limit reached")
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    challenge = OtpChallenge(
+        mobile=req.mobile, purpose=req.purpose.upper(),
+        otp_hash=hashlib.sha256(f"{settings.SECRET_KEY}:{req.mobile}:{otp}".encode()).hexdigest(),
+        expires_at=now + timedelta(minutes=5), attempts=0,
+    )
+    db.add(challenge)
+    await db.commit()
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                f"https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json",
+                auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
+                data={"To": f"+91{req.mobile}", "From": settings.TWILIO_FROM_NUMBER,
+                      "Body": f"Your Exam Signal IN login code is {otp}. It expires in 5 minutes."},
+            )
+        response.raise_for_status()
+    except Exception as exc:
+        challenge.consumed_at = now
+        await db.commit()
+        raise HTTPException(status_code=502, detail="Unable to deliver SMS code. Please try again later.") from exc
+    return {"success": True, "message": "A login code was sent to your mobile number."}
 
 @router.post("/verify-otp", response_model=Token)
 async def verify_login_otp(req: VerifyOtpRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    if not verify_otp(req.mobile, req.otp):
+    result = await db.execute(
+        select(OtpChallenge).where(
+            OtpChallenge.mobile == req.mobile,
+            OtpChallenge.purpose == "LOGIN",
+            OtpChallenge.consumed_at.is_(None),
+        ).order_by(desc(OtpChallenge.created_at)).limit(1)
+    )
+    challenge = result.scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if not challenge or challenge.attempts >= 5:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired OTP")
+    expires_at = challenge.expires_at if challenge.expires_at.tzinfo else challenge.expires_at.replace(tzinfo=timezone.utc)
+    expected_hash = hashlib.sha256(f"{settings.SECRET_KEY}:{req.mobile}:{req.otp}".encode()).hexdigest()
+    if expires_at < now or not hmac.compare_digest(challenge.otp_hash, expected_hash):
+        challenge.attempts += 1
+        if challenge.attempts >= 5 or expires_at < now:
+            challenge.consumed_at = now
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired OTP")
+    challenge.consumed_at = now
+    await db.commit()
     
     stmt = select(User).where(User.mobile == req.mobile)
     user = (await db.execute(stmt)).scalar_one_or_none()

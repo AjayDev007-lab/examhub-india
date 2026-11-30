@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
-import { dbStore } from "@/lib/data";
 
 export async function GET() {
-  return NextResponse.json(dbStore.categories);
+  const backend = process.env.BACKEND_URL;
+  if (!backend) return NextResponse.json({ detail: "Directory database is not configured" }, { status: 503 });
+  try {
+    const upstream = await fetch(`${backend.replace(/\/$/, "")}/api/categories`, { cache: "no-store" });
+    return NextResponse.json(await upstream.json().catch(() => ({})), { status: upstream.status });
+  } catch {
+    return NextResponse.json({ detail: "Directory database is unavailable" }, { status: 502 });
+  }
 }

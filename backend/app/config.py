@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = ""
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_FROM_NUMBER: str = ""
+    CRON_SECRET: str = ""
     
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./examhub_india.db"

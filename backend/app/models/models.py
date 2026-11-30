@@ -990,6 +990,20 @@ class NotificationDeliveryLog(Base):
     sent_at = Column(DateTime, default=utc_now, nullable=False)
 
 
+class OtpChallenge(Base):
+    """Durable one-time login challenge; attempts survive worker restarts."""
+    __tablename__ = "otp_challenges"
+
+    id = Column(Integer, primary_key=True, index=True)
+    mobile = Column(String(20), nullable=False, index=True)
+    purpose = Column(String(30), nullable=False, default="LOGIN")
+    otp_hash = Column(String(64), nullable=False)
+    expires_at = Column(DateTime, nullable=False, index=True)
+    attempts = Column(Integer, nullable=False, default=0)
+    consumed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
+
+
 # 50. ADMIN ALERTS & NOTIFICATION CENTRE
 class AdminAlert(Base):
     __tablename__ = "admin_alerts"

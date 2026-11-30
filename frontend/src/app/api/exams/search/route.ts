@@ -1,17 +1,12 @@
-import { NextResponse } from "next/server";
-import { dbStore } from "@/lib/data";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const q = searchParams.get("q")?.toLowerCase() || "";
-
-  let list = dbStore.exams;
-  if (q) {
-    list = list.filter(e => 
-      e.name.toLowerCase().includes(q) || 
-      e.code.toLowerCase().includes(q) ||
-      e.organization_name.toLowerCase().includes(q)
-    );
+export async function GET(request: NextRequest) {
+  const backend = process.env.BACKEND_URL;
+  if (!backend) return NextResponse.json({ detail: "Exam database is not configured" }, { status: 503 });
+  try {
+    const upstream = await fetch(`${backend.replace(/\/$/, "")}/api/exams${request.nextUrl.search}`, { cache: "no-store" });
+    return NextResponse.json(await upstream.json().catch(() => ({})), { status: upstream.status });
+  } catch {
+    return NextResponse.json({ detail: "Exam database is unavailable" }, { status: 502 });
   }
-  return NextResponse.json(list);
 }

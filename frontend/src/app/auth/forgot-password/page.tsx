@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { KeyRound, Lock, Mail, ArrowRight, AlertCircle, CheckCircle2, ArrowLeft, ShieldCheck } from "lucide-react";
 import { fetchApi } from "@/lib/api";
@@ -22,6 +22,15 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (token) {
+      setResetToken(token);
+      setStep("reset");
+      setSuccessMsg("Recovery link opened. Choose a new password to continue.");
+    }
+  }, []);
 
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,10 +65,6 @@ export default function ForgotPasswordPage() {
       });
 
       setSuccessMsg(res.message || "Recovery instructions dispatched.");
-      if (res.debug_reset_token) {
-        setResetToken(res.debug_reset_token);
-      }
-      setStep("reset");
     } catch (err: any) {
       setErrorMsg(err.message || "Unable to request password recovery. Please try again.");
     } finally {

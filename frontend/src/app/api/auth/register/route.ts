@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
   if (BACKEND_URL) {
     try {
-      const upstream = await fetch(`${BACKEND_URL}/api/auth/register`, {
+      const upstream = await fetch(`${BACKEND_URL.replace(/\/$/, "")}/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
