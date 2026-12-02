@@ -15,15 +15,15 @@ export interface BadgeProps {
 
 export function Badge({ children, variant = "neutral", className = "" }: BadgeProps) {
   const styles = {
-    neutral: "bg-slate-100 text-slate-700 border-slate-200",
-    official: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    closing: "bg-amber-50 text-amber-800 border-amber-200",
-    accent: "bg-blue-50 text-blue-700 border-blue-200",
-    info: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    neutral: "bg-slate-50 text-slate-700 border-slate-200/80",
+    official: "bg-emerald-50/80 text-emerald-800 border-emerald-200/80",
+    closing: "bg-amber-50/85 text-amber-800 border-amber-200/80",
+    accent: "bg-blue-50/85 text-blue-700 border-blue-200/80",
+    info: "bg-indigo-50/85 text-indigo-700 border-indigo-200/80",
   }[variant];
 
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles} ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold shadow-[0_2px_8px_-6px_currentColor] ${styles} ${className}`}>
       {variant === "official" && <CheckCircle2 className="w-3 h-3 text-emerald-600" aria-hidden="true" />}
       {variant === "closing" && <Calendar className="w-3 h-3 text-amber-600" aria-hidden="true" />}
       {children}
@@ -45,7 +45,7 @@ export function OfficialSourceNotice({
   className = "",
 }: OfficialSourceNoticeProps) {
   return (
-    <div className={`rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-4 text-xs text-[#526983] ${className}`}>
+    <div className={`rounded-2xl border border-blue-100/80 bg-gradient-to-br from-[#F2F7FF] to-white/80 p-5 text-xs text-[#526983] shadow-sm ${className}`}>
       <div className="flex items-start gap-2.5">
         <Info className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
@@ -99,14 +99,14 @@ export function SectionHeading({
   className = "",
 }: SectionHeadingProps) {
   return (
-    <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 ${className}`}>
+    <div className={`mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end ${className}`}>
       <div>
         {badge && (
-          <span className="inline-block text-[11px] font-bold tracking-wider uppercase text-blue-700 bg-blue-50 border border-blue-200/60 px-2.5 py-0.5 rounded-full mb-2">
+          <span className="mb-2 inline-block rounded-full border border-blue-200/70 bg-blue-50/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">
             {badge}
           </span>
         )}
-        <h2 className="text-xl sm:text-2xl font-extrabold text-[#152B4B] tracking-tight">
+        <h2 className="text-xl font-black tracking-tight text-[#152B4B] sm:text-2xl">
           {title}
         </h2>
         {subtitle && (
@@ -150,7 +150,7 @@ export function OpportunityCard({
   statusText = "Official website link available",
 }: OpportunityCardProps) {
   return (
-    <div className="bg-white rounded-2xl border border-[#E4EAF2] p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-[#CFD9E7] transition-all flex flex-col justify-between">
+    <div className="flex flex-col justify-between rounded-[1.4rem] border border-white bg-white/85 p-5 shadow-[0_12px_35px_-28px_rgba(17,42,78,0.55)] ring-1 ring-[#e5ebf4] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-100 hover:bg-white hover:shadow-[0_20px_42px_-28px_rgba(17,42,78,0.38)] sm:p-6">
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
           {category && <Badge variant="accent">{category}</Badge>}

@@ -24,7 +24,7 @@ export default function Navbar() {
   }, [pathname]);
 
   // Keep the public navigation out of account, admin, and institution portals.
-  const isPrivatePage = pathname?.startsWith("/admin") || pathname?.startsWith("/institution");
+  const isPrivatePage = pathname?.startsWith("/admin") || pathname?.startsWith("/institution") || pathname?.startsWith("/dashboard") || pathname?.startsWith("/student");
   const isAuthPage = pathname === "/auth/login" || pathname === "/student/login" || pathname?.startsWith("/auth/");
   if (isAuthPage || isPrivatePage) return null;
 
@@ -39,17 +39,17 @@ export default function Navbar() {
   return (
     <>
       {/* Top Banner Notice: Clarifies Independent Student Guide status */}
-      <div className="bg-[#EEF4FD] border-b border-[#D8E4F6] text-[#2F4A6E] text-[11.5px] py-1.5 px-4 text-center font-medium">
-        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
-          <span className="font-bold text-[#152B4B]">Independent Guide:</span>
-          <span>Exam Signal IN is an independent guide, not a government agency. Always confirm dates and eligibility on the official portal.</span>
+      <div className="border-b border-[#24436a] bg-[#122744] px-4 py-2 text-center text-[11px] font-medium text-blue-100 sm:text-xs">
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 leading-relaxed">
+          <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 font-bold text-white">Independent guide</span>
+          <span>Exam Signal IN is not a government agency. Confirm dates and eligibility on the official portal.</span>
         </div>
       </div>
 
       {/* Main Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E8EDF4] transition-colors">
+      <header className="sticky top-0 z-40 border-b border-white/70 bg-white/80 shadow-[0_8px_30px_-25px_rgba(15,35,70,0.6)] backdrop-blur-2xl transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-18 py-3">
+          <div className="flex min-h-[76px] items-center justify-between gap-4 py-3">
             
             {/* Brand Logo */}
             <Link href="/" aria-label="Exam Signal IN home" className="group transition-transform hover:scale-[1.02]">
@@ -64,10 +64,10 @@ export default function Navbar() {
                   <Link
                     key={link.name}
                     href={link.href}
-                    className={`px-3 py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all ${
+                    className={`rounded-full px-3.5 py-2.5 text-xs font-bold transition-all lg:text-sm ${
                       isActive
-                        ? "bg-[#EAF1FF] text-[#245FDB]"
-                        : "text-[#435D7B] hover:text-[#152B4B] hover:bg-slate-100/70"
+                        ? "bg-[#EAF1FF] text-[#245FDB] shadow-[inset_0_0_0_1px_rgba(49,95,232,0.1)]"
+                        : "text-[#435D7B] hover:bg-white/85 hover:text-[#152B4B]"
                     }`}
                   >
                     {link.name}
@@ -80,7 +80,7 @@ export default function Navbar() {
             <div className="hidden md:flex items-center gap-2">
               <Link
                 href="/search"
-                className="p-2 text-[#62748C] hover:text-[#152B4B] rounded-xl hover:bg-slate-100 transition-colors"
+                className="rounded-full border border-[#e3eaf4] bg-white/60 p-2.5 text-[#62748C] shadow-sm transition-all hover:border-blue-200 hover:bg-white hover:text-[#245FDB]"
                 title="Search exams, results, and jobs"
                 aria-label="Search"
               >
@@ -90,7 +90,7 @@ export default function Navbar() {
               {currentUser ? (
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#D9E2EF] text-[#152B4B] text-xs font-bold hover:bg-slate-50 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#D9E2EF] bg-white/75 px-4 py-2.5 text-xs font-bold text-[#152B4B] shadow-sm transition-all hover:border-blue-200 hover:bg-white hover:shadow-md"
                 >
                   <User className="w-3.5 h-3.5 text-[#245FDB]" />
                   <span>My Account</span>
@@ -98,7 +98,7 @@ export default function Navbar() {
               ) : (
                 <Link
                   href="/auth/login"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#D9E2EF] text-[#152B4B] text-xs font-bold hover:bg-slate-50 transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D9E2EF] bg-white/75 px-4 py-2.5 text-xs font-bold text-[#152B4B] shadow-sm transition-all hover:border-blue-200 hover:bg-white hover:shadow-md"
                 >
                   <LogIn className="w-3.5 h-3.5 text-[#245FDB]" />
                   <span>Student Sign In</span>
@@ -110,7 +110,7 @@ export default function Navbar() {
             <div className="flex md:hidden items-center gap-1">
               <Link
                 href="/search"
-                className="p-2 text-[#62748C] hover:text-[#152B4B] rounded-lg"
+                className="rounded-full border border-[#e3eaf4] bg-white/60 p-2.5 text-[#62748C] shadow-sm"
                 aria-label="Search"
               >
                 <Search className="w-5 h-5" />
@@ -118,8 +118,9 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 text-[#152B4B] rounded-lg hover:bg-slate-100 focus:outline-none"
+                className="rounded-full border border-[#e3eaf4] bg-white/70 p-2.5 text-[#152B4B] shadow-sm hover:bg-white focus-visible:ring-2 focus-visible:ring-[#245FDB]"
                 aria-label="Toggle navigation menu"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -130,14 +131,15 @@ export default function Navbar() {
 
         {/* Mobile Flyout Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E8EDF4] bg-white px-4 pt-3 pb-6 space-y-2">
+          <div className="md:hidden space-y-2 border-t border-white/70 bg-white/95 px-4 pb-6 pt-4 shadow-xl backdrop-blur-2xl">
             <div className="space-y-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-3 py-2.5 rounded-xl text-sm font-bold text-[#152B4B] hover:bg-[#F2F7FF] hover:text-[#245FDB]"
+                  aria-current={pathname === link.href || pathname?.startsWith(`${link.href}/`) ? "page" : undefined}
+                  className={`block rounded-2xl px-4 py-3 text-sm font-bold transition-colors ${pathname === link.href || pathname?.startsWith(`${link.href}/`) ? "bg-[#EAF1FF] text-[#245FDB]" : "text-[#152B4B] hover:bg-[#F2F7FF] hover:text-[#245FDB]"}`}
                 >
                   {link.name}
                 </Link>
@@ -149,7 +151,7 @@ export default function Navbar() {
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#245FDB] text-white text-sm font-bold shadow-sm"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#245FDB] py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/20"
                 >
                   <User className="w-4 h-4" />
                   <span>My Account</span>
@@ -158,7 +160,7 @@ export default function Navbar() {
                 <Link
                   href="/auth/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#245FDB] text-white text-sm font-bold shadow-sm"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#245FDB] py-3 text-sm font-bold text-white shadow-lg shadow-blue-500/20"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Sign In / Create Account</span>

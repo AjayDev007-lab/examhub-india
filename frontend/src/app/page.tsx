@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Search, ArrowRight, Calendar, ExternalLink, CheckCircle2,
   BookOpen, Briefcase, Award, GraduationCap, ChevronRight,
-  Info, ShieldCheck
+  Info, ShieldCheck, X, Sparkles
 } from "lucide-react";
 import { Badge, OfficialSourceNotice } from "@/components/DesignSystem";
 
@@ -18,6 +18,44 @@ export default function HomePage() {
   const [jobsUnavailable, setJobsUnavailable] = useState(false);
   const [upcomingDates, setUpcomingDates] = useState<any[]>([]);
   const [datesUnavailable, setDatesUnavailable] = useState(false);
+  const [portalOpen, setPortalOpen] = useState(false);
+  const portalTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const portalDialogRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!portalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const dialog = portalDialogRef.current;
+    const getFocusable = () => dialog?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    dialog?.querySelector<HTMLElement>("button")?.focus();
+    const handleDialogKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPortalOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleDialogKeys);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleDialogKeys);
+      portalTriggerRef.current?.focus();
+    };
+  }, [portalOpen]);
 
   useEffect(() => {
     fetch("/api/jobs?limit=5")
@@ -143,6 +181,16 @@ export default function HomePage() {
             <p className="text-sm sm:text-base text-[#62748C] leading-relaxed max-w-xl">
               Find exam dates, official results, job notifications, and study resources in one calm, dependable place.
             </p>
+
+            <button
+              type="button"
+              ref={portalTriggerRef}
+              onClick={() => setPortalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/55 px-4 py-2 text-sm font-bold text-[#245FDB] shadow-sm backdrop-blur-xl transition hover:bg-white/80 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              Explore ExamHub
+            </button>
 
             {/* Search Bar */}
             <form onSubmit={handleSearchSubmit} className="pt-2">
@@ -449,6 +497,61 @@ export default function HomePage() {
           authorityName="educational and recruitment"
         />
       </section>
+
+      {portalOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#07152b]/45 p-4 backdrop-blur-md animate-in fade-in duration-200"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPortalOpen(false);
+          }}
+        >
+          <section
+            ref={portalDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="portal-dialog-title"
+            className="relative my-auto w-full max-w-2xl overflow-hidden rounded-[2rem] border border-white/60 bg-white/70 p-6 shadow-[0_30px_100px_-25px_rgba(12,35,75,0.5)] backdrop-blur-2xl sm:p-9"
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sky-300/35 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-indigo-300/25 blur-3xl" />
+            <div className="relative">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/65 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-[#245FDB]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Your student dashboard starts here
+                  </span>
+                  <h2 id="portal-dialog-title" className="mt-4 text-2xl font-black tracking-tight text-[#152B4B] sm:text-3xl">What are you looking for?</h2>
+                  <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#62748C]">Choose a path and get straight to trusted exam information, opportunities, or learning resources.</p>
+                </div>
+                <button type="button" onClick={() => setPortalOpen(false)} aria-label="Close dialog" className="rounded-full border border-white/80 bg-white/65 p-2 text-slate-600 shadow-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                {tasks.map((task, index) => (
+                  <Link
+                    key={task.title}
+                    href={task.href}
+                    onClick={() => setPortalOpen(false)}
+                    className="group flex items-center gap-4 rounded-2xl border border-white/80 bg-white/55 p-4 shadow-[0_8px_24px_-18px_rgba(15,40,80,0.45)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-white/85 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: task.iconBg }}>{task.icon}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold text-[#152B4B]">{task.title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[#62748C]">{task.description}</span>
+                    </span>
+                    <span className="text-xs font-black text-[#245FDB]">0{index + 1}</span>
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-6 flex flex-col gap-3 border-t border-white/70 pt-5 text-xs text-[#62748C] sm:flex-row sm:items-center sm:justify-between">
+                <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Independent guide. Verify key details with official sources.</span>
+                <Link href="/search" onClick={() => setPortalOpen(false)} className="inline-flex items-center gap-1 font-bold text-[#245FDB] hover:underline">Browse everything <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
     </div>
   );

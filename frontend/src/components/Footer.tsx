@@ -8,14 +8,15 @@ import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin") || pathname?.startsWith("/institution") || pathname?.startsWith("/auth/")) return null;
+  const isStudentWorkspace = pathname?.startsWith("/dashboard") || pathname?.startsWith("/student");
+  if (isStudentWorkspace || pathname?.startsWith("/admin") || pathname?.startsWith("/institution") || pathname?.startsWith("/auth/")) return null;
 
   return (
-    <footer className="bg-white border-t border-[#E8EDF4] text-[#435D7B] text-xs pt-12 pb-24 md:pb-12 mt-16 transition-colors">
+    <footer className="mt-20 border-t border-white/80 bg-white/75 pb-24 pt-14 text-xs text-[#435D7B] shadow-[0_-18px_50px_-45px_rgba(17,42,78,0.3)] backdrop-blur-xl transition-colors md:pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+        <div className="mb-12 grid grid-cols-1 gap-9 md:grid-cols-4 md:gap-8">
           
           {/* Brand & Purpose */}
           <div className="md:col-span-1 space-y-3">
@@ -29,7 +30,7 @@ export default function Footer() {
 
           {/* Directory Links */}
           <div>
-            <h4 className="font-bold text-[#152B4B] uppercase tracking-wider text-[11px] mb-3">
+            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
               Explore Topics
             </h4>
             <ul className="space-y-2">
@@ -63,7 +64,7 @@ export default function Footer() {
 
           {/* Academic Help */}
           <div>
-            <h4 className="font-bold text-[#152B4B] uppercase tracking-wider text-[11px] mb-3">
+            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
               Learning & Support
             </h4>
             <ul className="space-y-2">
@@ -92,7 +93,7 @@ export default function Footer() {
 
           {/* Transparency & Legal */}
           <div>
-            <h4 className="font-bold text-[#152B4B] uppercase tracking-wider text-[11px] mb-3">
+            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
               Trust & Guidelines
             </h4>
             <ul className="space-y-2">
@@ -117,7 +118,7 @@ export default function Footer() {
         </div>
 
         {/* Regulatory & Disclaimer Callout */}
-        <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-4 text-[11.5px] text-[#526983] leading-relaxed mb-6">
+        <div className="mb-7 rounded-2xl border border-blue-100/80 bg-gradient-to-br from-[#F4F8FF] to-white/85 p-5 text-[11.5px] leading-relaxed text-[#526983] shadow-sm">
           <div className="flex items-start gap-2.5">
             <Info className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
@@ -127,7 +128,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-4 border-t border-[#E8EDF4] flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-[11px]">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E8EDF4] pt-5 text-[11px] text-slate-500 sm:flex-row">
           <p>© {new Date().getFullYear()} Exam Signal IN. Built for students across India.</p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-[#152B4B]">Privacy</Link>
