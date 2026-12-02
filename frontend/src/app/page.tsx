@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Search, ArrowRight, Calendar, ExternalLink, CheckCircle2,
   BookOpen, Briefcase, Award, GraduationCap, ChevronRight,
-  Info, ShieldCheck, X, Sparkles
+  Info, ShieldCheck, X, Sparkles, FileText
 } from "lucide-react";
 import { Badge, OfficialSourceNotice } from "@/components/DesignSystem";
 
@@ -296,6 +296,38 @@ export default function HomePage() {
               <div className="pt-3 mt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
                 {task.tag}
               </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Explore the site's working learning and career sections. */}
+      <section className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="explore-sections-heading">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.14em] text-blue-700 dark:text-blue-300">Explore ExamHub</p>
+            <h2 id="explore-sections-heading" className="text-xl font-black tracking-tight text-[#152B4B] dark:text-white sm:text-2xl">Study, plan, and find your next opportunity</h2>
+          </div>
+          <Link href="/search" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-blue-700 transition hover:border-blue-300 dark:border-[#263754] dark:bg-[#111D38] dark:text-blue-300">
+            Search all topics <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            { title: "Government jobs", text: "Browse public sector and government recruitment notices.", href: "/jobs", icon: Briefcase },
+            { title: "IT & private jobs", text: "Explore private sector and technology career openings.", href: "/jobs/it", icon: Sparkles },
+            { title: "University question papers", text: "Find previous papers by university and course.", href: "/university", icon: BookOpen },
+            { title: "School learning", text: "Open lessons, books, syllabi, and school papers.", href: "/school", icon: GraduationCap },
+            { title: "Notes & study materials", text: "Browse the available school learning library.", href: "/school/books", icon: FileText },
+            { title: "Educational videos", text: "Find chapter video lessons inside the school learning portal.", href: "/school", icon: BookOpen },
+            { title: "AI career tools", text: "Use the career tools available on ExamHub.", href: "/ai-tools", icon: Sparkles },
+          ].map(({ title, text, href, icon: Icon }) => (
+            <Link key={title} href={href} className="group flex min-h-32 items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md dark:border-[#263754] dark:bg-[#111D38] dark:hover:border-blue-500">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 font-extrabold text-[#152B4B] group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-300">{title}<ChevronRight className="h-4 w-4 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" aria-hidden="true" /></span>
+                <span className="mt-1 block text-sm leading-relaxed text-slate-600 dark:text-[#A8B6CC]">{text}</span>
+              </span>
             </Link>
           ))}
         </div>

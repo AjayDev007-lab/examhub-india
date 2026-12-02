@@ -84,6 +84,34 @@ export default function AdminJobsManagementPage() {
   }
 
   // Toggle Job Status
+  async function requestTelegramApproval(job: any, previewText?: string) {
+    const response = await fetchApi("/api/admin/approvals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "CREATE",
+        actionType: "PUBLISH_JOB_TO_CHANNEL",
+        title: `Publish ${job.title} to the Telegram channel`,
+        description: `${job.organization_name || "Employer"} · ${job.total_vacancies ?? job.vacancies_count ?? "Vacancies not specified"} vacancies. Review the job details and approve or reject the channel post.`,
+        explanation: "This request sends the job to the administrator's private Telegram chat. The public channel is updated only if the administrator approves it.",
+        whyNeeded: "Admin approval is required before publishing job alerts to the public Telegram channel.",
+        expectedResult: "Post the approved job to the configured Telegram channel.",
+        riskLevel: "LOW",
+        targetUrl: job.official_apply_url || job.official_application_url || job.url,
+        previewContent: previewText,
+        payload: {
+          jobId: job.id,
+          slug: job.slug,
+          jobData: job,
+          channel: undefined
+        }
+      })
+    });
+    if (!response?.success) throw new Error(response?.error || "Could not send the approval request to the admin Telegram chat.");
+    if (!response.telegramDelivered) throw new Error(response.error || "Approval request was saved, but Telegram did not deliver it. Check the bot token and admin chat ID.");
+    return response;
+  }
+
   async function handleToggleStatus(job: any, newStatus: string) {
     try {
       const res = await fetchApi(`/api/jobs/${job.slug || job.id}`, {
@@ -97,20 +125,10 @@ export default function AdminJobsManagementPage() {
         let message = `Status updated for ${job.title} to ${newStatus}.`;
         if (newStatus === "PUBLISHED" && job.status !== "PUBLISHED") {
           try {
-            const delivery = await fetchApi("/api/admin/telegram/channel-dispatch", {
-              method: "POST",
-              body: JSON.stringify({ jobId: job.slug || job.id, action: "DISPATCH_CHANNEL" }),
-            });
-            if (delivery.success) {
-              jobUpdate = { ...jobUpdate, telegram_channel_status: "POSTED_TO_CHANNEL", telegram_message_id: delivery.messageId, telegram_posted_at: delivery.postedAt, telegram_error: null };
-              message = `Job published and sent to Telegram${delivery.messageId ? ` (message ${delivery.messageId})` : ""}.`;
-            } else {
-              jobUpdate = { ...jobUpdate, telegram_channel_status: "FAILED", telegram_error: delivery.message || "Telegram post failed" };
-              message = `Job published on the website, but Telegram did not accept the post: ${jobUpdate.telegram_error}`;
-            }
+            await requestTelegramApproval(jobUpdate);
+            message = `Job published on the website. Approval request sent to the admin Telegram chat; the channel post waits for approval.`;
           } catch (deliveryError: any) {
-            jobUpdate = { ...jobUpdate, telegram_channel_status: "FAILED", telegram_error: deliveryError.message || "Telegram post failed" };
-            message = `Job published on the website, but Telegram did not accept the post: ${jobUpdate.telegram_error}`;
+            message = `Job published on the website, but the Telegram approval request failed: ${deliveryError.message || "Unknown error"}`;
           }
         }
         setJobs(jobs.map((j) => (j.id === job.id ? jobUpdate : j)));
@@ -151,29 +169,9 @@ export default function AdminJobsManagementPage() {
     setTelegramDispatching(true);
     setTelegramNotice("");
     try {
-      const res = await fetchApi("/api/admin/telegram/channel-dispatch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId: job.id, messageText: telegramPreviewText, action: "DISPATCH_CHANNEL" })
-      });
-      if (res && res.success) {
-        setTelegramNotice(res.message || "Broadcast successfully posted to @india102210!");
-        setJobs(jobs.map((j) => (j.id === job.id ? { 
-          ...j, 
-          telegram_channel_status: "POSTED_TO_CHANNEL",
-          telegram_message_id: res.messageId,
-          telegram_posted_at: res.postedAt,
-          telegram_error: null
-        } : j)));
-      } else {
-        const errorMsg = res?.message || "Failed to broadcast to Telegram channel.";
-        setTelegramNotice("⚠️ " + errorMsg);
-        setJobs(jobs.map((j) => (j.id === job.id ? { 
-          ...j, 
-          telegram_channel_status: "FAILED",
-          telegram_error: errorMsg
-        } : j)));
-      }
+      await requestTelegramApproval(job, telegramPreviewText);
+      setTelegramNotice("Approval request sent to the admin Telegram chat. The public channel updates after approval.");
+      setIsTelegramModalOpen(false);
     } catch (err: any) {
       setTelegramNotice("⚠️ Error: " + err.message);
       await loadJobs();
@@ -186,33 +184,11 @@ export default function AdminJobsManagementPage() {
     setQuickBroadcastingId(job.id);
     setSuccessMsg("");
     try {
-      const res = await fetchApi("/api/admin/telegram/channel-dispatch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId: job.id, action: "DISPATCH_CHANNEL" })
-      });
-      if (res && res.success) {
-        setJobs(jobs.map((j) => (j.id === job.id ? { 
-          ...j, 
-          telegram_channel_status: "POSTED_TO_CHANNEL",
-          telegram_message_id: res.messageId,
-          telegram_posted_at: res.postedAt,
-          telegram_error: null 
-        } : j)));
-        setSuccessMsg(`✅ Successfully broadcast "${job.title}" to ${res.channel || "the Telegram channel"}${res.messageId ? ` (message ${res.messageId})` : ""}.`);
+      await requestTelegramApproval(job);
+      setSuccessMsg(`Approval request for "${job.title}" sent to the admin Telegram chat. The public channel updates after approval.`);
         setTimeout(() => setSuccessMsg(""), 4000);
-      } else {
-        const errorText = res?.message || "Failed to post to Telegram channel";
-        setJobs(jobs.map((j) => (j.id === job.id ? { 
-          ...j, 
-          telegram_channel_status: "FAILED",
-          telegram_error: errorText 
-        } : j)));
-        alert("⚠️ Telegram Broadcast Error: " + errorText);
-      }
     } catch (err: any) {
-      await loadJobs();
-      alert("⚠️ Error broadcasting to channel: " + err.message);
+      alert("Telegram approval request failed: " + err.message);
     } finally {
       setQuickBroadcastingId(null);
     }
@@ -316,20 +292,10 @@ export default function AdminJobsManagementPage() {
         let creationMessage = "Job notification saved to the website.";
         if (autoBroadcastOnCreate && createdJob.status === "PUBLISHED") {
           try {
-            const delivery = await fetchApi("/api/admin/telegram/channel-dispatch", {
-              method: "POST",
-              body: JSON.stringify({ jobId: createdJob.slug || createdJob.id, action: "DISPATCH_CHANNEL" }),
-            });
-            if (delivery.success) {
-              createdJob = { ...createdJob, telegram_channel_status: "POSTED_TO_CHANNEL", telegram_message_id: delivery.messageId, telegram_posted_at: delivery.postedAt };
-              creationMessage = `Job saved and posted to Telegram${delivery.messageId ? ` (message ${delivery.messageId})` : ""}.`;
-            } else {
-              createdJob = { ...createdJob, telegram_channel_status: "FAILED", telegram_error: delivery.message || "Telegram post failed" };
-              creationMessage = `Job saved to the website, but Telegram did not accept the post: ${createdJob.telegram_error}`;
-            }
+            await requestTelegramApproval({ ...payload, ...createdJob });
+            creationMessage = "Job saved and published on the website. Approval request sent to the admin Telegram chat; the channel post waits for approval.";
           } catch (deliveryError: any) {
-            createdJob = { ...createdJob, telegram_channel_status: "FAILED", telegram_error: deliveryError.message || "Telegram post failed" };
-            creationMessage = `Job saved to the website, but Telegram did not accept the post: ${createdJob.telegram_error}`;
+            creationMessage = `Job saved to the website, but the Telegram approval request failed: ${deliveryError.message || "Unknown error"}`;
           }
         }
         setJobs((current) => current.map((j) => j.id === createdJob.id ? createdJob : j));
@@ -632,13 +598,13 @@ export default function AdminJobsManagementPage() {
                                   ) : (
                                     <Send className="w-3 h-3" />
                                   )}
-                                  <span>{job.telegram_channel_status === "FAILED" ? "Retry" : "Broadcast"}</span>
+                                  <span>{job.telegram_channel_status === "FAILED" ? "Retry approval" : "Request approval"}</span>
                                 </button>
                               )}
                               <button
                                 onClick={() => openTelegramModal(job)}
                                 className="inline-flex items-center space-x-1 px-2 py-1 bg-sky-950/80 hover:bg-sky-900 border border-sky-700/60 hover:border-sky-500 text-sky-300 hover:text-sky-200 text-[10px] font-bold rounded transition-colors shadow-sm"
-                                title="Open Telegram Channel Broadcast Hub"
+                                title="Preview Telegram post and request admin approval"
                               >
                                 <FileText className="w-3 h-3 text-sky-400" />
                                 <span>Preview</span>
@@ -918,11 +884,11 @@ export default function AdminJobsManagementPage() {
                   />
                   <span className="text-slate-200 font-bold text-xs flex items-center space-x-1.5">
                     <Send className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Auto-broadcast to Public Telegram Channel (@india102210) on Publish</span>
+                    <span>Request Telegram admin approval when published</span>
                   </span>
                 </label>
                 <p className="text-[11px] text-slate-400 pl-6">
-                  Automatically formats a verified job post and publishes it directly to the Exam Signal IN Public Telegram Channel.
+                  Sends an approve or reject request to your private admin Telegram chat. The public channel is updated only after approval.
                 </p>
               </div>
 
@@ -1002,7 +968,7 @@ export default function AdminJobsManagementPage() {
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Formatted Telegram Channel Broadcast Preview:</span>
+                  <span>Telegram post preview:</span>
                 </label>
                 <span className="text-[11px] text-slate-500">Includes official links & anti-fraud advisory</span>
               </div>
@@ -1026,7 +992,7 @@ export default function AdminJobsManagementPage() {
                 ) : (
                   <Send className="w-4 h-4 text-white" />
                 )}
-                <span>{telegramDispatching ? "Publishing to Telegram..." : "Broadcast to @india102210"}</span>
+                <span>{telegramDispatching ? "Sending approval request..." : "Request admin approval"}</span>
               </button>
 
               <button
@@ -1054,7 +1020,7 @@ export default function AdminJobsManagementPage() {
                 <span>Channel Administrator Permission Requirement</span>
               </div>
               <p>
-                To broadcast directly to <strong>@india102210</strong>, please ensure <strong>@ExamHub_AI_Guardian_Bot</strong> is added as an Administrator in your channel with <strong>&quot;Post Messages&quot;</strong> permission enabled.
+                Approval requests go to the configured admin Telegram chat. After approval, <strong>@ExamHub_AI_Guardian_Bot</strong> must be a channel administrator with <strong>&quot;Post Messages&quot;</strong> permission to publish to <strong>@india102210</strong>.
               </p>
             </div>
           </div>

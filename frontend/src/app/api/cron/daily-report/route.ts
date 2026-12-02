@@ -57,9 +57,46 @@ export async function GET(req: NextRequest) {
     }
 
     // Automated Job Discovery & Verification Sweep (Runs cleanly within daily cron window)
-    const discoverySweep = await runAutomatedJobDiscovery({ maxJobsToPublish: 1 }).catch(() => null);
+    // Daily scans prepare a review digest; they must never publish jobs directly.
+    const discoverySweep = await runAutomatedJobDiscovery({ forcePublish: true, maxJobsToPublish: 0 }).catch((error) => {
+      console.error("[DailyReportCron] Official job scan failed:", error);
+      return null;
+    });
 
-    const reportText = formatDailyHealthReport(health);
+    const escapeHtml = (value: unknown) => String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\"/g, "&quot;");
+    const scanResults = discoverySweep?.results || [];
+    const candidates = scanResults.filter((item) => item.primaryClassification === "VERIFIED_ACTIVE").slice(0, 5);
+    const sourceErrors = discoverySweep?.sourceErrors || [];
+    const dateText = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+    const changesSummary = discoverySweep
+      ? candidates.length
+        ? candidates.map((item) => {
+            const source = item.officialNotificationUrl
+              ? `\n   <a href="${escapeHtml(item.officialNotificationUrl)}">Official notice</a>`
+              : "";
+            const deadline = item.closingDeadline ? ` · Deadline: ${escapeHtml(item.closingDeadline)}` : "";
+            return `• <b>${escapeHtml(item.title)}</b> — ${escapeHtml(item.organization)}${deadline}${source}`;
+          }).join("\n")
+        : "No verified new job candidates were found in this scan."
+      : "The official job scan failed. Check the Job Discovery page and scan logs.";
+    const sourceStatus = discoverySweep
+      ? `${discoverySweep.summary.sourcesChecked} official job sources checked · ${discoverySweep.summary.totalDiscovered} notices found · ${discoverySweep.summary.verifiedActiveCount} verified · ${discoverySweep.summary.unverifiableCount} need manual verification · ${discoverySweep.summary.expiredCount} expired`
+      : "Job source scan unavailable";
+    const sourceIssues = sourceErrors.length
+      ? `\n\n<b>Source issues:</b>\n${sourceErrors.slice(0, 4).map((source) => `• ${escapeHtml(source.sourceName)}: ${escapeHtml(source.error)}`).join("\n")}`
+      : "";
+    const reportText = `${formatDailyHealthReport(health)}\n\n` +
+      `🤖 <b>DAILY OFFICIAL UPDATES REVIEW</b>\n` +
+      `🕒 ${escapeHtml(dateText)} IST\n` +
+      `${escapeHtml(sourceStatus)}\n\n` +
+      `<b>Verified job candidates for admin review</b>\n${changesSummary}` +
+      `${sourceIssues}\n\n` +
+      `<b>Publishing:</b> No job is posted to the public Telegram channel by this daily scan. Review and publish approved items from the admin dashboard.\n` +
+      `<b>Exam, result and admit-card feeds:</b> Automated live scanning is not connected yet; these categories need official sources configured and a scanner before they can be included here.`;
     const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "HTML" });
 
     // Record audit log
@@ -90,6 +127,11 @@ export async function GET(req: NextRequest) {
         scanner: health.jobScanner.status,
         pipeline: health.publishingPipeline.status
       },
+      discovery: discoverySweep ? {
+        summary: discoverySweep.summary,
+        candidates: candidates.map((item) => ({ title: item.title, organization: item.organization, officialNotificationUrl: item.officialNotificationUrl, closingDeadline: item.closingDeadline })),
+        sourceErrors
+      } : null,
       message: sendRes.message
     });
   } catch (err: any) {

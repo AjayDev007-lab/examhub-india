@@ -612,7 +612,7 @@ async function executeApprovalPayload(approval: ApprovalRequest): Promise<{
         // Format HTML post for Telegram Channel
         const postHtml = formatJobTelegramPost(job);
         const sendRes = await sendTelegramChannelPost(postHtml, {
-          customChannel: payload?.channel || "@india102210"
+          customChannel: payload?.channel || process.env.TELEGRAM_CHANNEL_ID?.trim() || "@india102210"
         });
 
         if (!sendRes.success) {

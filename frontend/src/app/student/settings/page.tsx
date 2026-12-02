@@ -7,8 +7,10 @@ import {
 } from "lucide-react";
 import StudentNav from "@/components/StudentNav";
 import { fetchApi } from "@/lib/api";
+import { useTheme, type ThemePreference } from "@/components/ThemeProvider";
 
 export default function StudentSettingsPage() {
+  const { theme, setTheme } = useTheme();
   // Career profile
   const [qual, setQual] = useState("GRADUATION");
   const [dept, setDept] = useState("B.E. Computer Science & Engineering");
@@ -115,6 +117,24 @@ export default function StudentSettingsPage() {
             Configure your educational background to receive accurate examination reminders and personalized job match notifications.
           </p>
         </div>
+
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#263754] dark:bg-[#111D38]" aria-labelledby="appearance-heading">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div>
+              <h2 id="appearance-heading" className="text-base font-black text-slate-900 dark:text-white">Appearance</h2>
+              <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B6CC]">Choose a theme for this browser. System follows your device setting.</p>
+            </div>
+            <span aria-hidden="true" className="text-xl">◐</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Color theme">
+            {(["light", "dark", "system"] as ThemePreference[]).map((option) => (
+              <button key={option} type="button" aria-pressed={theme === option} onClick={() => setTheme(option)}
+                className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold capitalize transition ${theme === option ? "border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-blue-200" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#263754] dark:bg-[#172641] dark:text-[#A8B6CC]"}`}>
+                {option === "system" ? "System default" : `${option} mode`}
+              </button>
+            ))}
+          </div>
+        </section>
 
         {successMsg && (
           <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs flex items-center space-x-2 animate-in fade-in">

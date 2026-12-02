@@ -8,6 +8,7 @@ import {
   Globe, LogIn, User, Search, Bookmark, Menu, X, ArrowRight
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -78,6 +79,7 @@ export default function Navbar() {
 
             {/* Desktop Account / Action Buttons */}
             <div className="hidden md:flex items-center gap-2">
+              <ThemeToggle />
               <Link
                 href="/search"
                 className="rounded-full border border-[#e3eaf4] bg-white/60 p-2.5 text-[#62748C] shadow-sm transition-all hover:border-blue-200 hover:bg-white hover:text-[#245FDB]"
@@ -108,6 +110,7 @@ export default function Navbar() {
 
             {/* Mobile Hamburger Button */}
             <div className="flex md:hidden items-center gap-1">
+              <ThemeToggle />
               <Link
                 href="/search"
                 className="rounded-full border border-[#e3eaf4] bg-white/60 p-2.5 text-[#62748C] shadow-sm"

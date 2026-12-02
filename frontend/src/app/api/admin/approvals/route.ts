@@ -5,6 +5,7 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from "next/server";
+import { verifySessionToken } from "@/lib/session";
 import {
   getPendingApprovals,
   getAllApprovals,
@@ -23,7 +24,11 @@ import {
 export const dynamic = "force-dynamic";
 
 // GET /api/admin/approvals - List pending & historic approvals, plus webhook status
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const sessionToken = req.cookies.get("examhub_token")?.value;
+  if (!await verifySessionToken(sessionToken, "admin")) {
+    return NextResponse.json({ success: false, error: "Admin access required." }, { status: 401 });
+  }
   try {
     const pending = getPendingApprovals();
     const all = getAllApprovals();
@@ -47,6 +52,10 @@ export async function GET() {
 
 // POST /api/admin/approvals - Action handler
 export async function POST(req: NextRequest) {
+  const sessionToken = req.cookies.get("examhub_token")?.value;
+  if (!await verifySessionToken(sessionToken, "admin")) {
+    return NextResponse.json({ success: false, error: "Admin access required." }, { status: 401 });
+  }
   try {
     const body = await req.json();
     const action = body.action || "RESOLVE";

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { logoutUser } from "@/lib/firebase";
 import {
   LayoutDashboard,
@@ -33,6 +33,8 @@ import { BrandMark } from "@/components/BrandLogo";
 
 export default function StudentSidebar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const selectedTab = searchParams.get("tab") || "overview";
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -134,7 +136,9 @@ export default function StudentSidebar() {
           </div>
 
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const [itemPath, itemQuery] = item.href.split("?");
+            const itemTab = new URLSearchParams(itemQuery || "").get("tab") || "overview";
+            const isActive = pathname === itemPath && itemTab === selectedTab;
             const Icon = item.icon;
 
             if ((item as any).isExternal) {

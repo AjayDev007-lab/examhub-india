@@ -67,9 +67,10 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Execute Dynamic Official Source Discovery & 5-Pillar Verification Sweep
+    // Discovery runs are review-only. Admins approve channel publishing separately.
     const discoveryResult = await runAutomatedJobDiscovery({
-      forcePublish: false,
-      maxJobsToPublish: 1
+      forcePublish: true,
+      maxJobsToPublish: 0
     });
 
     const executionDuration = Date.now() - startTime;

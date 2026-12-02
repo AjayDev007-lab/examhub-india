@@ -3,10 +3,6 @@
   "framework": "nextjs",
   "crons": [
     {
-      "path": "/api/cron/job-discovery",
-      "schedule": "0 2 * * *"
-    },
-    {
       "path": "/api/cron/daily-report",
       "schedule": "30 3 * * *"
     },

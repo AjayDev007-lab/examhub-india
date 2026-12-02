@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileBottomNav";
+import SiteMain from "@/components/SiteMain";
+import { ThemeProvider } from "@/components/ThemeProvider";
+
+const themeBootstrap = `(function(){try{var p=localStorage.getItem('examhub-theme');if(p!=='light'&&p!=='dark'&&p!=='system')p='system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.dataset.themePreference=p;r.dataset.theme=d?'dark':'light';r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light'}catch(e){}})();`;
 
 export const metadata: Metadata = {
   applicationName: "Exam Signal IN",
@@ -17,12 +22,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#F8FAFD] text-[#152B4B] selection:bg-[#245FDB] selection:text-white antialiased">
-        <Navbar />
-        <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
-        <Footer />
-        <MobileBottomNav />
+    <html lang="en" suppressHydrationWarning>
+      <Script id="theme-bootstrap" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      <body className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)] selection:bg-[#2563EB] selection:text-white antialiased">
+        <ThemeProvider>
+          <Navbar />
+          <SiteMain>{children}</SiteMain>
+          <Footer />
+          <MobileBottomNav />
+        </ThemeProvider>
       </body>
     </html>
   );
