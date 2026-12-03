@@ -49,6 +49,7 @@ import {
 import { fetchApi, getFileUrl } from "@/lib/api";
 import StudentSidebar from "@/components/StudentSidebar";
 import StudentHeader from "@/components/StudentHeader";
+import StudentDashboardOverview from "@/components/StudentDashboardOverview";
 
 export default function StudentDashboardPage() {
   return (
@@ -124,6 +125,7 @@ function StudentDashboardContent() {
   const [recentViews, setRecentViews] = useState<any[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
   const [jobs, setJobs] = useState<any[]>([]);
+  const [jobFeedUnavailable, setJobFeedUnavailable] = useState(false);
   const [jobPrefs, setJobPrefs] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -168,7 +170,7 @@ function StudentDashboardContent() {
         fetchApi("/api/student/exams").catch(() => ({ registered_exams: [] })),
         fetchApi("/api/student/applications").catch(() => ({ applications: [] })),
         fetchApi("/api/student/calendar/events").catch(() => ({ events: [] })),
-        fetchApi("/api/jobs?limit=4").catch(() => ({ jobs: [] })),
+        fetchApi("/api/jobs?limit=4").then((response) => ({ ...response, feedUnavailable: false })).catch(() => ({ jobs: [], feedUnavailable: true })),
         fetchApi("/api/student/job-preferences").catch(() => null)
       ]);
 
@@ -180,6 +182,7 @@ function StudentDashboardContent() {
       setApplicationTrackers(applicationRes?.applications || []);
       setCalendarEvents(calEventsRes?.events || []);
       setJobs(jobsRes?.jobs || []);
+      setJobFeedUnavailable(Boolean(jobsRes?.feedUnavailable));
       setJobPrefs(prefsRes || null);
     } catch (err) {
       console.error("Dashboard load error:", err);
@@ -221,7 +224,20 @@ function StudentDashboardContent() {
   };
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
-
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const upcomingExamEvents = [...calendarEvents]
+    .filter((event) => ["EXAM_DATE", "ADMIT_CARD", "APPLICATION_END"].includes(String(event.event_type || "").toUpperCase()))
+    .filter((event) => new Date(event.event_date).getTime() >= todayStart.getTime())
+    .sort((a, b) => new Date(a.event_date).getTime() - new Date(b.event_date).getTime())
+    .slice(0, 3);
+  const resultNotices = notifications
+    .filter((notice) => /result|scorecard|merit list/i.test(`${notice.notification_type || ""} ${notice.title || ""} ${notice.message || ""}`))
+    .slice(0, 3);
+  const resultDateEvents = [...calendarEvents]
+    .filter((event) => String(event.event_type || "").toUpperCase().includes("RESULT"))
+    .sort((a, b) => new Date(a.event_date).getTime() - new Date(b.event_date).getTime())
+    .slice(0, 3);
   return (
     <div className="min-h-screen bg-[#F5F8FE] dark:bg-[#0B132B] text-[#14213D] dark:text-slate-100 flex transition-colors">
       {/* 1. COMPACT SIDEBAR */}
@@ -233,7 +249,7 @@ function StudentDashboardContent() {
         <StudentHeader pageTitle="Student Control Hub" unreadCount={unreadCount} />
 
         {/* Dashboard Body Content */}
-        <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <div className={`flex-1 p-3 sm:p-4 lg:p-5 max-w-7xl w-full mx-auto ${activeTab === "overview" ? "space-y-3" : "space-y-6"}`}>
           {/* SECTION TABS FOR SUB-PAGES */}
           <div className="flex items-center space-x-2 border-b border-slate-200 dark:border-slate-800 pb-3 overflow-x-auto scrollbar-none">
             <button
@@ -322,591 +338,18 @@ function StudentDashboardContent() {
           </div>
 
           {activeTab === "overview" && (
-            <div className="space-y-6">
-              {/* Compact Greeting Banner */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-                    Welcome back{currentUser?.full_name ? `, ${currentUser.full_name.split(" ")[0]}` : ""}!
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Stay updated with your examinations and opportunities.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Link
-                    href="/student/examinations"
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition-all"
-                  >
-                    Find an Exam
-                  </Link>
-                  <Link
-                    href="/results"
-                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-bold text-xs transition-all"
-                  >
-                    Check Results
-                  </Link>
-                </div>
-              </div>
-
-              {/* Telegram Verified Student Broadcast Channel Banner */}
-              <div className="bg-gradient-to-r from-sky-950/60 via-slate-900 to-sky-900/40 border border-sky-800/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-sky-600/30">
-                    <Send className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                      <span>Official Telegram Channel</span>
-                      <span className="text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-bold">@india102210</span>
-                    </h3>
-                    <p className="text-xs text-sky-200/80 mt-0.5">
-                      Get real-time alerts for admit card releases, verified recruitment circulars, and exam result announcements.
-                    </p>
-                  </div>
-                </div>
-                <a
-                  href="https://t.me/india102210"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-md shrink-0"
-                >
-                  <span>Join Channel</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              {/* Three Dashboard Action Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                
-                {/* 1. Next Exam */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Next Exam
-                      </span>
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <Calendar className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    {registeredExams.length > 0 ? (
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">
-                          {registeredExams[0]?.examination?.name || "Registered Exam"}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          {registeredExams[0]?.examination?.code || "Exam Schedule Active"}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                          No exams yet
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Add your upcoming examination to stay organised.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <Link
-                      href="/student/my-exams"
-                      className="w-full py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                    >
-                      <span>{registeredExams.length > 0 ? "View Details" : "Add an Exam"}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-
-                {/* 2. Pending Applications */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Pending Applications
-                      </span>
-                      <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {applicationTrackers.length > 0 ? `${applicationTrackers.length} Tracked` : "No tracked applications"}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        {applicationTrackers[0]
-                          ? `${applicationTrackers[0].exam_name} · ${String(applicationTrackers[0].status || "APPLICATION_STARTED").replace(/_/g, " ")}`
-                          : "Track your application status, numbers, and deadlines in one place."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <Link
-                      href="/student/my-applications"
-                      className="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                    >
-                      <span>{applicationTrackers.length > 0 ? "View Application Progress" : "Track an Application"}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-
-                {/* 3. Latest Result / Documents */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Latest Result
-                      </span>
-                      <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                        <Award className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    {documents.length > 0 ? (
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">
-                          {documents[0]?.title || "Saved Scorecard"}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          {documents[0]?.created_at ? new Date(documents[0].created_at).toLocaleDateString() : "Verified Marksheet"}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                          No saved documents
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          Upload your important examination documents.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <Link
-                      href={documents.length > 0 ? "/results" : "/dashboard?tab=vault"}
-                      className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                    >
-                      <span>{documents.length > 0 ? "View Result" : "Add Document"}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </div>
-
-              </div>
-
-              <section aria-labelledby="recently-viewed-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div>
-                    <h3 id="recently-viewed-heading" className="text-sm font-bold text-slate-900 dark:text-white">Recently viewed</h3>
-                    <p className="mt-1 text-xs text-slate-500">Your recent searches are saved on this device.</p>
-                  </div>
-                  <Link href="/search" className="text-xs font-bold text-blue-600 hover:underline">Search</Link>
-                </div>
-                {recentViews.length ? (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {recentViews.map((item, index) => (
-                      <Link key={`${item.title}-${index}`} href={item.url || "/search"} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-sm hover:border-blue-200 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-800 dark:hover:bg-slate-800">
-                        <span className="min-w-0 truncate font-semibold text-slate-800 dark:text-slate-100">{item.title}</span>
-                        <span className="shrink-0 text-[11px] text-slate-500">{item.category_label}</span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="rounded-xl bg-slate-50 px-3 py-4 text-xs text-slate-500 dark:bg-slate-800">Items you open from search will appear here for quick access.</p>
-                )}
-              </section>
-
-              {/* 5. QUICK ACCESS SHORTCUTS (Requirement 9) */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Quick Access Shortcuts
-                  </h3>
-                  <span className="text-xs text-slate-400">1-Click Direct Services</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  <Link
-                    href="/results"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-[#2563EB] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">Check Results</span>
-                  </Link>
-
-                  <Link
-                    href="/student/job-alerts"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-[#16A34A] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Briefcase className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">Job Alerts</span>
-                  </Link>
-
-                  <Link
-                    href="/hall-tickets"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950 text-[#F59E0B] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">Hall Tickets</span>
-                  </Link>
-
-                  <Link
-                    href="/assistant"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950 text-purple-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Sparkles className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">AI Assistant</span>
-                  </Link>
-
-                  <Link
-                    href="/student/calendar"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950 text-cyan-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Calendar className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">My Calendar</span>
-                  </Link>
-
-                  <Link
-                    href="/official-websites"
-                    className="p-4 rounded-2xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700 shadow-sm hover:shadow-md transition-all text-center space-y-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
-                      <Building2 className="w-5 h-5" />
-                    </div>
-                    <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">Gov Directory</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* TWO-COLUMN GRID: PROGRESS & UPCOMING CALENDAR */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* 7. PROGRESS & COMPLETION CARD (Requirement 7) */}
-                <div className="p-6 rounded-3xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <h3 className="text-sm font-bold text-[#14213D] dark:text-white">Profile Readiness</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                      85% COMPLETE
-                    </span>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="space-y-1.5">
-                    <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-[#2563EB] to-emerald-500 rounded-full w-[85%]" />
-                    </div>
-                    <span className="text-[10px] text-slate-400 block text-right font-medium">
-                      5 of 6 verification milestones finished
-                    </span>
-                  </div>
-
-                  {/* Checklist */}
-                  <div className="space-y-2.5 text-xs">
-                    <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-200">
-                      <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
-                      <span>Personal Registration Details</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-200">
-                      <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
-                      <span>Degree & Educational Department</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-200">
-                      <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
-                      <span>Career Skills & Target Roles</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-200">
-                      <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
-                      <span>Personal Document Vault</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-slate-400">
-                      <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-700 shrink-0" />
-                      <span>Identity Card Verification Upload</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <Link
-                      href="/student/settings"
-                      className="block text-center w-full py-2.5 bg-[#EAF3FF] dark:bg-blue-950/80 text-[#2563EB] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900 font-bold rounded-xl text-xs transition-colors"
-                    >
-                      Complete Profile & Preferences →
-                    </Link>
-                  </div>
-                </div>
-
-                {/* 5. EXAMINATION CALENDAR PREVIEW (Requirement 5) */}
-                <div className="lg:col-span-2 p-6 rounded-3xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                      <h3 className="text-sm font-bold text-[#14213D] dark:text-white flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#2563EB]" />
-                        <span>Examination Milestones & Schedule</span>
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Color-coded schedule: Admit cards, application ends, exam days
-                      </p>
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                      <a
-                        href="/api/student/calendar/export"
-                        className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 text-[11px] font-semibold flex items-center space-x-1"
-                        title="Download RFC 5545 calendar file for Google Calendar, Apple, Outlook"
-                      >
-                        <Download className="w-3 h-3" />
-                        <span>Export .ICS</span>
-                      </a>
-                      <Link
-                        href="/student/calendar"
-                        className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white hover:bg-blue-600 text-[11px] font-bold"
-                      >
-                        Full Calendar View
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Calendar Legend */}
-                  <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold">
-                    <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
-                      <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
-                      Exam Day
-                    </span>
-                    <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                      <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
-                      Application Deadline
-                    </span>
-                    <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
-                      <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
-                      Admit Card
-                    </span>
-                    <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                      <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
-                      Result Announcement
-                    </span>
-                  </div>
-
-                  {/* Milestone Events List */}
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {calendarEvents.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-6 text-center">
-                        No upcoming calendar events. Add exams in "My Exams" to auto-populate milestones.
-                      </p>
-                    ) : (
-                      calendarEvents.slice(0, 4).map((ev) => (
-                        <div key={ev.id} className="py-3 flex items-center justify-between gap-4">
-                          <div className="flex items-center space-x-3 min-w-0">
-                            <div
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold text-xs ${
-                                ev.event_type === "EXAM_DATE"
-                                  ? "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300"
-                                  : ev.event_type === "APPLICATION_END"
-                                  ? "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300"
-                                  : ev.event_type === "ADMIT_CARD"
-                                  ? "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300"
-                                  : "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300"
-                              }`}
-                            >
-                              <Calendar className="w-4 h-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <h4 className="font-bold text-slate-900 dark:text-white text-xs truncate">{ev.title}</h4>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                {ev.notes || "Official milestone from national recruitment authority."}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="block text-xs font-bold text-slate-800 dark:text-slate-200 font-mono">
-                              {new Date(ev.event_date).toLocaleDateString("en-IN", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric"
-                              })}
-                            </span>
-                            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                              {ev.event_type.replace(/_/g, " ")}
-                            </span>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* 6. VERIFIED JOB VACANCIES SECTION (Requirement 6) */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-black text-[#14213D] dark:text-white">
-                      Verified Career Vacancies & Recruitment Drives
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Cross-referenced against official gazettes & authentic government board notices
-                    </p>
-                  </div>
-                  <Link
-                    href="/jobs"
-                    className="text-xs font-bold text-[#2563EB] dark:text-blue-400 hover:underline flex items-center space-x-1"
-                  >
-                    <span>See All 250+ Jobs</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {jobs.slice(0, 4).map((job) => (
-                    <div
-                      key={job.id}
-                      className="p-5 rounded-3xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 shadow-sm card-hover-lift flex flex-col justify-between space-y-4"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                              job.sector === "CENTRAL_GOVT"
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                                : job.sector === "PSU"
-                                ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
-                                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            }`}
-                          >
-                            {job.sector.replace(/_/g, " ")}
-                          </span>
-                          <span className="inline-flex items-center space-x-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                            <ShieldCheck className="w-3 h-3" />
-                            <span>Verified Source</span>
-                          </span>
-                        </div>
-
-                        <h4 className="font-bold text-sm text-[#14213D] dark:text-white line-clamp-2 leading-snug">
-                          {job.title}
-                        </h4>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                          {job.organization_name}
-                        </p>
-
-                        <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Scale:</span>
-                            <span className="font-bold text-[#14213D] dark:text-white truncate max-w-[150px]">
-                              {job.salary_range}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Degree:</span>
-                            <span className="truncate max-w-[150px] font-medium">{job.qualification}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Deadline:</span>
-                            <span className="font-mono text-red-600 dark:text-red-400 font-bold">
-                              {job.application_end_date
-                                ? new Date(job.application_end_date).toLocaleDateString("en-IN")
-                                : "Rolling"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center space-x-2">
-                        <Link
-                          href={`/jobs/${job.slug}`}
-                          className="flex-1 py-2 text-center rounded-xl bg-[#2563EB] hover:bg-blue-600 text-white font-bold text-xs transition-colors"
-                        >
-                          View Details
-                        </Link>
-                        <a
-                          href={job.official_application_url || "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-                          title="Apply on Official Portal"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 8. NOTIFICATION CENTRE WIDGET (Requirement 8) */}
-              <div className="p-6 rounded-3xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center space-x-2">
-                    <Bell className="w-4 h-4 text-[#2563EB]" />
-                    <h3 className="text-sm font-bold text-[#14213D] dark:text-white">
-                      Official Gazette & Exam Alerts Centre
-                    </h3>
-                  </div>
-                  <Link
-                    href="/student/notifications"
-                    className="text-xs text-[#2563EB] dark:text-blue-400 font-bold hover:underline"
-                  >
-                    View All Notices →
-                  </Link>
-                </div>
-
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {notifications.length === 0 ? (
-                    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
-                          <CheckCircle2 className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">You’re all caught up</p>
-                          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">New exam and result notices will appear here.</p>
-                        </div>
-                      </div>
-                      <Link href="/updates" className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-300">
-                        Browse latest notices <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  ) : (
-                    notifications.slice(0, 4).map((n) => (
-                      <div key={n.id} className="py-3 flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center space-x-2">
-                            <span className="w-2 h-2 rounded-full bg-[#2563EB] shrink-0" />
-                            <h4 className="font-bold text-xs text-[#14213D] dark:text-white">{n.title}</h4>
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 uppercase">
-                              {n.notification_type}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-400 pl-4">{n.message}</p>
-                        </div>
-                        <span className="text-[10px] text-slate-400 whitespace-nowrap font-medium">
-                          {new Date(n.created_at).toLocaleDateString("en-IN")}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
+            <StudentDashboardOverview
+              firstName={currentUser?.full_name?.split(" ")[0] || ""}
+              jobs={jobs}
+              upcomingExamEvents={upcomingExamEvents}
+              registeredExams={registeredExams}
+              resultNotices={resultNotices}
+              resultDateEvents={resultDateEvents}
+              calendarEvents={calendarEvents}
+              loading={loading}
+              jobFeedUnavailable={jobFeedUnavailable}
+            />
           )}
-
           {/* VAULT SUB-PAGE (Preserved 100%) */}
           {activeTab === "vault" && (
             <div className="space-y-6">
