@@ -81,7 +81,8 @@ async def health_check():
         "status": "healthy",
         "platform": settings.APP_NAME,
         "environment": settings.APP_ENV,
-        "database": "connected"
+        "database": "configured",
+        "email_delivery": "configured" if settings.email_delivery_configured else "not_configured"
     }
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ internal_router = APIRouter(prefix="/api/internal", tags=["Scheduled Alert Deliv
 
 
 def _send_email(recipient: str, subject: str, body: str) -> None:
+    if not settings.email_delivery_configured:
+        raise RuntimeError("Email delivery is unavailable because SMTP is not configured.")
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = formataddr(("Exam Signal IN", settings.SMTP_FROM))

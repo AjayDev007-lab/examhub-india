@@ -386,16 +386,17 @@ export default function AutonomousAIManagerPage() {
     setSettingWebhook(true);
     setActionNotice("Registering webhook with Telegram Bot API...");
     try {
-      const webhookUrl = `${window.location.origin}/api/telegram/webhook`;
       const res = await fetch("/api/admin/approvals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "SETUP_WEBHOOK", webhookUrl })
+        // Let the server use the canonical production endpoint. This avoids a
+        // Vercel preview URL replacing the production bot's webhook.
+        body: JSON.stringify({ action: "SETUP_WEBHOOK" })
       });
       const json = await res.json();
       if (json.success) {
         setActionNotice(`✅ Webhook active: ${json.description || "Registered"}`);
-        await fetchApprovals();
+        await Promise.all([fetchApprovals(), fetchDiagnostics(), fetchMonitoringData()]);
       } else {
         setActionNotice(`❌ Failed: ${json.description || json.error}`);
       }
@@ -490,6 +491,9 @@ export default function AutonomousAIManagerPage() {
   const pendingPortals = discoveredPortals.filter((p: any) => p.status === "PENDING_APPROVAL");
   const pendingJobs = discoveredITJobs.filter((j: any) => j.status === "PENDING_APPROVAL");
   const totalPending = pendingPortals.length + pendingJobs.length;
+  const webhookIsRegistered = webhookInfo
+    ? Boolean(webhookInfo.url)
+    : Boolean(monitoringData?.telegramBot?.webhookRegistered);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 font-sans selection:bg-blue-600 selection:text-white">
@@ -2154,8 +2158,17 @@ export default function AutonomousAIManagerPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Webhook Registered:</span>
-                    <span className={monitoringData?.telegramBot?.webhookRegistered ? "text-emerald-400 font-bold" : "text-red-400"}>
-                      {monitoringData?.telegramBot?.webhookRegistered ? "ACTIVE" : "INACTIVE"}
+                    <span className="flex items-center gap-2">
+                      <span className={webhookIsRegistered ? "text-emerald-400 font-bold" : "text-red-400"}>
+                        {webhookIsRegistered ? "ACTIVE" : "INACTIVE"}
+                      </span>
+                      {!webhookIsRegistered && (
+                        <button type="button" onClick={handleSetupWebhook} disabled={settingWebhook}
+                          className="rounded-md border border-blue-700 px-2 py-1 text-[10px] font-bold text-blue-300 hover:bg-blue-950 disabled:opacity-60"
+                          aria-label="Register Telegram webhook to the production site">
+                          {settingWebhook ? "REGISTERING…" : "CONFIGURE"}
+                        </button>
+                      )}
                     </span>
                   </div>
                 </div>

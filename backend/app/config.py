@@ -39,6 +39,17 @@ class Settings(BaseSettings):
     INSTAGRAM_USERNAME: str = os.getenv("INSTAGRAM_USERNAME", "@the_smiley_hacker_5933z")
     INSTAGRAM_URL: str = os.getenv("INSTAGRAM_URL", "https://www.instagram.com/the_smiley_hacker_5933z/")
 
+    @property
+    def email_delivery_configured(self) -> bool:
+        """Email is an optional integration and must not prevent API startup."""
+        return bool(
+            self.SMTP_HOST
+            and self.SMTP_USERNAME
+            and self.SMTP_PASSWORD
+            and self.SMTP_FROM
+            and (self.APP_ENV.lower() != "production" or self.PUBLIC_BASE_URL.startswith("https://"))
+        )
+
     @model_validator(mode="after")
     def require_production_secrets(self):
         if self.APP_ENV.lower() == "production":
@@ -50,8 +61,8 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires a valid SUPERADMIN_EMAIL")
             if not self.FRONTEND_ORIGINS or any(not origin.startswith("https://") for origin in self.FRONTEND_ORIGINS):
                 raise ValueError("Production FRONTEND_ORIGINS must list the HTTPS frontend origin")
-            if not self.PUBLIC_BASE_URL.startswith("https://") or not all((self.SMTP_HOST, self.SMTP_USERNAME, self.SMTP_PASSWORD, self.SMTP_FROM)):
-                raise ValueError("Production requires HTTPS PUBLIC_BASE_URL and configured SMTP credentials")
+            # Email delivery is an optional feature. Missing SMTP settings should
+            # disable email-only flows, not take the complete API offline.
         return self
 
 settings = Settings()

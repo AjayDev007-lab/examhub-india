@@ -22,6 +22,8 @@ from datetime import datetime, timezone, timedelta
 
 def deliver_password_reset_email(email: str, full_name: str, reset_url: str) -> None:
     """Send account recovery out of band; never return recovery tokens in API responses."""
+    if not settings.email_delivery_configured:
+        raise RuntimeError("Password reset email is unavailable because SMTP is not configured.")
     message = EmailMessage()
     message["Subject"] = "Reset your ExamHub India password"
     message["From"] = formataddr(("ExamHub India", settings.SMTP_FROM))
@@ -318,7 +320,7 @@ async def forgot_password(req: ForgotPasswordRequest, request: Request, backgrou
     )
     user = (await db.execute(stmt)).scalar_one_or_none()
 
-    if user:
+    if user and settings.email_delivery_configured:
         reset_token = secrets.token_urlsafe(32)
         expires = datetime.now(timezone.utc) + timedelta(minutes=15)
         client_ip = request.client.host if request.client else "127.0.0.1"
