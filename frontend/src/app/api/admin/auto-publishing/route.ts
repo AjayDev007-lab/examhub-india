@@ -16,7 +16,8 @@ import {
   getQueueItems,
   retryPendingNow,
   migrateJobsToFirestore,
-  reconcileUncertainDelivery
+  reconcileUncertainDelivery,
+  setQueuePublishingPaused
 } from "@/lib/jobQueue";
 import {
   verifyAdminAuthorization,
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
       success: true,
       timestamp: new Date().toISOString(),
       authenticatedAdmin: auth.adminUser?.email,
-      config,
+      config: { ...config, pausePublishing: queueTelemetry.pausePublishing !== false },
       metrics: {
         discovered: config.totalDiscoveredCount,
         verified: config.totalVerifiedCount,
@@ -206,6 +207,7 @@ export async function POST(req: NextRequest) {
     // ACTION: GLOBAL PAUSE
     if (action === "PAUSE") {
       const updated = updateAutoPublishConfig({ pausePublishing: true });
+      await setQueuePublishingPaused(true);
       return NextResponse.json({
         success: true,
         message: "Automatic Telegram job publishing has been globally PAUSED.",
@@ -216,6 +218,7 @@ export async function POST(req: NextRequest) {
     // ACTION: GLOBAL RESUME
     if (action === "RESUME") {
       const updated = updateAutoPublishConfig({ pausePublishing: false });
+      await setQueuePublishingPaused(false);
       return NextResponse.json({
         success: true,
         message: "Automatic Telegram job publishing has been RESUMED.",

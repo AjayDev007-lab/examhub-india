@@ -13,9 +13,11 @@ import {
 import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardianMonitoring";
 import { runGuardianScan } from "@/lib/websiteGuardian";
 import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
+import { processEligibleQueue } from "@/lib/jobQueue";
 import { dbStore } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   try {
@@ -62,6 +64,12 @@ export async function GET(req: NextRequest) {
       console.error("[DailyReportCron] Official job scan failed:", error);
       return null;
     });
+    // Keep public channel delivery bounded: at most one verified current listing
+    // per daily run. The Firestore queue enforces expiry, idempotency, rate limits,
+    // uncertain-delivery quarantine, and the durable administrator pause flag.
+    const telegramDelivery = discoverySweep
+      ? await processEligibleQueue({ maxItems: 1 })
+      : { processed: 0, sent: 0, retrying: 0, rateLimited: 0, failed: 0, expiredInQueue: 0, error: "Discovery scan did not complete." };
 
     const escapeHtml = (value: unknown) => String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -95,7 +103,8 @@ export async function GET(req: NextRequest) {
       `${escapeHtml(sourceStatus)}\n\n` +
       `<b>Verified job candidates for admin review</b>\n${changesSummary}` +
       `${sourceIssues}\n\n` +
-      `<b>Publishing:</b> No job is posted to the public Telegram channel by this daily scan. Review and publish approved items from the admin dashboard.\n` +
+      `<b>Website job feed:</b> ${discoverySweep?.summary.websiteJobsPersisted || 0} verified listings saved to the durable public feed.\n` +
+      `<b>Telegram channel:</b> ${telegramDelivery.sent} job posts sent in this run; ${telegramDelivery.processed} queue item(s) processed${telegramDelivery.error ? ` (${escapeHtml(telegramDelivery.error)})` : ""}.\n` +
       `<b>Exam, result and admit-card feeds:</b> Automated live scanning is not connected yet; these categories need official sources configured and a scanner before they can be included here.`;
     const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "HTML" });
 
@@ -132,6 +141,7 @@ export async function GET(req: NextRequest) {
         candidates: candidates.map((item) => ({ title: item.title, organization: item.organization, officialNotificationUrl: item.officialNotificationUrl, closingDeadline: item.closingDeadline })),
         sourceErrors
       } : null,
+      telegramDelivery,
       message: sendRes.message
     });
   } catch (err: any) {

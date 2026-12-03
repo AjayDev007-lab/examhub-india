@@ -13,6 +13,7 @@ import {
   JobLocationCategory
 } from "./aiJobVerification";
 import { enqueueVerifiedJob } from "./jobQueue";
+import { createNotificationRevision, getVerifiedJobBySlug, upsertVerifiedJobs } from "./verifiedJobFeed";
 import { QUARANTINED_OPPORTUNITIES, HISTORICAL_EXPIRED_ARCHIVE } from "./historicalExpiredArchive";
 
 export interface DiscoverySource {
@@ -82,6 +83,7 @@ export interface DiscoveryRunSummary {
   existingNotificationsUpdated: number;
   quarantinedCount: number;
   historicalArchiveCount: number;
+  websiteJobsPersisted?: number;
 }
 
 export interface DiscoveryResultItem {
@@ -673,6 +675,9 @@ export async function runAutomatedJobDiscovery(options?: {
   let publishedCount = 0;
 
   const results: DiscoveryResultItem[] = [];
+  const verifiedWebsiteJobs: any[] = [];
+  const expiredWebsiteJobs: any[] = [];
+  const verifiedWebsiteJobSlugs = new Set<string>();
   const existingJobs = (dbStore as any).jobs || [];
   const seenSlugsInBatch = new Set<string>();
 
@@ -745,6 +750,7 @@ export async function runAutomatedJobDiscovery(options?: {
       if (existingIndex < 0) {
         existingJobs.unshift(newJob);
       }
+      expiredWebsiteJobs.push({ ...newJob, status: "EXPIRED", source_name: src?.name || item.sourceId });
 
       results.push({
         title: newJob.title,
@@ -784,6 +790,16 @@ export async function runAutomatedJobDiscovery(options?: {
       primaryClassification = "VERIFIED_ACTIVE";
       verifiedActiveCount++;
       if (src) src.jobsVerified++;
+      const notificationRevision = createNotificationRevision(newJob);
+      const previousFeedJob = await getVerifiedJobBySlug(slug).catch(() => null);
+      newJob.notification_revision = notificationRevision;
+      newJob.is_update = Boolean(previousFeedJob?.notification_revision && previousFeedJob.notification_revision !== notificationRevision);
+      if (!verifiedWebsiteJobSlugs.has(slug)) {
+        verifiedWebsiteJobs.push({ ...newJob, status: "PUBLISHED", source_name: src?.name || item.sourceId,
+          official_notification_url: item.official_notification_url,
+          official_notification_pdf_url: item.official_notification_pdf || null });
+        verifiedWebsiteJobSlugs.add(slug);
+      }
 
       if (existingIndex < 0) {
         existingJobs.unshift(newJob);
@@ -840,9 +856,23 @@ export async function runAutomatedJobDiscovery(options?: {
           officialNotificationUrl: item.official_notification_url,
           directPdfUrl: item.official_notification_pdf || null,
           closingDeadline: item.application_end_date,
-          reasons: ["Verified and preserved in persistent delivery queue (channel broadcast paused or rate-limited)."]
+          reasons: [newJob.is_update
+            ? "Verified listing details changed and an update notification was queued."
+            : "Verified and preserved in the persistent delivery queue."]
         });
       }
+    }
+  }
+
+  // Persist verified opportunities in Firestore so the public feed survives
+  // serverless restarts and remains available even if the SQL API is offline.
+  let websiteJobsPersisted = 0;
+  const feedJobs = [...verifiedWebsiteJobs, ...expiredWebsiteJobs];
+  if (feedJobs.length) {
+    try {
+      websiteJobsPersisted = await upsertVerifiedJobs(feedJobs.slice(0, 20));
+    } catch (error: any) {
+      sourceErrors.push({ sourceId: "verified-job-feed", sourceName: "ExamHub public jobs feed", error: error?.message || "Could not save verified jobs to Firestore.", httpStatus: 0 });
     }
   }
 
@@ -862,7 +892,8 @@ export async function runAutomatedJobDiscovery(options?: {
     newNotificationsFound,
     existingNotificationsUpdated,
     quarantinedCount: QUARANTINED_OPPORTUNITIES.length,
-    historicalArchiveCount: HISTORICAL_EXPIRED_ARCHIVE.length
+    historicalArchiveCount: HISTORICAL_EXPIRED_ARCHIVE.length,
+    websiteJobsPersisted
   };
 
   const runRecord: DiscoveryRunResult = {

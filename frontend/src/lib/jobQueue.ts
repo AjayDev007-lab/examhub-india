@@ -76,7 +76,8 @@ export function calculateIdempotencyKey(job: any): string {
   const normTitle = String(job.title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const normOrg = String(job.organization_name || job.organization || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const normApply = String(job.official_application_url || job.applyUrl || "").toLowerCase().trim();
-  return crypto.createHash("sha256").update(`${normTitle}|${normOrg}|${normApply}`).digest("hex");
+  const revision = String(job.notification_revision || "").trim();
+  return crypto.createHash("sha256").update(`${normTitle}|${normOrg}|${normApply}|${revision}`).digest("hex");
 }
 
 /**
@@ -99,6 +100,7 @@ export async function getQueueTelemetry() {
       failedCount: 0,
       expiredInQueueCount: 0,
       permanentErrors: 0,
+      pausePublishing: true,
       nextRetryAt: null,
       lastSuccessfulDeliveryAt: null,
       lastSuccessfulMessageId: null,
@@ -115,6 +117,7 @@ export async function getQueueTelemetry() {
     return {
       isConfigured: false,
       error: latestStatus.error || "Failed to connect to Cloud Firestore with configured credentials.",
+      pausePublishing: true,
       provider: "FIRESTORE_ERROR"
     };
   }
@@ -165,6 +168,7 @@ export async function getQueueTelemetry() {
       isConfigured: true,
       provider: "FIREBASE_FIRESTORE_DURABLE",
       projectId: configStatus.projectId,
+      pausePublishing: configData?.pausePublishing === true,
       collection: QUEUE_COLLECTION,
       queueCount: pendingCount + retryingCount + rateLimitedCount,
       pendingCount,
@@ -200,9 +204,20 @@ export async function getQueueTelemetry() {
     return {
       isConfigured: true,
       error: `Firestore query error: ${err.message}`,
+      pausePublishing: true,
       provider: "FIRESTORE_ERROR"
     };
   }
+}
+
+/** Persist the channel publishing pause flag so it survives Vercel cold starts. */
+export async function setQueuePublishingPaused(paused: boolean): Promise<void> {
+  const db = getFirestoreAdminDb();
+  if (!db) throw new Error("Firebase Admin Firestore is not configured; publishing pause could not be saved.");
+  await db.collection(CONFIG_COLLECTION).doc("global").set({
+    pausePublishing: paused,
+    pauseUpdatedAt: new Date().toISOString()
+  }, { merge: true });
 }
 
 /**
@@ -812,7 +827,9 @@ function formatJobPostHtml(job: any, locationCategory: string = "All India"): st
   const applyUrl = job.official_application_url || job.official_apply_url || "https://examhub-india.vercel.app/jobs";
   const pdfUrl = job.official_notification_pdf || null;
 
-  let msg = `🚨 <b>NEW VERIFIED JOB NOTIFICATION</b>\n\n`;
+  let msg = job.is_update
+    ? `🔔 <b>VERIFIED JOB UPDATE</b>\n\n`
+    : `🚨 <b>NEW VERIFIED JOB NOTIFICATION</b>\n\n`;
   msg += `🏢 <b>Organization:</b> ${org}\n`;
   msg += `💼 <b>Role:</b> ${title}\n`;
   if (vacancies) msg += `👥 <b>Vacancies:</b> ${vacancies}\n`;
@@ -832,6 +849,7 @@ function formatJobPostHtml(job: any, locationCategory: string = "All India"): st
  */
 export async function processEligibleQueue(options?: {
   forceAll?: boolean;
+  maxItems?: number;
   mockDispatcher?: (item: JobQueueItem) => Promise<any>;
   workerId?: string;
 }): Promise<{
@@ -856,6 +874,12 @@ export async function processEligibleQueue(options?: {
     };
   }
 
+  const globalConfig = await db.collection(CONFIG_COLLECTION).doc("global").get();
+  // The administrator can durably pause delivery; with no saved setting,
+  // honor the site's configured automated publishing behavior.
+  if (globalConfig.exists && globalConfig.data()?.pausePublishing === true) {
+    return { processed: 0, sent: 0, retrying: 0, rateLimited: 0, failed: 0, expiredInQueue: 0, error: "Telegram publishing is paused by an administrator." };
+  }
   const nowMs = Date.now();
   let processed = 0;
   let sent = 0;
@@ -867,7 +891,12 @@ export async function processEligibleQueue(options?: {
 
   try {
     const snapshot = await db.collection(QUEUE_COLLECTION).get();
-    for (const doc of snapshot.docs) {
+    const queueDocs = [...snapshot.docs].sort((left, right) => {
+      const leftCreated = new Date(left.data().createdAt || 0).getTime();
+      const rightCreated = new Date(right.data().createdAt || 0).getTime();
+      return rightCreated - leftCreated;
+    });
+    for (const doc of queueDocs) {
       const item = doc.data() as JobQueueItem;
       if (item.status === "SENT" || item.status === "FAILED" || item.status === "EXPIRED_IN_QUEUE") {
         continue;
@@ -908,6 +937,7 @@ export async function processEligibleQueue(options?: {
       const eligible = isPending || retryDue || options?.forceAll;
 
       if (eligible) {
+        if (options?.maxItems && processed >= options.maxItems) break;
         processed++;
         const res = await processQueueItem(item, options?.mockDispatcher, worker);
         if (res.status === "SENT") sent++;
