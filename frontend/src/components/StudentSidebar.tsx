@@ -73,6 +73,8 @@ export default function StudentSidebar() {
     { name: "My Deadlines & Reminders", href: "/dashboard?tab=reminders", icon: Clock },
     { name: "My Applications", href: "/dashboard?tab=applications", icon: FileCheck2 },
     { name: "Learning Progress", href: "/dashboard?tab=learning", icon: TrendingUp },
+    { name: "Document Vault", href: "/dashboard?tab=vault", icon: FolderArchive },
+    { name: "Help & Support", href: "/dashboard?tab=support", icon: HelpCircle },
     { name: "My Profile", href: "/dashboard?tab=profile", icon: User },
     { name: "Settings", href: "/dashboard?tab=settings", icon: Settings },
     { name: "Telegram Channel", href: "https://t.me/india102210", icon: Send, isExternal: true },
