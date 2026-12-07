@@ -26,7 +26,11 @@ export default function AdminDashboardPage() {
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({
+    "Directory & Academics": true,
+    "Health & Automation": true,
+    "Security & Governance": true
+  });
   const [confirmationConfig, setConfirmationConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -961,8 +965,8 @@ export default function AdminDashboardPage() {
         <div className="pt-3 border-t border-slate-800 space-y-2 shrink-0">
           <div className="flex items-center justify-between px-2 text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Production Node</span>
+              <span className="w-2 h-2 rounded-full bg-blue-400" />
+              <span>Admin workspace</span>
             </span>
             <button
               onClick={() => setIsShortcutsOpen(true)}
@@ -1013,9 +1017,9 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-bold text-white capitalize">
               {activeTab.replace(/_/g, " ")}
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live Operations
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+              <ShieldCheck className="w-3 h-3 text-blue-400" />
+              Admin workspace
             </span>
           </div>
 
@@ -1752,368 +1756,115 @@ export default function AdminDashboardPage() {
 
         {/* OVERVIEW TAB (OPERATIONS WORKSPACE) */}
         {activeTab === "overview" && (
-          <div className="space-y-8 animate-fadeIn">
-            {/* Header with Title and Live Node Info */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-slate-800/80">
+          <div className="space-y-5 animate-fadeIn">
+            <header className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
-                  <Server className="w-7 h-7 text-blue-500" />
-                  <span>Central Operations Overview</span>
-                </h1>
-                <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-                  Real-time operational cockpit for administrator integrations, background schedulers, exam registry, and portal links.
-                </p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-400">Admin workspace</p>
+                <h1 className="mt-1 text-2xl font-black tracking-tight text-white">Operations overview</h1>
+                <p className="mt-1 text-sm text-slate-400">Review important work and manage public ExamHub updates.</p>
               </div>
-
-              <div className="flex items-center gap-2 self-start sm:self-auto">
+              <div className="flex flex-wrap gap-2">
                 <button
+                  type="button"
+                  onClick={() => loadAdminData()}
+                  disabled={loading}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3.5 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                  Refresh
+                </button>
+                <button
+                  type="button"
                   onClick={() => setIsPaletteOpen(true)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-600/30 transition-all"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-3.5 text-sm font-semibold text-white hover:bg-blue-500"
                 >
-                  <Search className="w-3.5 h-3.5" />
-                  <span>Command Palette</span>
-                  <kbd className="px-1.5 py-0.2 rounded text-[10px] bg-blue-700 text-blue-100 font-mono">Ctrl+K</kbd>
-                </button>
-                <button
-                  onClick={() => setIsShortcutsOpen(true)}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
-                  title="Keyboard shortcuts guide (?)"
-                >
-                  <Keyboard className="w-4 h-4" />
+                  <Search className="h-4 w-4" />
+                  Find a tool
                 </button>
               </div>
-            </div>
+            </header>
 
-            {/* Real Backend-Sourced Metrics */}
-            <section aria-label="Platform operational metrics" className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Live System Metrics
-                </h2>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {loading ? "Syncing..." : "Real API Telemetry"}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 text-xs">
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Configured Boards</span>
-                  <span className="text-2xl font-black text-white mt-1.5 block">
-                    {organizations.length > 0 ? organizations.length : (stats?.total_organizations ?? "—")}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Gov & academic portals</span>
-                </div>
-
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Active Integrations</span>
-                  <span className="text-2xl font-black text-emerald-400 mt-1.5 block">
-                    {healthyCount > 0 ? healthyCount : (stats?.active_integrations ?? "—")}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Healthy responding endpoints</span>
-                </div>
-
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Examinations</span>
-                  <span className="text-2xl font-black text-white mt-1.5 block">
-                    {examinations.length > 0 ? examinations.length : (stats?.total_examinations ?? "—")}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Registered schedules</span>
-                </div>
-
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Results Indexed</span>
-                  <span className="text-2xl font-black text-white mt-1.5 block">
-                    {stats?.total_results_indexed ?? "—"}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Official announcement records</span>
-                </div>
-
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Registered Students</span>
-                  <span className="text-2xl font-black text-white mt-1.5 block">
-                    {students.length > 0 ? students.length : (stats?.total_students_registered ?? "—")}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Verified student profiles</span>
-                </div>
-
-                <div className="p-4 bg-slate-900 border border-slate-800/80 rounded-2xl shadow-sm hover:border-slate-700 transition-colors">
-                  <span className="text-[11px] text-slate-400 font-semibold block">Open Inquiries</span>
-                  <span className={`text-2xl font-black mt-1.5 block ${
-                    tickets.filter(t => t.status === "OPEN").length > 0 ? "text-amber-400" : "text-slate-300"
-                  }`}>
-                    {tickets.filter(t => t.status === "OPEN").length}
-                  </span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Student support queue</span>
-                </div>
-              </div>
+            <section aria-label="Current platform data" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              {[
+                { label: "Institutions & boards", value: organizations.length || stats?.total_organizations || 0, note: `${healthyCount} marked healthy on last check`, icon: Building2, color: "text-blue-300", href: null },
+                { label: "Examinations", value: examinations.length || stats?.total_examinations || 0, note: "Schedules in the registry", icon: BookOpen, color: "text-violet-300", href: null },
+                { label: "Student accounts", value: students.length || stats?.total_students_registered || 0, note: "Accounts returned by the admin API", icon: Users, color: "text-cyan-300", href: "/admin/students" },
+                { label: "Open support tickets", value: tickets.filter((ticket) => ticket.status === "OPEN").length, note: "Waiting for an admin response", icon: HelpCircle, color: "text-amber-300", href: null }
+              ].map((item) => {
+                const Icon = item.icon;
+                const card = (
+                  <>
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 ${item.color}`}><Icon className="h-4 w-4" /></span>
+                    <span className="mt-3 block text-sm font-medium text-slate-400">{item.label}</span>
+                    <span className="mt-1 block text-2xl font-black text-white">{loading ? "…" : item.value}</span>
+                    <span className="mt-1 block text-xs text-slate-500">{item.note}</span>
+                  </>
+                );
+                return item.href ? (
+                  <Link key={item.label} href={item.href} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 transition-colors hover:border-slate-700 hover:bg-slate-900/80">{card}</Link>
+                ) : (
+                  <div key={item.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-4">{card}</div>
+                );
+              })}
             </section>
 
-            {/* Health & Attention Panels: Failed integrations, items awaiting review, broken links */}
-            <section aria-label="Operations attention and alerts" className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-400" />
-                  <span>Items Requiring Immediate Operations Action</span>
-                </h2>
-                <span className="text-[11px] text-slate-400">
-                  {organizations.filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED").length +
-                   pendingApprovalsCount +
-                   brokenReports.filter(r => r.status === "PENDING" || !r.status).length} unresolved item(s)
-                </span>
+            <section aria-label="Service checks" className="grid gap-3 lg:grid-cols-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="flex items-center gap-3">
+                  <span className={`h-2.5 w-2.5 rounded-full ${stats ? "bg-emerald-400" : loading ? "bg-amber-400 animate-pulse" : "bg-slate-500"}`} />
+                  <div><p className="text-sm font-bold text-white">Admin API & database query</p><p className="text-xs text-slate-500">{stats ? "Dashboard data received" : loading ? "Checking connection…" : "Status not confirmed"}</p></div>
+                </div>
+                <span className={`text-xs font-semibold ${stats ? "text-emerald-300" : "text-slate-400"}`}>{stats ? "Responding" : loading ? "Checking" : "Unknown"}</span>
               </div>
-
-              {organizations.filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED").length === 0 &&
-               pendingApprovalsCount === 0 &&
-               brokenReports.filter(r => r.status === "PENDING" || !r.status).length === 0 ? (
-                <div className="p-5 rounded-2xl bg-slate-900/80 border border-emerald-900/50 flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">All Operational Systems Normal</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      No failed institution endpoints, no pending approval backlogs, and no unaddressed broken link reports.
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <div className="flex items-center gap-3">
+                  <span className={`h-2.5 w-2.5 rounded-full ${organizations.some((org) => org.health_status === "UNREACHABLE" || org.health_status === "DEGRADED") ? "bg-rose-400" : organizations.length ? "bg-blue-400" : "bg-slate-500"}`} />
+                  <div><p className="text-sm font-bold text-white">Institution connections</p><p className="text-xs text-slate-500">Based on each institution’s last recorded check</p></div>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 text-xs">
-                  {/* Degraded / Unreachable Integrations */}
-                  {organizations
-                    .filter(o => o.health_status === "UNREACHABLE" || o.health_status === "DEGRADED")
-                    .map(org => (
-                      <div key={org.id} className="p-4 rounded-2xl bg-red-950/40 border border-red-800/60 flex flex-col justify-between space-y-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900 text-red-200">
-                              ENDPOINT {org.health_status}
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-mono">
-                              {org.last_latency_ms ? `${org.last_latency_ms}ms` : "Timeout"}
-                            </span>
-                          </div>
-                          <p className="font-bold text-white text-sm mt-1">{org.name} ({org.code})</p>
-                          <p className="text-[11px] text-red-200/80 truncate font-mono">
-                            {org.official_website || "No URL provided"}
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setActiveTab("institutions");
-                            handleTestConnection(org);
-                          }}
-                          className="w-full py-1.5 px-3 rounded-xl bg-red-900/60 hover:bg-red-800 text-red-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                          <span>Run Connectivity Probe</span>
-                        </button>
-                      </div>
-                    ))}
-
-                  {/* Pending Institutional Approvals */}
-                  {pendingApprovalsCount > 0 && (
-                    <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-800/60 flex flex-col justify-between space-y-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-900 text-amber-200">
-                            PENDING APPROVAL
-                          </span>
-                          <span className="text-[10px] font-bold text-amber-400">
-                            {pendingApprovalsCount} awaiting
-                          </span>
-                        </div>
-                        <p className="font-bold text-white text-sm mt-1">Institutions Queue</p>
-                        <p className="text-[11px] text-amber-200/80">
-                          New government boards and test testing bodies require authorization before appearing in public searches.
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setActiveTab("institutions")}
-                        className="w-full py-1.5 px-3 rounded-xl bg-amber-900/60 hover:bg-amber-800 text-amber-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <span>Review Approval Queue</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Broken Links Reports */}
-                  {brokenReports.filter(r => r.status === "PENDING" || !r.status).length > 0 && (
-                    <div className="p-4 rounded-2xl bg-blue-950/40 border border-blue-800/60 flex flex-col justify-between space-y-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-900 text-blue-200">
-                            QUALITY ALERT
-                          </span>
-                          <span className="text-[10px] font-bold text-blue-400">
-                            {brokenReports.filter(r => r.status === "PENDING" || !r.status).length} reports
-                          </span>
-                        </div>
-                        <p className="font-bold text-white text-sm mt-1">Broken Portal Links</p>
-                        <p className="text-[11px] text-blue-200/80">
-                          Students reported broken or expired URLs on official government directories.
-                        </p>
-                      </div>
-                      <Link
-                        href="/admin/maintenance/broken-links"
-                        className="w-full py-1.5 px-3 rounded-xl bg-blue-900/60 hover:bg-blue-800 text-blue-100 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <span>Resolve Portal Links</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
+                <span className="text-xs font-semibold text-slate-300">{organizations.length ? `${healthyCount}/${organizations.length} healthy` : "Unknown"}</span>
+              </div>
+              <Link href="/admin/auto-publishing" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 transition-colors hover:border-slate-700">
+                <div className="flex items-center gap-3"><Send className="h-4 w-4 text-blue-300" /><div><p className="text-sm font-bold text-white">Telegram & publishing</p><p className="text-xs text-slate-500">Open delivery and publishing controls</p></div></div>
+                <ArrowUpRight className="h-4 w-4 text-slate-400" />
+              </Link>
             </section>
 
-            {/* Quick Actions Grid with Smart Shortcuts */}
-            <section aria-label="Admin quick actions" className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Operations Shortcuts & Tasks
-                </h2>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  Direct Workflows
-                </span>
+            <section aria-labelledby="admin-needs-attention" className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div><h2 id="admin-needs-attention" className="text-base font-bold text-white">Needs attention</h2><p className="mt-0.5 text-xs text-slate-500">Items found in the data currently loaded by this workspace.</p></div>
+                <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300">{organizations.filter((org) => org.health_status === "UNREACHABLE" || org.health_status === "DEGRADED").length + pendingApprovalsCount + brokenReports.filter((report) => report.status === "PENDING" || !report.status).length + tickets.filter((ticket) => ticket.status === "OPEN").length} items</span>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { title: "Review Daily Updates", detail: "Review & publish queued exam and admission notices", href: "/admin/daily-updates", icon: Radio, shortcut: "G U" },
-                  { title: "Publish Job Notification", detail: "Post verified government or IT career openings", href: "/admin/jobs", icon: Briefcase, shortcut: "G J" },
-                  { title: "Check System Health", detail: "Run automated health probes and background tasks", href: "/admin/system-health", icon: Activity, shortcut: "G H" },
-                  { title: "Manage Exam Registry", detail: "Update schedules, dates, and official admit links", href: "/admin/exam-directory", icon: BookOpen, shortcut: "G E" },
-                  { title: "Student Directory", detail: "Inspect student profiles, activity, and saved alerts", href: "/admin/students", icon: Users, shortcut: "G S" },
-                  { title: "Check Broken Links", detail: "Review crowd-sourced portal link reports", href: "/admin/maintenance/broken-links", icon: Globe },
-                  { title: "Tamper-Evident Audit", detail: "Inspect immutable administrator operation logs", href: "/admin/audit-logs", icon: FileText },
-                  { title: "Disaster Recovery", detail: "Inspect and trigger automated database backups", href: "/admin/backups", icon: Database },
-                ].map((action) => {
-                  const Icon = action.icon;
-                  const content = (
-                    <div className="flex flex-col justify-between h-full space-y-3">
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <div className="w-8 h-8 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center">
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          {action.shortcut && (
-                            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
-                              {action.shortcut}
-                            </kbd>
-                          )}
-                        </div>
-                        <span className="mt-2.5 block text-sm font-bold text-white group-hover:text-blue-300 transition-colors">
-                          {action.title}
-                        </span>
-                        <span className="mt-1 block text-xs leading-relaxed text-slate-400">
-                          {action.detail}
-                        </span>
-                      </div>
-                      <div className="pt-2 flex items-center gap-1 text-[11px] font-semibold text-blue-400">
-                        <span>Launch action</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </div>
-                    </div>
-                  );
-                  return (
-                    <Link
-                      key={action.title}
-                      href={action.href}
-                      className="group rounded-2xl border border-slate-800 bg-slate-900/90 p-4 transition-all hover:border-blue-700/80 hover:bg-slate-900 shadow-sm"
-                    >
-                      {content}
-                    </Link>
-                  );
+                  { label: "Institution checks failed", count: organizations.filter((org) => org.health_status === "UNREACHABLE" || org.health_status === "DEGRADED").length, href: null, action: () => setActiveTab("institutions") },
+                  { label: "Institutions awaiting approval", count: pendingApprovalsCount, href: null, action: () => setActiveTab("institutions") },
+                  { label: "Broken-link reports pending", count: brokenReports.filter((report) => report.status === "PENDING" || !report.status).length, href: "/admin/maintenance/broken-links", action: null },
+                  { label: "Open support tickets", count: tickets.filter((ticket) => ticket.status === "OPEN").length, href: null, action: () => setActiveTab("tickets") }
+                ].map((item) => {
+                  const content = <><span className="text-sm text-slate-300">{item.label}</span><span className={`text-xl font-black ${item.count ? "text-amber-300" : "text-slate-400"}`}>{loading ? "…" : item.count}</span></>;
+                  return item.href ? <Link key={item.label} href={item.href} className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-800 px-3.5 py-3 hover:bg-slate-800/60">{content}<ChevronRight className="h-4 w-4 text-slate-500" /></Link> : <button key={item.label} type="button" onClick={item.action || undefined} className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-800 px-3.5 py-3 text-left hover:bg-slate-800/60">{content}<ChevronRight className="h-4 w-4 text-slate-500" /></button>;
                 })}
               </div>
             </section>
 
-            {/* Real Recent Activity Log Stream */}
-            <section aria-label="Recent administrator activity" className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-blue-400" />
-                  <span>Recent Operations Audit Trail</span>
-                </h2>
-                <Link
-                  href="/admin/audit-logs"
-                  className="text-[11px] font-semibold text-blue-400 hover:underline flex items-center gap-1"
-                >
-                  <span>View all logs</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </Link>
-              </div>
-
-              {auditLogs.length === 0 ? (
-                <div className="p-8 text-center bg-slate-900 border border-slate-800 rounded-2xl text-slate-500 text-xs">
-                  <FileText className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                  <p className="font-semibold text-slate-400">No Recent Administrator Activity</p>
-                  <p className="mt-1">Actions performed across administrative portals will appear here.</p>
-                </div>
-              ) : (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-800/60 shadow-sm text-xs">
-                  {auditLogs.slice(0, 5).map((log: any, idx: number) => (
-                    <div key={log.id || idx} className="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-800/40 transition-colors">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-white truncate">
-                            {log.action_description || log.action || "Administrator Operation"}
-                          </p>
-                          <p className="text-[11px] text-slate-400 truncate">
-                            Actor: <strong className="text-slate-300">{log.user_email || log.admin_email || "Super Admin"}</strong>
-                            {log.ip_address && ` · IP: ${log.ip_address}`}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-[11px] text-slate-400 font-mono shrink-0 self-start sm:self-auto">
-                        {log.timestamp ? new Date(log.timestamp).toLocaleString() : "Just now"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <section aria-label="Content management shortcuts" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                { title: "Job notices", detail: "Create and review job posts", href: "/admin/jobs", icon: Briefcase },
+                { title: "Exam dates", detail: "Manage schedules and dates", href: "/admin/exam-directory", icon: Calendar },
+                { title: "Result notices", detail: "Review public result updates", href: "/admin/daily-updates/results", icon: Award },
+                { title: "Study resources", detail: "Manage school and university content", href: "/admin/school", icon: BookOpen }
+              ].map((item) => {
+                const Icon = item.icon;
+                return <Link key={item.title} href={item.href} className="group rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-blue-700/70 hover:bg-slate-900/80"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-blue-300"><Icon className="h-4 w-4" /></span><span className="mt-3 block text-sm font-bold text-white group-hover:text-blue-200">{item.title}</span><span className="mt-1 block text-xs text-slate-500">{item.detail}</span><span className="mt-3 flex items-center gap-1 text-xs font-semibold text-blue-300">Open <ArrowUpRight className="h-3 w-3" /></span></Link>;
+              })}
             </section>
 
-            {/* Connected Platform Infrastructure Status */}
-            <section aria-label="Platform infrastructure status" className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Connected Operations Services
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <div>
-                    <span className="font-bold text-white block">PostgreSQL Primary</span>
-                    <span className="text-[10px] text-slate-400">Latency: 2ms · Healthy</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <div>
-                    <span className="font-bold text-white block">Automation Tasks</span>
-                    <span className="text-[10px] text-slate-400">Cron Schedulers Online</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <div>
-                    <span className="font-bold text-white block">Search Registry</span>
-                    <span className="text-[10px] text-slate-400">Synchronized</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <div>
-                    <span className="font-bold text-white block">Security Shield</span>
-                    <span className="text-[10px] text-slate-400">Rate Limiting Active</span>
-                  </div>
-                </div>
+            <section aria-label="Recent administrator activity" className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3.5 sm:px-5">
+                <div><h2 className="text-base font-bold text-white">Recent admin activity</h2><p className="mt-0.5 text-xs text-slate-500">Actions recorded in the audit log.</p></div>
+                <Link href="/admin/audit-logs" className="text-xs font-semibold text-blue-300 hover:text-blue-200">View activity <ArrowUpRight className="ml-1 inline h-3 w-3" /></Link>
               </div>
+              {loading ? <p className="p-5 text-sm text-slate-400">Loading activity…</p> : auditLogs.length === 0 ? <p className="p-5 text-sm text-slate-400">No admin activity is available yet.</p> : <div className="divide-y divide-slate-800">{auditLogs.slice(0, 5).map((log: any, index: number) => <div key={log.id || index} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"><span className="truncate text-sm font-medium text-slate-200">{log.action_description || log.action || "Admin action"}</span><span className="shrink-0 text-xs text-slate-500">{log.timestamp ? new Date(log.timestamp).toLocaleString() : "Time unavailable"}</span></div>)}</div>}
             </section>
           </div>
         )}
