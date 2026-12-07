@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import { initialSchoolChapters, SchoolChapterResource } from "@/lib/platformData";
+import { VerificationBadge } from "@/components/DesignSystem";
 
 export default function SchoolEducationHomePage() {
   const [boards, setBoards] = useState<any[]>([]);
@@ -61,108 +62,209 @@ export default function SchoolEducationHomePage() {
     : textbooks.filter((b) => b.class_level === selectedClass);
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 pb-20">
-      {/* 1. HERO BANNER */}
-      <section className="bg-gradient-to-b from-[#102D59] via-[#0D2344] to-[#0A1A33] text-white pt-12 pb-20 px-4 sm:px-6 lg:px-8 border-b border-blue-900/40">
-        <div className="max-w-6xl mx-auto text-center space-y-6">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold">
-            <GraduationCap className="w-4 h-4 text-amber-400" />
-            <span>National & State Board School Education Portal • Classes 10, 11 & 12</span>
+    <div className="min-h-screen bg-[#EDF0EF] dark:bg-slate-950 font-body text-[#161D1A] dark:text-slate-100 pb-20">
+      {/* 1. STUDIO HEADER */}
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-[#7C8781] dark:text-slate-400">
+              Library · Classes 10, 11 &amp; 12
+            </p>
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#161D1A] dark:text-white">
+              Study Resources
+            </h1>
           </div>
-
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-            Board Results, Official Textbooks & <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-emerald-300">
-              Study Resources for Indian Students
-            </span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-blue-100/90 max-w-2xl mx-auto leading-relaxed">
-            Centralized All-India directory for CBSE, ICSE/ISC, NIOS, and State Boards. Access official result announcement dates, download 100% free authorized NCERT and SCERT textbooks, and practice with previous year question papers.
-          </p>
-
-          {/* Quick Submenu Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            {[
-              { label: "Class 10 Portal", href: "/school/results?class=10", icon: Award },
-              { label: "Class 11 Portal", href: "/school/results?class=11", icon: Layers },
-              { label: "Class 12 Portal", href: "/school/results?class=12", icon: Award },
-              { label: "Board Results", href: "/school/results", icon: Clock },
-              { label: "Textbooks Library", href: "/school/books", icon: BookOpen },
-              { label: "Syllabus", href: "/school/syllabus", icon: FileText },
-              { label: "Previous Papers", href: "/school/question-papers", icon: Bookmark },
-              { label: "All Boards", href: "/school/boards", icon: ShieldCheck },
-            ].map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={idx}
-                  href={item.href}
-                  className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition-all shadow-sm"
-                >
-                  <Icon className="w-3.5 h-3.5 text-blue-300" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. CLASS FILTER SWITCHER */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-7">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-lg p-2 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-center gap-1.5 max-w-full mx-auto">
-          {[
-            { id: "ALL", label: "All Classes (10, 11, 12)" },
-            { id: "10", label: "Class 10 (SSLC / Matric)" },
-            { id: "11", label: "Class 11 (+1 / FYJC)" },
-            { id: "12", label: "Class 12 (HSC / +2)" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setSelectedClass(tab.id as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] ${
-                selectedClass === tab.id
-                  ? "bg-[#102D59] dark:bg-blue-600 text-white shadow-md"
-                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 rounded-[1.125rem] border border-[#E4E9E7] dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-[#7C8781] dark:text-slate-300 shadow-card">
+              <Bookmark className="w-4 h-4 text-[#3B82F6]" />
+              <span className="font-mono tabular-nums font-medium text-[#161D1A] dark:text-white">
+                {chapters.length + textbooks.length}
+              </span>
+              <span>indexed</span>
+            </div>
+            <Link
+              href="/university"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E4E9E7] dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-xs sm:text-sm font-medium text-[#161D1A] dark:text-slate-100 shadow-card hover:bg-[#F5F7F6] dark:hover:bg-slate-800 transition-colors"
             >
-              {tab.label}
-            </button>
-          ))}
+              <Layers className="w-4 h-4 text-[#7C8781]" />
+              <span>University Papers</span>
+            </Link>
+            <Link
+              href="/school/books"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#3B82F6] px-4 text-xs sm:text-sm font-semibold text-white shadow-cta hover:bg-[#2563EB] transition-colors"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Browse Textbooks</span>
+            </Link>
+          </div>
         </div>
       </div>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-12">
+      <main className="mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* HERO BENTO: Featured Collection + Live Library Breakdown */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-8 rounded-[1.125rem] bg-white dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 p-6 sm:p-7 shadow-card flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-6">
+              <div className="max-w-xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6]/10 px-2.5 py-1 text-xs font-medium text-[#3B82F6]">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Official Curriculum Directory
+                  </span>
+                  <VerificationBadge verified={true} label="NCERT &amp; State SCERTs" />
+                </div>
+                <h2 className="mt-4 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#161D1A] dark:text-white leading-tight">
+                  Board exam study kits, NCERT textbooks &amp; chapter guides
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#7C8781] dark:text-slate-400">
+                  Direct access to authorized Class 10, 11 &amp; 12 NCERT/SCERT textbooks, chapter video notes, board result dates, and previous year question papers.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href="/school/books"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#161D1A] dark:bg-white px-4 text-xs sm:text-sm font-medium text-white dark:text-[#161D1A] hover:opacity-90 transition-opacity"
+                  >
+                    <span>Browse textbooks</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/school/syllabus"
+                    className="inline-flex h-10 items-center rounded-xl border border-[#E4E9E7] dark:border-slate-700 bg-white dark:bg-slate-800 px-4 text-xs sm:text-sm font-medium text-[#161D1A] dark:text-slate-100 hover:bg-[#F5F7F6] dark:hover:bg-slate-700 transition-colors"
+                  >
+                    See syllabus map
+                  </Link>
+                  <Link
+                    href="/school/question-papers"
+                    className="inline-flex h-10 items-center rounded-xl border border-[#E4E9E7] dark:border-slate-700 bg-[#F5F7F6] dark:bg-slate-800 px-4 text-xs sm:text-sm font-medium text-[#161D1A] dark:text-slate-100 hover:bg-[#EDF0EF] dark:hover:bg-slate-700 transition-colors"
+                  >
+                    Previous Papers
+                  </Link>
+                </div>
+              </div>
+
+              <div className="hidden md:flex shrink-0 flex-col items-center justify-center h-40 w-40 rounded-[1.125rem] border border-[#E4E9E7] dark:border-slate-800 bg-[#F5F7F6] dark:bg-slate-800 p-4 text-center">
+                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#3B82F6]/10 text-[#3B82F6] mb-2">
+                  <GraduationCap className="w-7 h-7" />
+                </div>
+                <p className="font-display text-sm font-semibold text-[#161D1A] dark:text-white">Classes 10–12</p>
+                <p className="text-[11px] text-[#7C8781] mt-0.5">Free Open Access</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Live Library Breakdown Card */}
+          <div className="lg:col-span-4 rounded-[1.125rem] bg-white dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 p-6 shadow-card flex flex-col justify-between">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-[#7C8781] dark:text-slate-400">
+                Resources in library
+              </p>
+              <div className="mt-2.5 flex items-baseline gap-2">
+                <p className="font-display text-4xl font-bold tracking-tight text-[#161D1A] dark:text-white tabular-nums">
+                  {loading ? "—" : chapters.length + textbooks.length + boards.length + results.length}
+                </p>
+                <span className="rounded-full bg-green-50 dark:bg-green-950/60 px-2 py-0.5 text-xs font-medium text-green-600 dark:text-green-400">
+                  Live index
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-[#7C8781] dark:text-slate-400">
+                chapters, textbooks, boards &amp; result links
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-2.5 border-t border-[#E4E9E7] dark:border-slate-800 pt-4">
+              <div className="flex items-center justify-between text-xs sm:text-sm">
+                <span className="flex items-center gap-2 text-[#7C8781] dark:text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-[#3B82F6]" /> Chapter Guides
+                </span>
+                <span className="font-mono font-medium tabular-nums text-[#161D1A] dark:text-white">{chapters.length}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs sm:text-sm">
+                <span className="flex items-center gap-2 text-[#7C8781] dark:text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-green-500" /> Official Textbooks
+                </span>
+                <span className="font-mono font-medium tabular-nums text-[#161D1A] dark:text-white">{textbooks.length}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs sm:text-sm">
+                <span className="flex items-center gap-2 text-[#7C8781] dark:text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-[#F4C542]" /> Education Boards
+                </span>
+                <span className="font-mono font-medium tabular-nums text-[#161D1A] dark:text-white">{boards.length}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CLASS FILTER TABS + QUICK PORTAL LINKS */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="inline-flex flex-wrap rounded-[1.125rem] bg-[#F5F7F6] dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 p-1 gap-1">
+            {[
+              { id: "ALL", label: "All Classes" },
+              { id: "10", label: "Class 10" },
+              { id: "11", label: "Class 11" },
+              { id: "12", label: "Class 12" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSelectedClass(tab.id as any)}
+                className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                  selectedClass === tab.id
+                    ? "bg-white dark:bg-slate-800 text-[#161D1A] dark:text-white shadow-card font-semibold"
+                    : "text-[#7C8781] dark:text-slate-400 hover:text-[#161D1A] dark:hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { label: "Board Results", href: "/school/results" },
+              { label: "All 28+ Boards", href: "/school/boards" },
+              { label: "Syllabus", href: "/school/syllabus" },
+              { label: "Question Papers", href: "/school/question-papers" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-flex items-center gap-1 rounded-full border border-[#E4E9E7] dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-[#7C8781] dark:text-slate-300 hover:text-[#161D1A] dark:hover:text-white transition-colors"
+              >
+                <span>{item.label}</span>
+                <ChevronRight className="w-3 h-3" />
+              </Link>
+            ))}
+          </div>
+        </div>
+
         {/* Independent Student Guide Notice */}
-        <div className="rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] p-4 text-xs text-[#526983] flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="rounded-[1.125rem] bg-[#F5F7F6] dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 p-4 text-xs text-[#7C8781] dark:text-slate-400 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
-            <p className="font-semibold text-[#152B4B]">Independent Study & School Resource Guide</p>
+            <p className="font-semibold text-[#161D1A] dark:text-white">Independent Study &amp; School Resource Guide</p>
             <p className="leading-relaxed">
-              Exam Signal IN is an independent educational portal providing links to official board notifications, curriculum resources, and authorized digital textbooks (NCERT/State boards). We do not issue official mark sheets, admit cards, or hold examinations.
+              ExamHub India is an independent educational guide providing links to official board notifications, curriculum resources, and authorized digital textbooks (NCERT/State boards). We do not issue official mark sheets, admit cards, or conduct examinations.
             </p>
           </div>
         </div>
 
         {/* 2.5 INTERACTIVE CHAPTER-WISE STUDY CENTER & VIDEO CLASSES */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E4E9E7] dark:border-slate-800 pb-3">
             <div>
-              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 text-[11px] font-bold mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                <span>Curriculum Learning Suite</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#102D59] dark:text-white flex items-center space-x-2">
-                <BookOpen className="w-6 h-6 text-blue-600" />
-                <span>Interactive Chapter-Wise Study Center & Video Classes</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3B82F6]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#3B82F6] mb-1.5">
+                <Sparkles className="w-3 h-3" />
+                Curriculum Learning Suite
+              </span>
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#161D1A] dark:text-white flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#3B82F6]" />
+                <span>Chapter-Wise Study Center</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Full chapter video lessons, NCERT notes summaries, formulas, past board exam questions, and practice quizzes.
+              <p className="text-xs text-[#7C8781] dark:text-slate-400 mt-0.5">
+                Chapter video lessons, NCERT notes summaries, formulas, and practice quizzes.
               </p>
             </div>
 
-            {/* Board Filter Tabs */}
             <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
               {[
                 { id: "ALL", label: "All Boards" },
@@ -173,11 +275,12 @@ export default function SchoolEducationHomePage() {
               ].map(b => (
                 <button
                   key={b.id}
+                  type="button"
                   onClick={() => setSelectedBoardFilter(b.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                     selectedBoardFilter === b.id
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                      ? "border-[#3B82F6]/30 bg-[#3B82F6]/10 text-[#3B82F6] font-semibold"
+                      : "border-[#E4E9E7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#7C8781] dark:text-slate-300 hover:text-[#161D1A] dark:hover:text-white"
                   }`}
                 >
                   {b.label}
@@ -190,48 +293,51 @@ export default function SchoolEducationHomePage() {
             {filteredChapters.map(ch => (
               <div
                 key={ch.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between space-y-4 group"
+                className="bg-white dark:bg-slate-900 rounded-[1.125rem] p-5 border border-[#E4E9E7] dark:border-slate-800 shadow-card hover:border-[#3B82F6]/40 transition-colors flex flex-col justify-between space-y-4 group"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 text-xs font-bold border border-blue-200/60 dark:border-blue-800">
-                      {ch.board_code} • Class {ch.class_level}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#3B82F6] text-[11px] font-medium">
+                      {ch.board_code} · Class {ch.class_level}
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] font-medium text-[#7C8781] dark:text-slate-400 truncate">
                       {ch.subject}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block">
+                    <span className="font-mono text-[11px] font-medium text-[#7C8781] uppercase tracking-wider block">
                       Chapter {ch.chapter_number}
                     </span>
-                    <h3 className="text-base font-bold text-[#102D59] dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-1">
+                    <h3 className="mt-0.5 font-display text-base font-semibold text-[#161D1A] dark:text-white group-hover:text-[#3B82F6] transition-colors line-clamp-1">
                       {ch.chapter_title}
                     </h3>
                   </div>
 
-                  {/* Feature Badges */}
-                  <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 flex items-center gap-1">
-                      <Video className="w-3 h-3 text-red-500" />
-                      <span>{ch.video_lessons?.length || 1} Video Lessons</span>
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 flex items-center gap-1">
-                      <FileText className="w-3 h-3 text-blue-500" />
-                      <span>Notes & Formulas</span>
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 flex items-center gap-1">
-                      <HelpCircle className="w-3 h-3 text-emerald-500" />
-                      <span>{ch.practice_quiz?.length || 3} Qs Quiz</span>
-                    </span>
+                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F5F7F6] dark:bg-slate-800 p-2.5 text-center text-[11px]">
+                    <div>
+                      <p className="font-display font-semibold text-[#161D1A] dark:text-white tabular-nums">
+                        {ch.video_lessons?.length || 1}
+                      </p>
+                      <p className="text-[#7C8781]">videos</p>
+                    </div>
+                    <div className="border-x border-[#E4E9E7] dark:border-slate-700">
+                      <p className="font-display font-semibold text-[#161D1A] dark:text-white">Notes</p>
+                      <p className="text-[#7C8781]">formulas</p>
+                    </div>
+                    <div>
+                      <p className="font-display font-semibold text-[#161D1A] dark:text-white tabular-nums">
+                        {ch.practice_quiz?.length || 3}
+                      </p>
+                      <p className="text-[#7C8781]">quiz Qs</p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#E4E9E7] dark:border-slate-800 flex items-center justify-between gap-2">
                   <Link
                     href={`/school/chapter/${ch.id}`}
-                    className="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold text-center flex items-center justify-center space-x-1.5 shadow-sm transition-all"
+                    className="flex-1 h-9 px-3 bg-[#161D1A] dark:bg-white hover:opacity-90 text-white dark:text-[#161D1A] rounded-xl text-xs font-medium text-center flex items-center justify-center gap-1.5 transition-opacity"
                   >
                     <span>Start Learning</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -242,7 +348,7 @@ export default function SchoolEducationHomePage() {
                       href={ch.pdf_notes_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl transition-colors shrink-0"
+                      className="h-9 w-9 flex items-center justify-center bg-[#F5F7F6] dark:bg-slate-800 hover:bg-[#EDF0EF] dark:hover:bg-slate-700 text-[#161D1A] dark:text-slate-200 border border-[#E4E9E7] dark:border-slate-700 rounded-xl transition-colors shrink-0"
                       title="Download Official NCERT/State PDF"
                     >
                       <Download className="w-4 h-4" />
@@ -256,19 +362,19 @@ export default function SchoolEducationHomePage() {
 
         {/* 3. LATEST RESULT ANNOUNCEMENTS */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E4E9E7] dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#102D59] dark:text-white flex items-center space-x-2">
-                <Award className="w-6 h-6 text-blue-600" />
-                <span>Class 10, 11 & 12 Board Result Announcements 2026</span>
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#161D1A] dark:text-white flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#3B82F6]" />
+                <span>Board Result Announcements</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Verified official result dates and direct links to commission gazette result portals.
+              <p className="text-xs text-[#7C8781] dark:text-slate-400 mt-0.5">
+                Official result dates and direct links to board gazette result portals.
               </p>
             </div>
             <Link
               href="/school/results"
-              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1"
+              className="text-xs font-semibold text-[#3B82F6] hover:underline flex items-center gap-1"
             >
               <span>View All Board Results</span>
               <ChevronRight className="w-4 h-4" />
@@ -279,50 +385,45 @@ export default function SchoolEducationHomePage() {
             {filteredResults.slice(0, 6).map((item) => (
               <div
                 key={item.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 rounded-[1.125rem] p-5 border border-[#E4E9E7] dark:border-slate-800 shadow-card flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 text-xs font-bold border border-blue-200/60 dark:border-blue-800">
-                      Class {item.class_level} • {item.board_code}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#3B82F6] text-[11px] font-medium">
+                      Class {item.class_level} · {item.board_code}
                     </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        item.status === "CONFIRMED_OFFICIAL"
-                          ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-                          : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800"
-                      }`}
-                    >
-                      {item.status === "CONFIRMED_OFFICIAL" ? "Official Confirmed" : "Tentative Expected"}
-                    </span>
+                    <VerificationBadge
+                      verified={item.status === "CONFIRMED_OFFICIAL"}
+                      label={item.status === "CONFIRMED_OFFICIAL" ? "Official" : "Expected"}
+                    />
                   </div>
 
-                  <h3 className="text-sm font-bold text-[#102D59] dark:text-white line-clamp-2">
+                  <h3 className="font-display text-sm font-semibold text-[#161D1A] dark:text-white line-clamp-2">
                     {item.exam_name}
                   </h3>
 
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">Target Date:</span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200">{item.result_date_display}</span>
+                  <div className="p-3 bg-[#F5F7F6] dark:bg-slate-800 rounded-xl space-y-1 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#7C8781] dark:text-slate-400">Target Date</span>
+                      <span className="font-mono font-semibold text-[#161D1A] dark:text-slate-200">{item.result_date_display}</span>
                     </div>
                     {item.is_school_level && (
-                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block">
-                        ℹ School-level internal annual result
+                      <span className="text-[11px] text-[#7C8781] dark:text-slate-400 block">
+                        School-level internal annual result
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">
-                    Source: {item.board_name.slice(0, 24)}...
+                <div className="pt-3 mt-3 border-t border-[#E4E9E7] dark:border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#7C8781] truncate">
+                    {item.board_name}
                   </span>
                   <a
                     href={item.official_result_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 bg-[#2563EB] hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
+                    className="h-8 px-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white rounded-lg text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
                   >
                     <span>Check Result</span>
                     <ExternalLink className="w-3 h-3" />
@@ -335,19 +436,19 @@ export default function SchoolEducationHomePage() {
 
         {/* 4. OFFICIAL TEXTBOOK LIBRARY */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E4E9E7] dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#102D59] dark:text-white flex items-center space-x-2">
-                <BookOpen className="w-6 h-6 text-blue-600" />
-                <span>Authorized School Textbooks (100% Free Open Access)</span>
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#161D1A] dark:text-white flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#3B82F6]" />
+                <span>Authorized School Textbooks</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Official digital books from NCERT and State SCERTs. Read online or download complete textbooks legally.
+              <p className="text-xs text-[#7C8781] dark:text-slate-400 mt-0.5">
+                Official digital books from NCERT and State SCERTs. Read online or download legally.
               </p>
             </div>
             <Link
               href="/school/books"
-              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1"
+              className="text-xs font-semibold text-[#3B82F6] hover:underline flex items-center gap-1"
             >
               <span>Browse All Textbooks</span>
               <ChevronRight className="w-4 h-4" />
@@ -358,42 +459,42 @@ export default function SchoolEducationHomePage() {
             {filteredBooks.slice(0, 8).map((book) => (
               <div
                 key={book.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 rounded-[1.125rem] p-5 border border-[#E4E9E7] dark:border-slate-800 shadow-card flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 text-[10px] font-bold border border-blue-200/60 dark:border-blue-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#3B82F6] text-[11px] font-medium">
                       Class {book.class_level}
                     </span>
                     {book.stream && book.stream !== "GENERAL" && (
-                      <span className="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#F5F7F6] dark:bg-slate-800 text-[#7C8781] text-[11px] font-medium">
                         {book.stream}
                       </span>
                     )}
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-[#102D59] dark:text-white line-clamp-1">
+                    <h3 className="font-display text-sm font-semibold text-[#161D1A] dark:text-white line-clamp-1">
                       {book.title}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      Subject: <strong>{book.subject}</strong>
+                    <p className="text-xs text-[#7C8781] dark:text-slate-400 mt-0.5">
+                      {book.subject}
                     </p>
-                    <p className="text-[11px] text-slate-400 line-clamp-1">
+                    <p className="text-[11px] text-[#7C8781] line-clamp-1 mt-0.5">
                       {book.publisher}
                     </p>
                   </div>
 
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-2 rounded-xl flex justify-between">
+                  <div className="text-[11px] text-[#7C8781] dark:text-slate-400 bg-[#F5F7F6] dark:bg-slate-800 p-2.5 rounded-xl flex justify-between font-mono">
                     <span>{book.chapters?.length || 10} Chapters</span>
                     <span>{book.file_size_mb} MB</span>
                   </div>
                 </div>
 
-                <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center space-x-2">
+                <div className="pt-3 mt-3 border-t border-[#E4E9E7] dark:border-slate-800 flex items-center gap-2">
                   <Link
                     href={`/school/books/reader/${book.id}`}
-                    className="flex-1 py-1.5 px-2 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-bold text-center flex items-center justify-center space-x-1 transition-colors"
+                    className="flex-1 h-9 px-2.5 bg-[#161D1A] dark:bg-white hover:opacity-90 text-white dark:text-[#161D1A] rounded-xl text-xs font-medium text-center flex items-center justify-center gap-1.5 transition-opacity"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Read Online</span>
@@ -403,7 +504,7 @@ export default function SchoolEducationHomePage() {
                     href={book.official_download_pdf_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg transition-colors"
+                    className="h-9 w-9 flex items-center justify-center bg-[#F5F7F6] dark:bg-slate-800 hover:bg-[#EDF0EF] dark:hover:bg-slate-700 text-[#161D1A] dark:text-slate-200 border border-[#E4E9E7] dark:border-slate-700 rounded-xl transition-colors"
                     title="Download Official PDF"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -416,19 +517,19 @@ export default function SchoolEducationHomePage() {
 
         {/* 5. ALL-INDIA POPULAR BOARDS DIRECTORY */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex items-end justify-between border-b border-[#E4E9E7] dark:border-slate-800 pb-3">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#102D59] dark:text-white flex items-center space-x-2">
-                <ShieldCheck className="w-6 h-6 text-blue-600" />
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[#161D1A] dark:text-white flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#3B82F6]" />
                 <span>All India Education Boards Directory</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Official portals, helpline contacts, and verified result portals across Indian national and state education boards.
+              <p className="text-xs text-[#7C8781] dark:text-slate-400 mt-0.5">
+                Official portals and verified result links across national and state education boards.
               </p>
             </div>
             <Link
               href="/school/boards"
-              className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1"
+              className="text-xs font-semibold text-[#3B82F6] hover:underline flex items-center gap-1"
             >
               <span>View All 28+ Boards</span>
               <ChevronRight className="w-4 h-4" />
@@ -439,31 +540,28 @@ export default function SchoolEducationHomePage() {
             {boards.slice(0, 8).map((b) => (
               <div
                 key={b.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-all space-y-2.5"
+                className="bg-white dark:bg-slate-900 rounded-[1.125rem] p-4 border border-[#E4E9E7] dark:border-slate-800 shadow-card space-y-2.5"
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded-md font-mono font-medium text-[11px] bg-[#F5F7F6] dark:bg-slate-800 text-[#161D1A] dark:text-slate-200 border border-[#E4E9E7] dark:border-slate-700">
                     {b.code}
                   </span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center space-x-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>Verified</span>
-                  </span>
+                  <VerificationBadge verified={true} label="Verified" />
                 </div>
 
-                <h3 className="text-xs font-bold text-[#102D59] dark:text-white line-clamp-2">
+                <h3 className="font-display text-xs font-semibold text-[#161D1A] dark:text-white line-clamp-2">
                   {b.name}
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[#7C8781] dark:text-slate-400">
                   {b.state_name}
                 </p>
 
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <div className="pt-2.5 border-t border-[#E4E9E7] dark:border-slate-800 flex items-center justify-between text-xs">
                   <a
                     href={b.official_website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1 text-[11px] font-bold"
+                    className="text-[#3B82F6] hover:underline flex items-center gap-1 text-[11px] font-semibold"
                   >
                     <span>Official Portal</span>
                     <ExternalLink className="w-3 h-3" />
@@ -472,7 +570,7 @@ export default function SchoolEducationHomePage() {
                     href={b.results_portal_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-emerald-600 dark:text-emerald-400 hover:underline text-[11px] font-bold"
+                    className="text-green-600 dark:text-green-400 hover:underline text-[11px] font-semibold"
                   >
                     Results
                   </a>
@@ -483,19 +581,21 @@ export default function SchoolEducationHomePage() {
         </section>
 
         {/* 6. SYLLABUS & PREVIOUS PAPERS QUICK ACCESS */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-blue-900 to-[#102D59] text-white shadow-xl space-y-3">
-            <span className="px-2.5 py-1 rounded-lg bg-white/10 text-blue-200 text-xs font-bold uppercase tracking-wider inline-block">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="p-6 rounded-[1.125rem] bg-white dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 shadow-card space-y-3">
+            <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-[#3B82F6] text-xs font-medium inline-block">
               Study Curriculum
             </span>
-            <h3 className="text-xl font-bold">Class 10, 11 & 12 Official Syllabus</h3>
-            <p className="text-xs text-blue-100/90 leading-relaxed">
-              Download latest official academic year curriculum PDFs with chapter weightages, practical marks breakdown, and deleted topic lists.
+            <h3 className="font-display text-xl font-semibold text-[#161D1A] dark:text-white">
+              Class 10, 11 &amp; 12 Official Syllabus
+            </h3>
+            <p className="text-xs text-[#7C8781] dark:text-slate-400 leading-relaxed">
+              Download official academic year curriculum PDFs with chapter weightages, practical marks breakdown, and deleted topic lists.
             </p>
             <div className="pt-2">
               <Link
                 href="/school/syllabus"
-                className="inline-flex items-center space-x-2 px-4 py-2 bg-white text-[#102D59] hover:bg-blue-50 font-bold rounded-xl text-xs transition-colors"
+                className="inline-flex h-10 items-center gap-2 px-4 bg-[#161D1A] dark:bg-white text-white dark:text-[#161D1A] font-medium rounded-xl text-xs hover:opacity-90 transition-opacity"
               >
                 <span>Access Syllabus Directory</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -503,18 +603,20 @@ export default function SchoolEducationHomePage() {
             </div>
           </div>
 
-          <div className="p-6 rounded-3xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white shadow-xl space-y-3">
-            <span className="px-2.5 py-1 rounded-lg bg-white/10 text-indigo-200 text-xs font-bold uppercase tracking-wider inline-block">
+          <div className="p-6 rounded-[1.125rem] bg-white dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 shadow-card space-y-3">
+            <span className="px-2.5 py-1 rounded-full bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 text-xs font-medium inline-block">
               Exam Practice
             </span>
-            <h3 className="text-xl font-bold">Previous Year Board Question Papers (PYQPs)</h3>
-            <p className="text-xs text-indigo-100/90 leading-relaxed">
-              Official annual and compartment question papers with board marking schemes and answer keys for 2025, 2024, and 2023.
+            <h3 className="font-display text-xl font-semibold text-[#161D1A] dark:text-white">
+              Previous Year Board Question Papers
+            </h3>
+            <p className="text-xs text-[#7C8781] dark:text-slate-400 leading-relaxed">
+              Official annual and compartment question papers with board marking schemes and answer keys across recent academic years.
             </p>
             <div className="pt-2">
               <Link
                 href="/school/question-papers"
-                className="inline-flex items-center space-x-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl text-xs transition-colors"
+                className="inline-flex h-10 items-center gap-2 px-4 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold rounded-xl text-xs shadow-cta transition-colors"
               >
                 <span>Download Question Papers</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -524,12 +626,12 @@ export default function SchoolEducationHomePage() {
         </section>
 
         {/* 7. COPYRIGHT & SECURITY NOTICE */}
-        <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs text-blue-900 dark:text-blue-200 flex items-start space-x-3">
-          <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-[1.125rem] bg-[#F5F7F6] dark:bg-slate-900 border border-[#E4E9E7] dark:border-slate-800 text-xs text-[#7C8781] dark:text-slate-400 flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-[#3B82F6] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-bold">Official Open-Access Education Notice:</p>
-            <p className="text-slate-600 dark:text-slate-400">
-              Exam Signal IN provides direct, authorized access to textbooks published under open government access by NCERT and State SCERTs. Exam Signal IN does not charge students any fees and never collects roll numbers, dates of birth, or confidential passwords.
+            <p className="font-semibold text-[#161D1A] dark:text-white">Official Open-Access Education Notice</p>
+            <p className="leading-relaxed">
+              ExamHub India links to textbooks published under open educational access by NCERT and State SCERTs. We do not charge students fees for open links and do not collect confidential board credentials.
             </p>
           </div>
         </div>

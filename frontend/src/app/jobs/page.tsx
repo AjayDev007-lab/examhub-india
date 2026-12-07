@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { 
-  Briefcase, Search, Filter, Calendar, MapPin, GraduationCap, 
-  Clock, ShieldCheck, Bookmark, BookmarkCheck, ExternalLink, 
-  ChevronRight, ArrowRight, Building, Sparkles, AlertCircle, RefreshCw, X
+import {
+  Briefcase, Search, SlidersHorizontal, Calendar, MapPin, GraduationCap,
+  Clock, Bookmark, BookmarkCheck, ExternalLink, ChevronRight, ArrowRight,
+  Users, AlertCircle, RefreshCw, BellRing, ChevronDown
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import { VerificationBadge } from "@/components/DesignSystem";
 
 const CATEGORIES = [
   { id: "ALL", label: "All Opportunities" },
@@ -58,9 +59,7 @@ export default function JobsPage() {
   const [selectedWorkMode, setSelectedWorkMode] = useState("ALL");
   const [closingSoonOnly, setClosingSoonOnly] = useState(false);
   const [sortBy, setSortBy] = useState("latest");
-
-  // Mobile Filter Drawer
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     loadJobs();
@@ -119,423 +118,377 @@ export default function JobsPage() {
     setSortBy("latest");
   };
 
+  const activeFilterCount = [
+    selectedCategory !== "ALL",
+    selectedQualification !== "All Qualifications",
+    selectedExperience !== "ALL",
+    selectedSector !== "ALL",
+    selectedWorkMode !== "ALL",
+    closingSoonOnly,
+    Boolean(search.trim())
+  ].filter(Boolean).length;
+
   return (
-    <div className="min-h-screen bg-[#F8FAFD] text-[#152B4B] font-sans pb-16">
-      {/* Calm, High-Trust Hero Banner */}
-      <section className="relative border-b border-[#D9E6F7] bg-gradient-to-br from-[#F2F7FF] to-[#E8F1FF] pt-10 pb-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto space-y-4 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#D8E4F6] text-[#435D7B] text-xs font-bold shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#2B9B6B]"></span>
-            <span>VERIFIED PUBLIC RECRUITMENT NOTICES</span>
+    <div className="min-h-screen bg-[#EDF0EF] text-[#161D1A] pb-16 dark:bg-[#080F25] dark:text-[#F8FAFC]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        {/* Page Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium text-[#7C8781] dark:text-[#A8B6CC]">
+              <Link href="/" className="hover:text-[#161D1A] dark:hover:text-white">Explore</Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span className="text-[#161D1A] dark:text-white">Jobs</span>
+            </div>
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#161D1A] dark:text-white">
+              Government &amp; public jobs
+            </h1>
+            <p className="mt-1 text-sm text-[#7C8781] dark:text-[#A8B6CC]">
+              Browse verified recruitment notifications with direct links to official portals.
+            </p>
           </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#152B4B] tracking-tight max-w-4xl mx-auto leading-tight">
-            Find Public Job Notifications
-          </h1>
-
-          <p className="text-xs sm:text-sm text-[#62748C] max-w-2xl mx-auto leading-relaxed">
-            Browse public sector and technology opportunities. Every notification links directly to the official conducting portal.
-          </p>
-
-          {/* Quick Sub-navigation Bar */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href="/jobs/government"
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9E4F2] hover:bg-blue-50 text-xs font-semibold text-[#152B4B] transition-colors shadow-2xs"
+              href="/jobs/saved"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[1.125rem] border border-[#E4E9E7] bg-white px-4 py-2 text-sm font-medium text-[#161D1A] shadow-[0_1px_2px_rgba(22,29,26,0.05)] hover:bg-[#F5F7F6] transition-colors dark:border-[#263754] dark:bg-[#111D38] dark:text-white dark:hover:bg-[#172641]"
             >
-              🏛️ Central Government
+              <Bookmark className="h-4 w-4 text-[#7C8781]" />
+              <span>Saved jobs</span>
             </Link>
             <Link
-              href="/jobs/railway"
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9E4F2] hover:bg-blue-50 text-xs font-semibold text-[#152B4B] transition-colors shadow-2xs"
+              href="/student/job-alerts"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[1.125rem] bg-[#3B82F6] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 transition-colors"
             >
-              🚆 Railway Recruitment
-            </Link>
-            <Link
-              href="/jobs/banking"
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9E4F2] hover:bg-blue-50 text-xs font-semibold text-[#152B4B] transition-colors shadow-2xs"
-            >
-              🏦 Banking & Finance
-            </Link>
-            <Link
-              href="/jobs/it"
-              className="px-3.5 py-1.5 rounded-full bg-white border border-[#D9E4F2] hover:bg-blue-50 text-xs font-semibold text-[#152B4B] transition-colors shadow-2xs"
-            >
-              💻 IT & Software
+              <BellRing className="h-4 w-4" />
+              <span>Set job alert</span>
             </Link>
           </div>
+        </div>
 
-          {/* Search Form */}
-          <form onSubmit={handleSearchSubmit} className="max-w-2xl mx-auto pt-3">
-            <div className="relative flex items-center rounded-2xl bg-white border border-[#CFD9E7] p-1.5 shadow-sm focus-within:border-[#245FDB]">
-              <Search className="w-5 h-5 text-[#6D7F95] ml-3.5 shrink-0" />
+        {/* Search + Filter Card */}
+        <div className="rounded-[1.125rem] border border-[#E4E9E7] bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(22,29,26,0.05),0_1px_1px_rgba(22,29,26,0.03)] dark:border-[#263754] dark:bg-[#111D38]">
+          <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7C8781]" />
               <input
                 type="text"
-                placeholder="Search by job title, organization (UPSC, SSC, RRB), or qualification..."
+                placeholder="Search jobs by title, organization (UPSC, SSC, RRB), or qualification…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-transparent px-3.5 py-2.5 text-xs sm:text-sm text-[#152B4B] placeholder-[#7A8AA0] focus:outline-none"
+                className="w-full rounded-[1.125rem] border border-[#E4E9E7] bg-[#F5F7F6] py-3 pl-10 pr-14 text-sm text-[#161D1A] placeholder-[#7C8781] focus:border-[#3B82F6] focus:bg-white focus:outline-none dark:border-[#263754] dark:bg-[#172641] dark:text-white dark:placeholder-[#A8B6CC]"
               />
+              <kbd className="hidden sm:inline-block pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rounded-md border border-[#E4E9E7] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#7C8781] dark:border-[#263754] dark:bg-[#111D38]">
+                ⌘K
+              </kbd>
+            </div>
+            <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-[#245FDB] hover:bg-[#1D4ED8] text-white font-bold text-xs sm:text-sm transition-colors shadow-sm shrink-0"
+                className="flex-1 sm:flex-initial min-h-11 rounded-[1.125rem] bg-[#3B82F6] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition-colors"
               >
                 Search
               </button>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Category Horizontal Filter Pills */}
-        <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
-          {CATEGORIES.map((cat) => {
-            const isActive = selectedCategory === cat.id;
-            return (
               <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                  isActive
-                    ? "bg-[#245FDB] text-white shadow-xs"
-                    : "bg-white border border-[#D9E4F2] text-[#435D7B] hover:text-[#152B4B] hover:bg-slate-50"
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-[1.125rem] border px-4 py-2.5 text-sm font-medium transition-colors ${
+                  showFilters
+                    ? "border-[#3B82F6] bg-blue-50 text-[#3B82F6] dark:bg-blue-950/60 dark:text-blue-300"
+                    : "border-[#E4E9E7] bg-white text-[#161D1A] hover:bg-[#F5F7F6] dark:border-[#263754] dark:bg-[#172641] dark:text-white"
                 }`}
               >
-                {cat.label}
+                <SlidersHorizontal className="h-4 w-4" />
+                <span>Filters</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showFilters ? "rotate-180" : ""}`} />
               </button>
-            );
-          })}
+            </div>
+          </form>
+
+          {/* Category Horizontal Pills */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+              {CATEGORIES.map((cat) => {
+                const isActive = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "border-[#3B82F6] bg-[#3B82F6] text-white"
+                        : "border-[#E4E9E7] bg-[#F5F7F6] text-[#161D1A] hover:border-[#161D1A]/20 hover:bg-white dark:border-[#263754] dark:bg-[#172641] dark:text-slate-200"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="ml-auto text-xs font-medium text-[#3B82F6] hover:underline"
+              >
+                Clear {activeFilterCount} filter{activeFilterCount > 1 ? "s" : ""}
+              </button>
+            )}
+          </div>
+
+          {/* Expandable Filter Panel */}
+          {showFilters && (
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 rounded-[1.125rem] bg-[#F5F7F6] p-4 border border-[#E4E9E7] dark:bg-[#172641] dark:border-[#263754]">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#7C8781] dark:text-[#A8B6CC]">Qualification</label>
+                <select
+                  value={selectedQualification}
+                  onChange={(e) => setSelectedQualification(e.target.value)}
+                  className="w-full rounded-[1rem] border border-[#E4E9E7] bg-white py-2.5 px-3 text-sm text-[#161D1A] focus:border-[#3B82F6] focus:outline-none dark:border-[#263754] dark:bg-[#111D38] dark:text-white"
+                >
+                  {QUALIFICATIONS.map((q) => (
+                    <option key={q} value={q}>{q}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#7C8781] dark:text-[#A8B6CC]">Sector</label>
+                <select
+                  value={selectedSector}
+                  onChange={(e) => setSelectedSector(e.target.value)}
+                  className="w-full rounded-[1rem] border border-[#E4E9E7] bg-white py-2.5 px-3 text-sm text-[#161D1A] focus:border-[#3B82F6] focus:outline-none dark:border-[#263754] dark:bg-[#111D38] dark:text-white"
+                >
+                  <option value="ALL">All Sectors</option>
+                  <option value="CENTRAL_GOVT">Central Government</option>
+                  <option value="STATE_GOVT">State Government</option>
+                  <option value="PSU">Public Sector (PSU / Bank)</option>
+                  <option value="PRIVATE">Private Sector</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#7C8781] dark:text-[#A8B6CC]">Experience</label>
+                <select
+                  value={selectedExperience}
+                  onChange={(e) => setSelectedExperience(e.target.value)}
+                  className="w-full rounded-[1rem] border border-[#E4E9E7] bg-white py-2.5 px-3 text-sm text-[#161D1A] focus:border-[#3B82F6] focus:outline-none dark:border-[#263754] dark:bg-[#111D38] dark:text-white"
+                >
+                  {EXPERIENCES.map((exp) => (
+                    <option key={exp.id} value={exp.id}>{exp.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#7C8781] dark:text-[#A8B6CC]">Work Mode &amp; Deadline</label>
+                <div className="space-y-2">
+                  <select
+                    value={selectedWorkMode}
+                    onChange={(e) => setSelectedWorkMode(e.target.value)}
+                    className="w-full rounded-[1rem] border border-[#E4E9E7] bg-white py-2 px-3 text-sm text-[#161D1A] focus:border-[#3B82F6] focus:outline-none dark:border-[#263754] dark:bg-[#111D38] dark:text-white"
+                  >
+                    <option value="ALL">All Modes</option>
+                    <option value="ON_SITE">On-Site</option>
+                    <option value="REMOTE">Remote / WFH</option>
+                    <option value="HYBRID">Hybrid</option>
+                  </select>
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#161D1A] dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={closingSoonOnly}
+                      onChange={(e) => setClosingSoonOnly(e.target.checked)}
+                      className="rounded border-[#E4E9E7] text-[#3B82F6] w-4 h-4"
+                    />
+                    <span>Closing within 3 days</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Results Bar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white border border-[#E2E8F0] p-4 rounded-2xl text-xs text-[#152B4B] shadow-2xs">
-          <div className="flex items-center space-x-2">
-            <span className="font-bold text-[#152B4B] text-sm">
-              {loading ? "Searching opportunities..." : `${totalCount} Job Notifications`}
+        {/* Results Meta & Sort Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-semibold text-[#161D1A] dark:text-white">
+              {loading ? "Loading notifications…" : `${jobs.length} of ${totalCount} jobs`}
             </span>
             {closingSoonOnly && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200">
-                Closing Within 3 Days
+              <span className="rounded-full bg-[#F4C542]/20 px-2.5 py-0.5 text-xs font-medium text-[#161D1A] dark:bg-amber-950/60 dark:text-amber-200">
+                Closing soon
               </span>
             )}
           </div>
-
-          <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-end">
-            <button
-              onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-              className="sm:hidden px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 flex items-center space-x-1.5 text-xs font-semibold"
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#7C8781] dark:text-[#A8B6CC]">Sort</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="rounded-[1.125rem] border border-[#E4E9E7] bg-white py-2 px-3 text-xs font-medium text-[#161D1A] focus:border-[#3B82F6] focus:outline-none dark:border-[#263754] dark:bg-[#111D38] dark:text-white"
             >
-              <Filter className="w-3.5 h-3.5" />
-              <span>Filters</span>
-            </button>
-
-            <div className="flex items-center space-x-2">
-              <span className="text-slate-500">Sort by:</span>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-[#152B4B] focus:outline-none focus:border-[#245FDB]"
-              >
-                <option value="latest">Latest Published</option>
-                <option value="deadline">Closing Soonest</option>
-                <option value="popular">Most Viewed</option>
-                <option value="vacancies">Highest Vacancies</option>
-              </select>
-            </div>
+              <option value="latest">Newest first</option>
+              <option value="deadline">Closing soonest</option>
+              <option value="popular">Most viewed</option>
+              <option value="vacancies">Most vacancies</option>
+            </select>
           </div>
         </div>
 
-        {/* 2-Column Layout: Sidebar Filters + Job Roster */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-          {/* Desktop Filter Sidebar */}
-          <aside className={`lg:block ${mobileFilterOpen ? "block" : "hidden"} bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-6 text-xs text-[#152B4B] shadow-2xs`}>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-[#152B4B] text-sm flex items-center gap-2">
-                <Filter className="w-4 h-4 text-[#245FDB]" />
-                Refine Search
-              </h3>
-              <button
-                onClick={clearAllFilters}
-                className="text-[11px] text-[#245FDB] hover:underline font-semibold"
-              >
-                Reset All
-              </button>
-            </div>
+        {/* Job Cards Grid */}
+        {loading ? (
+          <div className="rounded-[1.125rem] border border-[#E4E9E7] bg-white p-12 text-center text-[#7C8781] flex flex-col items-center justify-center gap-3 dark:border-[#263754] dark:bg-[#111D38] dark:text-[#A8B6CC]">
+            <RefreshCw className="w-6 h-6 animate-spin text-[#3B82F6]" />
+            <span className="text-sm font-medium text-[#161D1A] dark:text-white">Loading job notifications…</span>
+          </div>
+        ) : loadError ? (
+          <div className="rounded-[1.125rem] border border-[#E4E9E7] bg-white p-10 text-center space-y-3 dark:border-[#263754] dark:bg-[#111D38]">
+            <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
+            <h2 className="font-display text-lg font-semibold text-[#161D1A] dark:text-white">Job notices are temporarily unavailable</h2>
+            <p className="text-sm text-[#7C8781] dark:text-[#A8B6CC]">Please try again later or browse official portals directly.</p>
+            <Link href="/official-websites" className="inline-flex rounded-[1.125rem] bg-[#3B82F6] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 transition-colors">
+              Browse source links
+            </Link>
+          </div>
+        ) : jobs.length === 0 ? (
+          <div className="rounded-[1.125rem] border border-[#E4E9E7] bg-white p-10 text-center space-y-3 dark:border-[#263754] dark:bg-[#111D38]">
+            <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
+            <h2 className="font-display text-lg font-semibold text-[#161D1A] dark:text-white">No jobs match that search</h2>
+            <p className="text-sm max-w-md mx-auto text-[#7C8781] dark:text-[#A8B6CC]">
+              Try a different title or organization, or clear the active filters.
+            </p>
+            <button
+              onClick={clearAllFilters}
+              className="rounded-[1.125rem] bg-[#161D1A] px-5 py-2.5 text-sm font-semibold text-[#EDF0EF] hover:bg-[#161D1A]/90 transition-colors dark:bg-[#3B82F6] dark:text-white"
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {jobs.map((job) => {
+              const isClosingSoon = job.is_closing_soon;
+              const isExpired = job.is_expired;
+              const hasOfficialSource = Boolean(job.source_website_url || job.official_notification_pdf_url || job.official_application_url);
 
-            {/* Closing Soon Toggle */}
-            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
-              <label className="flex items-center space-x-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={closingSoonOnly}
-                  onChange={(e) => setClosingSoonOnly(e.target.checked)}
-                  className="rounded border-slate-300 text-amber-600 focus:ring-0 w-4 h-4"
-                />
-                <span className="text-xs font-bold text-amber-900">Deadlines Approaching</span>
-              </label>
-              <p className="text-[10px] text-amber-700/80 pl-6">Applications closing within 3 days</p>
-            </div>
-
-            {/* Qualification Filter */}
-            <div className="space-y-2">
-              <label className="font-bold text-[#152B4B] block uppercase tracking-wider text-[10px]">
-                Educational Qualification
-              </label>
-              <select
-                value={selectedQualification}
-                onChange={(e) => setSelectedQualification(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#152B4B] focus:outline-none focus:border-[#245FDB]"
-              >
-                {QUALIFICATIONS.map((q) => (
-                  <option key={q} value={q}>{q}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Experience Filter */}
-            <div className="space-y-2">
-              <label className="font-bold text-[#152B4B] block uppercase tracking-wider text-[10px]">
-                Experience Level
-              </label>
-              <div className="space-y-1">
-                {EXPERIENCES.map((exp) => (
-                  <label key={exp.id} className="flex items-center space-x-2 text-[#435D7B] cursor-pointer hover:text-[#152B4B] py-0.5">
-                    <input
-                      type="radio"
-                      name="experience_filter"
-                      checked={selectedExperience === exp.id}
-                      onChange={() => setSelectedExperience(exp.id)}
-                      className="text-[#245FDB] border-slate-300 focus:ring-0"
-                    />
-                    <span>{exp.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Sector Filter */}
-            <div className="space-y-2">
-              <label className="font-bold text-[#152B4B] block uppercase tracking-wider text-[10px]">
-                Sector Classification
-              </label>
-              <select
-                value={selectedSector}
-                onChange={(e) => setSelectedSector(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#152B4B] focus:outline-none focus:border-[#245FDB]"
-              >
-                <option value="ALL">All Sectors</option>
-                <option value="CENTRAL_GOVT">Central Government</option>
-                <option value="STATE_GOVT">State Government</option>
-                <option value="PSU">Public Sector (PSU / Bank)</option>
-                <option value="PRIVATE">Private Sector</option>
-              </select>
-            </div>
-
-            {/* Work Mode */}
-            <div className="space-y-2">
-              <label className="font-bold text-[#152B4B] block uppercase tracking-wider text-[10px]">
-                Work Mode
-              </label>
-              <select
-                value={selectedWorkMode}
-                onChange={(e) => setSelectedWorkMode(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#152B4B] focus:outline-none focus:border-[#245FDB]"
-              >
-                <option value="ALL">All Modes</option>
-                <option value="ON_SITE">On-Site</option>
-                <option value="REMOTE">Remote / Work from Home</option>
-                <option value="HYBRID">Hybrid</option>
-              </select>
-            </div>
-
-            {/* Official Sources Notice */}
-            <div className="p-3.5 rounded-xl bg-[#F0F5FB] border border-[#D9E4F2] space-y-1 text-[#526983]">
-              <p className="text-[11px] font-semibold text-[#152B4B] flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#245FDB]" />
-                Independent Guide Notice
-              </p>
-              <p className="text-[10px] leading-relaxed">
-                Exam Signal IN is an independent directory. Follow the source link and confirm the employer, domain, dates, and eligibility before applying.
-              </p>
-            </div>
-          </aside>
-
-          {/* Job Roster Cards */}
-          <div className="lg:col-span-3 space-y-4">
-            {loading ? (
-              <div className="p-12 text-center text-slate-500 bg-white border border-[#E2E8F0] rounded-2xl flex flex-col items-center justify-center space-y-3 shadow-2xs">
-                <RefreshCw className="w-6 h-6 animate-spin text-[#245FDB]" />
-                <span className="text-sm font-semibold text-[#152B4B]">Loading job notifications...</span>
-              </div>
-            ) : loadError ? (
-              <div className="p-10 text-center text-slate-600 bg-white border border-[#E2E8F0] rounded-2xl space-y-3 shadow-2xs">
-                <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-                <h3 className="text-base font-bold text-[#152B4B]">Job notices are temporarily unavailable</h3>
-                <p className="text-xs text-[#62748C]">Please try again later or use the official source directory.</p>
-                <Link href="/official-websites" className="inline-flex rounded-xl bg-[#245FDB] px-4 py-2 text-xs font-bold text-white hover:bg-[#1D4ED8] transition-colors">Browse source links</Link>
-              </div>
-            ) : jobs.length === 0 ? (
-              <div className="p-12 text-center text-slate-600 bg-white border border-[#E2E8F0] rounded-2xl space-y-3 shadow-2xs">
-                <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-                <h3 className="text-base font-bold text-[#152B4B]">No job notifications found</h3>
-                <p className="text-xs max-w-md mx-auto text-[#62748C]">
-                  No notifications match your current filter selection. Try adjusting your qualification, sector, or keyword filters.
-                </p>
-                <button
-                  onClick={clearAllFilters}
-                  className="px-4 py-2 bg-[#245FDB] hover:bg-[#1D4ED8] text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+              return (
+                <article
+                  key={job.id || job.slug}
+                  className="group flex flex-col rounded-[1.125rem] border border-[#E4E9E7] bg-white p-5 shadow-[0_1px_2px_rgba(22,29,26,0.05),0_1px_1px_rgba(22,29,26,0.03)] transition-colors hover:border-[#161D1A]/20 dark:border-[#263754] dark:bg-[#111D38]"
                 >
-                  Clear All Filters
-                </button>
-              </div>
-            ) : (
-              jobs.map((job) => {
-                const isClosingSoon = job.is_closing_soon;
-                const isExpired = job.is_expired;
-
-                return (
-                  <div
-                    key={job.id}
-                    className="bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-2xl p-5 sm:p-6 transition-all space-y-4 shadow-2xs hover:shadow-xs"
-                  >
-                    {/* Header Row */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase ${
-                            job.sector === "CENTRAL_GOVT" ? "bg-blue-50 text-blue-700 border border-blue-200" :
-                            job.sector === "STATE_GOVT" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
-                            job.sector === "PSU" ? "bg-purple-50 text-purple-700 border border-purple-200" :
-                            "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}>
-                            {job.sector.replace("_", " ")}
-                          </span>
-
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
-                            {job.category.replace("_", " ")}
-                          </span>
-
-                          {isClosingSoon && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200">
-                              ⏳ Closing in ≤ 3 Days
-                            </span>
-                          )}
-
-                          {isExpired && (
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
-                              Application Closed
-                            </span>
-                          )}
-                        </div>
-
-                        <Link href={`/jobs/${job.slug}`}>
-                          <h2 className="text-base sm:text-lg font-bold text-[#152B4B] hover:text-[#245FDB] transition-colors leading-snug">
-                            {job.title}
-                          </h2>
-                        </Link>
-
-                        <p className="text-xs text-[#62748C] flex items-center gap-1.5 font-medium">
-                          <Building className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{job.organization_name}</span>
-                        </p>
-                      </div>
-
-                      {/* Bookmark Button */}
+                  {/* Top Row */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F5F7F6] text-[#161D1A] dark:bg-[#172641] dark:text-white">
+                      <Briefcase className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap justify-end">
+                      <VerificationBadge verified={hasOfficialSource} />
+                      {isClosingSoon && (
+                        <span className="rounded-full bg-[#F4C542]/20 px-2.5 py-0.5 text-[11px] font-medium text-[#161D1A] dark:bg-amber-950/60 dark:text-amber-200">
+                          Closing soon
+                        </span>
+                      )}
+                      {isExpired && (
+                        <span className="rounded-full bg-[#F5F7F6] px-2.5 py-0.5 text-[11px] font-medium text-[#7C8781] dark:bg-slate-800 dark:text-slate-400">
+                          Closed
+                        </span>
+                      )}
                       <button
                         onClick={(e) => handleToggleSave(e, job)}
-                        className={`p-2.5 rounded-xl border transition-all shrink-0 ${
+                        className={`grid h-8 w-8 place-items-center rounded-lg transition-colors ${
                           job.is_saved
-                            ? "bg-blue-50 border-blue-300 text-[#245FDB]"
-                            : "bg-slate-50 border-slate-200 text-slate-500 hover:text-[#152B4B] hover:bg-slate-100"
+                            ? "bg-blue-50 text-[#3B82F6] dark:bg-blue-950/60 dark:text-blue-300"
+                            : "text-[#7C8781] hover:bg-[#F5F7F6] hover:text-[#161D1A] dark:text-[#A8B6CC] dark:hover:bg-[#172641] dark:hover:text-white"
                         }`}
-                        title={job.is_saved ? "Saved" : "Save Job"}
+                        aria-label={job.is_saved ? "Saved" : "Save job"}
+                        title={job.is_saved ? "Saved" : "Save job"}
                       >
-                        {job.is_saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+                        {job.is_saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
                       </button>
                     </div>
+                  </div>
 
-                    {/* Metadata Pill Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-xs">
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Qualification</span>
-                        <span className="text-[#152B4B] font-semibold truncate block" title={job.qualification}>
-                          {job.qualification}
-                        </span>
-                      </div>
+                  {/* Title & Org */}
+                  <Link href={`/jobs/${job.slug}`} className="mt-4">
+                    <h2 className="font-display text-lg font-semibold leading-snug tracking-tight text-[#161D1A] group-hover:text-[#3B82F6] dark:text-white line-clamp-2">
+                      {job.title}
+                    </h2>
+                  </Link>
+                  <p className="mt-1 text-sm text-[#7C8781] dark:text-[#A8B6CC] truncate">
+                    {job.organization_name}
+                  </p>
 
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Total Vacancies</span>
-                        <span className="text-emerald-700 font-bold block">
-                          {job.vacancies_count ? `${job.vacancies_count.toLocaleString()} Posts` : "Refer Notification"}
-                        </span>
-                      </div>
-
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Salary / Pay Scale</span>
-                        <span className="text-[#152B4B] font-semibold truncate block" title={job.salary_range || "As per 7th CPC"}>
-                          {job.salary_range || "Official Rules"}
-                        </span>
-                      </div>
-
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">Last Date to Apply</span>
-                        <span className={`font-bold block ${isClosingSoon ? "text-amber-800 font-black" : "text-[#152B4B]"}`}>
-                          {job.application_end_date ? new Date(job.application_end_date).toLocaleDateString("en-IN") : "Ongoing"}
-                        </span>
+                  {/* 2x2 Raised Metadata Well */}
+                  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-[1.125rem] bg-[#F5F7F6] p-3.5 dark:bg-[#172641]">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <MapPin className="mt-0.5 shrink-0 h-3.5 w-3.5 text-[#7C8781]" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-[#7C8781] dark:text-[#A8B6CC]">Location</p>
+                        <p className="truncate text-xs sm:text-sm font-medium text-[#161D1A] dark:text-white">{job.location}</p>
                       </div>
                     </div>
-
-                    {/* Footer Row */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
-                      <div className="flex items-center space-x-3 text-[11px] text-[#62748C]">
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-slate-400" />
-                          {job.location} ({job.work_mode})
-                        </span>
-                        <span>•</span>
-                        <span className="text-[#62748C] font-medium flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3 text-[#245FDB]" />
-                          {job.source_website_url || job.official_notification_pdf_url || job.official_application_url ? "Source link listed" : "Source not listed"}
-                        </span>
+                    <div className="flex items-start gap-2 min-w-0">
+                      <GraduationCap className="mt-0.5 shrink-0 h-3.5 w-3.5 text-[#7C8781]" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-[#7C8781] dark:text-[#A8B6CC]">Qualification</p>
+                        <p className="truncate text-xs sm:text-sm font-medium text-[#161D1A] dark:text-white">{job.qualification}</p>
                       </div>
-
-                      <div className="flex items-center space-x-2.5 w-full sm:w-auto justify-end">
-                        <Link
-                          href={`/jobs/${job.slug}`}
-                          className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#152B4B] text-xs font-semibold flex items-center space-x-1.5 transition-colors"
-                        >
-                          <span>{isExpired ? "Notice Details" : "Full Details"}</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </Link>
-
-                        {isExpired ? (
-                          <span className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold flex items-center space-x-1 cursor-default">
-                            <span>Applications Closed</span>
-                          </span>
-                        ) : (
-                          <a
-                            href={job.official_application_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => {
-                              fetchApi(`/api/jobs/${job.slug}/apply`, { method: "POST" }).catch(() => {});
-                            }}
-                            className="px-4 py-2 rounded-xl bg-[#245FDB] hover:bg-[#1D4ED8] text-white font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-colors"
-                          >
-                            <span>Apply Online</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                    </div>
+                    <div className="flex items-start gap-2 min-w-0">
+                      <Calendar className="mt-0.5 shrink-0 h-3.5 w-3.5 text-[#7C8781]" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-[#7C8781] dark:text-[#A8B6CC]">Last date</p>
+                        <p className={`truncate text-xs sm:text-sm font-medium ${isClosingSoon ? "text-amber-700 dark:text-amber-300" : "text-[#161D1A] dark:text-white"}`}>
+                          {job.application_end_date ? new Date(job.application_end_date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "Ongoing"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2 min-w-0">
+                      <Users className="mt-0.5 shrink-0 h-3.5 w-3.5 text-[#7C8781]" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-[#7C8781] dark:text-[#A8B6CC]">Vacancies</p>
+                        <p className="truncate text-xs sm:text-sm font-medium text-[#161D1A] dark:text-white">
+                          {job.vacancies_count ? `${job.vacancies_count.toLocaleString("en-IN")} posts` : "As per notice"}
+                        </p>
                       </div>
                     </div>
                   </div>
-                );
-              })
-            )}
+
+                  {/* Footer Row */}
+                  <div className="mt-auto pt-4 flex items-center justify-between gap-3 border-t border-[#E4E9E7] dark:border-[#263754] mt-4">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7F6] px-2.5 py-1 text-[11px] font-medium text-[#7C8781] dark:bg-[#172641] dark:text-[#A8B6CC]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+                      <span>{String(job.sector || job.category || "Public").replace(/_/g, " ")}</span>
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/jobs/${job.slug}`}
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-[#3B82F6] hover:text-[#161D1A] dark:hover:text-white"
+                      >
+                        <span>View details</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                      {!isExpired && job.official_application_url && (
+                        <a
+                          href={job.official_application_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            fetchApi(`/api/jobs/${job.slug}/apply`, { method: "POST" }).catch(() => {});
+                          }}
+                          className="inline-flex items-center gap-1 rounded-[1rem] border border-[#E4E9E7] bg-[#F5F7F6] px-2.5 py-1 text-xs font-medium text-[#161D1A] hover:bg-[#EDF0EF] dark:border-[#263754] dark:bg-[#172641] dark:text-white"
+                        >
+                          <span>Apply</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

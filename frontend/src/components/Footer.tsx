@@ -12,131 +12,73 @@ export default function Footer() {
   if (isStudentWorkspace || pathname?.startsWith("/admin") || pathname?.startsWith("/institution") || pathname?.startsWith("/auth/")) return null;
 
   return (
-    <footer className="mt-20 border-t border-white/80 bg-white/75 pb-24 pt-14 text-xs text-[#435D7B] shadow-[0_-18px_50px_-45px_rgba(17,42,78,0.3)] backdrop-blur-xl transition-colors md:pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Main Footer Grid */}
-        <div className="mb-12 grid grid-cols-1 gap-9 md:grid-cols-4 md:gap-8">
-          
-          {/* Brand & Purpose */}
-          <div className="md:col-span-1 space-y-3">
-            <Link href="/" aria-label="Exam Signal IN home" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245FDB]">
-              <BrandLogo size={34} />
+    <footer className="mt-16 border-t border-[#E4E9E7] bg-[#F5F7F6] pb-24 pt-12 text-xs text-[#7C8781] transition-colors dark:border-[#263754] dark:bg-[#0D1730] dark:text-[#A8B6CC] md:pb-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 grid grid-cols-1 gap-8 md:grid-cols-4">
+          <div className="space-y-3">
+            <Link href="/" aria-label="ExamHub India home" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]">
+              <BrandLogo size={32} />
             </Link>
-            <p className="text-xs text-[#62748C] leading-relaxed">
-              A student-first independent guide for examination timetables, results, jobs, and study resources across India.
+            <p className="text-xs text-[#7C8781] dark:text-[#A8B6CC] leading-relaxed">
+              ExamHub India is an independent portal. We do not host official documents. Always confirm details on the official website.
             </p>
           </div>
 
-          {/* Directory Links */}
           <div>
-            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
-              Explore Topics
+            <h4 className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-[#161D1A] dark:text-white">
+              Explore
             </h4>
             <ul className="space-y-2">
-              <li>
-                <Link href="/updates/exams" className="hover:text-[#245FDB] transition-colors">
-                  Upcoming Examinations
-                </Link>
-              </li>
-              <li>
-                <Link href="/results" className="hover:text-[#245FDB] transition-colors">
-                  Examination Results
-                </Link>
-              </li>
-              <li>
-                <Link href="/jobs" className="hover:text-[#245FDB] transition-colors">
-                  Government & Public Jobs
-                </Link>
-              </li>
-              <li>
-                <Link href="/jobs/it" className="hover:text-[#245FDB] transition-colors">
-                  IT & Tech Careers
-                </Link>
-              </li>
-              <li>
-                <Link href="/official-websites" className="hover:text-[#245FDB] transition-colors">
-                  Official Portal Directory
-                </Link>
-              </li>
+              <li><Link href="/jobs" className="hover:text-[#161D1A] dark:hover:text-white">Government Jobs</Link></li>
+              <li><Link href="/updates/exams" className="hover:text-[#161D1A] dark:hover:text-white">Exam Calendar & Dates</Link></li>
+              <li><Link href="/results" className="hover:text-[#161D1A] dark:hover:text-white">Examination Results</Link></li>
+              <li><Link href="/jobs/it" className="hover:text-[#161D1A] dark:hover:text-white">IT & Tech Careers</Link></li>
+              <li><Link href="/official-websites" className="hover:text-[#161D1A] dark:hover:text-white">Official Portals</Link></li>
             </ul>
           </div>
 
-          {/* Academic Help */}
           <div>
-            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
-              Learning & Support
+            <h4 className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-[#161D1A] dark:text-white">
+              Study Resources
             </h4>
             <ul className="space-y-2">
-              <li>
-                <Link href="/school" className="hover:text-[#245FDB] transition-colors">
-                  Classes 6–12 Notes & Syllabus
-                </Link>
-              </li>
-              <li>
-                <Link href="/university" className="hover:text-[#245FDB] transition-colors">
-                  University Question Papers
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="hover:text-[#245FDB] transition-colors">
-                  About Exam Signal IN
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="hover:text-[#245FDB] transition-colors">
-                  Report an Issue or Broken Link
-                </Link>
-              </li>
+              <li><Link href="/school" className="hover:text-[#161D1A] dark:hover:text-white">School Learning (Classes 6–12)</Link></li>
+              <li><Link href="/university" className="hover:text-[#161D1A] dark:hover:text-white">University Question Papers</Link></li>
+              <li><Link href="/about" className="hover:text-[#161D1A] dark:hover:text-white">About</Link></li>
+              <li><Link href="/contact" className="hover:text-[#161D1A] dark:hover:text-white">Contact / Report Link</Link></li>
             </ul>
           </div>
 
-          {/* Transparency & Legal */}
           <div>
-            <h4 className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#152B4B]">
+            <h4 className="mb-3 font-display text-xs font-semibold uppercase tracking-wider text-[#161D1A] dark:text-white">
               Trust & Guidelines
             </h4>
             <ul className="space-y-2">
-              <li>
-                <Link href="/terms" className="hover:text-[#245FDB] transition-colors">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="hover:text-[#245FDB] transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/login" className="text-slate-400 hover:text-slate-600 transition-colors">
-                  Staff / Admin Login
-                </Link>
-              </li>
+              <li><Link href="/terms" className="hover:text-[#161D1A] dark:hover:text-white">Terms of Service</Link></li>
+              <li><Link href="/privacy" className="hover:text-[#161D1A] dark:hover:text-white">Privacy Policy</Link></li>
+              <li><Link href="/admin/login" className="opacity-70 hover:opacity-100 hover:text-[#161D1A] dark:hover:text-white">Staff / Admin Sign In</Link></li>
             </ul>
           </div>
-
         </div>
 
-        {/* Regulatory & Disclaimer Callout */}
-        <div className="mb-7 rounded-2xl border border-blue-100/80 bg-gradient-to-br from-[#F4F8FF] to-white/85 p-5 text-[11.5px] leading-relaxed text-[#526983] shadow-sm">
+        <div className="mb-6 rounded-[1.125rem] border border-[#E4E9E7] bg-white p-4 text-[11.5px] leading-relaxed text-[#7C8781] shadow-[0_1px_2px_rgba(22,29,26,0.05),0_1px_1px_rgba(22,29,26,0.03)] dark:border-[#263754] dark:bg-[#111D38] dark:text-[#A8B6CC]">
           <div className="flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-[#245FDB] shrink-0 mt-0.5" aria-hidden="true" />
+            <Info className="w-4 h-4 text-[#3B82F6] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <strong className="text-[#152B4B]">Disclaimer:</strong> Exam Signal IN is an educational aggregator and information directory. It is not affiliated with, endorsed by, or representing any government entity or recruitment agency. All registered trademarks, logos, and examination names belong to their respective authorities. Users are always directed to verify official rules, fees, and application procedures directly on the concerned authority's portal.
+              <strong className="text-[#161D1A] dark:text-white">Disclaimer:</strong> ExamHub India (Exam Signal IN) is an independent educational directory and is not affiliated with any government agency, recruitment commission, or examination board. Users should always confirm rules, fees, and dates on the official website.
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E8EDF4] pt-5 text-[11px] text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} Exam Signal IN. Built for students across India.</p>
-          <div className="flex items-center gap-4">
-            <Link href="/privacy" className="hover:text-[#152B4B]">Privacy</Link>
-            <Link href="/terms" className="hover:text-[#152B4B]">Terms</Link>
-            <Link href="/contact" className="hover:text-[#152B4B]">Contact</Link>
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E4E9E7] pt-4 text-[11px] text-[#7C8781] dark:border-[#263754] dark:text-[#A8B6CC] sm:flex-row">
+          <p>© {new Date().getFullYear()} ExamHub India. Independent portal, not affiliated with any government body.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/about" className="hover:text-[#161D1A] dark:hover:text-white">About</Link>
+            <Link href="/contact" className="hover:text-[#161D1A] dark:hover:text-white">Contact</Link>
+            <Link href="/privacy" className="hover:text-[#161D1A] dark:hover:text-white">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#161D1A] dark:hover:text-white">Terms</Link>
           </div>
         </div>
-
       </div>
     </footer>
   );
