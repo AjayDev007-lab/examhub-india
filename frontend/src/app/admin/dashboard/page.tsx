@@ -9,7 +9,7 @@ import {
   Check, X, Lock, Key, Wifi, WifiOff, Clock, Trash2, Edit3, Eye,
   History, Globe, Server, CheckCircle, AlertTriangle, ChevronRight, Zap,
   Train, GraduationCap, Award, Bot, CreditCard, ShieldAlert, Sliders, DollarSign, Download, Briefcase, BarChart3, Database, Radio, Power, Laptop, Send,
-  Keyboard, Menu, ChevronDown, ArrowUpRight
+  Keyboard, Menu, ChevronDown, ArrowUpRight, Calendar
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 import AdminCommandPalette from "@/components/AdminCommandPalette";

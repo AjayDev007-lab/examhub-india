@@ -289,7 +289,12 @@ export default function SchoolEducationHomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredChapters.length === 0 ? (
+            <div className="rounded-[1.125rem] border border-[#E4E9E7] dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-[#7C8781] dark:text-slate-400 shadow-card">
+              No chapter guides matched this class or board filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredChapters.map(ch => (
               <div
                 key={ch.id}
@@ -357,7 +362,8 @@ export default function SchoolEducationHomePage() {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </section>
 
         {/* 3. LATEST RESULT ANNOUNCEMENTS */}
@@ -381,7 +387,12 @@ export default function SchoolEducationHomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredResults.length === 0 ? (
+            <div className="rounded-[1.125rem] border border-[#E4E9E7] dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-[#7C8781] dark:text-slate-400 shadow-card">
+              {loading ? "Loading board result announcements..." : "No board result announcements matched the selected class."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredResults.slice(0, 6).map((item) => (
               <div
                 key={item.id}
@@ -431,7 +442,8 @@ export default function SchoolEducationHomePage() {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </section>
 
         {/* 4. OFFICIAL TEXTBOOK LIBRARY */}
@@ -455,7 +467,12 @@ export default function SchoolEducationHomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          {filteredBooks.length === 0 ? (
+            <div className="rounded-[1.125rem] border border-[#E4E9E7] dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-[#7C8781] dark:text-slate-400 shadow-card">
+              {loading ? "Loading authorized textbooks..." : "No textbooks matched the selected class."}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {filteredBooks.slice(0, 8).map((book) => (
               <div
                 key={book.id}
@@ -512,7 +529,8 @@ export default function SchoolEducationHomePage() {
                 </div>
               </div>
             ))}
-          </div>
+            </div>
+          )}
         </section>
 
         {/* 5. ALL-INDIA POPULAR BOARDS DIRECTORY */}

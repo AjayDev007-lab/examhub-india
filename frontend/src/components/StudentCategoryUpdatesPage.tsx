@@ -16,6 +16,7 @@ interface StudentCategoryUpdatesPageProps {
 export default function StudentCategoryUpdatesPage({ category, title, subtitle }: StudentCategoryUpdatesPageProps) {
   const [updates, setUpdates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [badgeFilter, setBadgeFilter] = useState("ALL");
   const [closingSoonOnly, setClosingSoonOnly] = useState(false);
@@ -26,6 +27,7 @@ export default function StudentCategoryUpdatesPage({ category, title, subtitle }
 
   async function loadCategoryUpdates() {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (category !== "ALL") params.append("category", category);
@@ -33,8 +35,9 @@ export default function StudentCategoryUpdatesPage({ category, title, subtitle }
       if (closingSoonOnly) params.append("closing_soon", "true");
       const res = await fetchApi(`/api/updates?${params.toString()}`);
       setUpdates(res.updates || []);
-    } catch (err) {
+    } catch (err: any) {
       console.error(`Failed to load category ${category} updates:`, err);
+      setLoadError(err?.message || "Updates feed is temporarily unavailable.");
     } finally {
       setLoading(false);
     }
@@ -145,6 +148,18 @@ export default function StudentCategoryUpdatesPage({ category, title, subtitle }
         {loading ? (
           <div className="rounded-[1.125rem] border border-[#E4E9E7] bg-white p-16 text-center text-[#7C8781] text-sm dark:border-[#263754] dark:bg-[#111D38] dark:text-[#A8B6CC]">
             Loading verified notifications…
+          </div>
+        ) : loadError ? (
+          <div className="p-10 text-center bg-white dark:bg-[#111D38] rounded-[1.125rem] border border-[#E4E9E7] dark:border-[#263754] space-y-3">
+            <p className="font-display text-base font-semibold text-[#161D1A] dark:text-white">Unable to load updates</p>
+            <p className="text-xs text-[#7C8781] dark:text-[#A8B6CC]">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadCategoryUpdates}
+              className="h-9 px-4 rounded-xl bg-[#3B82F6] text-white text-xs font-semibold hover:bg-[#2563EB] cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center bg-white dark:bg-[#111D38] rounded-[1.125rem] border border-[#E4E9E7] dark:border-[#263754] text-[#7C8781] dark:text-[#A8B6CC] text-sm">

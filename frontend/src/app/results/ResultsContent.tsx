@@ -168,6 +168,7 @@ export default function ResultsContent() {
 
   // Result retrieval status
   const [loading, setLoading] = useState(false);
+  const [examsLoadError, setExamsLoadError] = useState<string | null>(null);
   const [resultData, setResultData] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -181,8 +182,8 @@ export default function ResultsContent() {
   // FAQ Accordion State
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
-  // Initial Data Fetch
-  useEffect(() => {
+  const loadExamsList = () => {
+    setExamsLoadError(null);
     fetchApi("/api/exams?limit=100")
       .then((data) => {
         setExams(data || []);
@@ -190,7 +191,15 @@ export default function ResultsContent() {
           setSelectedExamId(preselectedExamId);
         }
       })
-      .catch((err) => console.error("Failed to fetch exams:", err));
+      .catch((err: any) => {
+        console.error("Failed to fetch exams:", err);
+        setExamsLoadError(err?.message || "Examination list is temporarily unavailable.");
+      });
+  };
+
+  // Initial Data Fetch
+  useEffect(() => {
+    loadExamsList();
   }, [preselectedExamId]);
 
   // Lock body scroll and handle ESC key when modal is open
@@ -401,7 +410,18 @@ export default function ResultsContent() {
             </button>
           </div>
 
-          {exams.length > 0 && (
+          {examsLoadError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E9E7] dark:border-slate-800 pt-3.5 text-xs text-rose-600 dark:text-rose-400">
+              <span>{examsLoadError}</span>
+              <button
+                type="button"
+                onClick={loadExamsList}
+                className="font-semibold underline hover:no-underline cursor-pointer"
+              >
+                Retry loading boards
+              </button>
+            </div>
+          ) : exams.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t border-[#E4E9E7] dark:border-slate-800 pt-3.5">
               <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-[#7C8781] dark:text-slate-400">
                 Quick boards
