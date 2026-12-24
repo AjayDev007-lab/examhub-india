@@ -51,8 +51,12 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires a valid SUPERADMIN_EMAIL")
             if not self.FRONTEND_ORIGINS or any(not origin.startswith("https://") for origin in self.FRONTEND_ORIGINS):
                 raise ValueError("Production FRONTEND_ORIGINS must list the HTTPS frontend origin")
-            if not self.PUBLIC_BASE_URL.startswith("https://") or not all((self.SMTP_HOST, self.SMTP_USERNAME, self.SMTP_PASSWORD, self.SMTP_FROM)):
-                raise ValueError("Production requires HTTPS PUBLIC_BASE_URL and configured SMTP credentials")
+            if not self.PUBLIC_BASE_URL.startswith("https://"):
+                raise ValueError("Production requires an HTTPS PUBLIC_BASE_URL")
         return self
+
+    @property
+    def smtp_configured(self) -> bool:
+        return all((self.SMTP_HOST, self.SMTP_USERNAME, self.SMTP_PASSWORD, self.SMTP_FROM))
 
 settings = Settings()

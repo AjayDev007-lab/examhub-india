@@ -397,6 +397,8 @@ async def logout(current_user: User = Depends(get_current_user), db: AsyncSessio
 
 @router.post("/forgot-password")
 async def forgot_password(req: ForgotPasswordRequest, request: Request, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    if not settings.smtp_configured:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Password reset email is not configured")
     identifier = req.identifier.strip().lower()
     stmt = select(User).where(
         (User.email == identifier) | (User.mobile == identifier),
