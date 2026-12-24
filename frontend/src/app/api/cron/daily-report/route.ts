@@ -12,6 +12,7 @@ import {
 } from "@/lib/telegramManager";
 import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardianMonitoring";
 import { runGuardianScan } from "@/lib/websiteGuardian";
+import { dbStore } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
