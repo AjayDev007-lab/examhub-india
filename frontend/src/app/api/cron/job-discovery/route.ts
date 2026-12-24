@@ -7,9 +7,8 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from "next/server";
-import { runAutomatedJobDiscovery, getDiscoveryHistory } from "@/lib/jobDiscovery";
-import { getFirestoreAdminDb, isFirebaseAdminConfigured } from "@/lib/firebaseAdmin";
-import { QUARANTINED_OPPORTUNITIES, HISTORICAL_EXPIRED_ARCHIVE } from "@/lib/historicalExpiredArchive";
+import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
+import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // 60s execution window for Next.js route
@@ -21,6 +20,7 @@ export async function GET(req: NextRequest) {
   const startTime = Date.now();
   const runId = `CRON-DISC-${Date.now()}`;
   const db = getFirestoreAdminDb();
+  let ownsLock = false;
 
   try {
     // 1. Strict Server-Side Authentication Guard (Rejects unauthorized with HTTP 401)
@@ -36,40 +36,28 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 2. Concurrency Lock: Prevent overlapping runs across serverless instances
-    if (db) {
+    if (!db) return NextResponse.json({ error: "Firestore Admin is not configured; discovery cannot be durably locked or logged" }, { status: 503 });
+
+    // 2. Transactional concurrency lock across serverless instances.
+    {
       try {
         const lockRef = db.collection("system_locks").doc(DISCOVERY_LOCK_DOC);
-        const lockDoc = await lockRef.get();
-        if (lockDoc.exists) {
-          const lockData = lockDoc.data();
-          const lockedUntil = lockData?.lockedUntil ? new Date(lockData.lockedUntil).getTime() : 0;
-          if (Date.now() < lockedUntil) {
-            return NextResponse.json({
-              success: true,
-              skipped: true,
-              reason: "Discovery scan currently in progress by another worker.",
-              lockedBy: lockData?.lockedBy,
-              lockedUntil: lockData?.lockedUntil
-            });
-          }
-        }
-
-        // Acquire Lock
-        await lockRef.set({
-          lockedBy: runId,
-          lockedAt: new Date().toISOString(),
-          lockedUntil: new Date(Date.now() + LOCK_TIMEOUT_MS).toISOString()
-        }, { merge: true });
+        ownsLock = await db.runTransaction(async (transaction) => {
+          const snapshot = await transaction.get(lockRef);
+          const lockedUntil = Date.parse(snapshot.data()?.lockedUntil || "") || 0;
+          if (snapshot.exists && lockedUntil > Date.now()) return false;
+          transaction.set(lockRef, { lockedBy: runId, lockedAt: new Date().toISOString(), lockedUntil: new Date(Date.now() + LOCK_TIMEOUT_MS).toISOString() });
+          return true;
+        });
+        if (!ownsLock) return NextResponse.json({ success: true, skipped: true, reason: "Discovery scan currently in progress by another worker." });
       } catch (lockErr: any) {
-        console.warn("[JobDiscoveryCron] Warning: Unable to acquire Firestore lock:", lockErr.message);
+        return NextResponse.json({ error: "Unable to acquire durable discovery lock" }, { status: 503 });
       }
     }
 
     // 3. Execute Dynamic Official Source Discovery & 5-Pillar Verification Sweep
     const discoveryResult = await runAutomatedJobDiscovery({
-      forcePublish: false,
-      maxJobsToPublish: 1
+      maxJobsToPublish: 0
     });
 
     const executionDuration = Date.now() - startTime;
@@ -108,7 +96,7 @@ export async function GET(req: NextRequest) {
         });
 
         // Release Concurrency Lock
-        await db.collection("system_locks").doc(DISCOVERY_LOCK_DOC).delete().catch(() => null);
+        if (ownsLock) await db.collection("system_locks").doc(DISCOVERY_LOCK_DOC).delete().catch(() => null);
       } catch (logErr: any) {
         console.warn("[JobDiscoveryCron] Warning: Unable to persist discovery run telemetry:", logErr.message);
       }
@@ -135,7 +123,7 @@ export async function GET(req: NextRequest) {
       }))
     });
   } catch (err: any) {
-    if (db) {
+    if (db && ownsLock) {
       await db.collection("system_locks").doc(DISCOVERY_LOCK_DOC).delete().catch(() => null);
     }
 

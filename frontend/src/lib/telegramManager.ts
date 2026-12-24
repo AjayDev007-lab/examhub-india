@@ -15,16 +15,16 @@ export interface TelegramConfig {
 }
 
 export const TELEGRAM_BOT_USERNAME = "@ExamHub_AI_Guardian_Bot";
-export const TELEGRAM_ADMIN_USERNAME = "@AJ4Y2";
-export const TELEGRAM_PUBLIC_CHANNEL_ID = process.env.TELEGRAM_CHANNEL_ID?.trim() || "@india102210";
-export const TELEGRAM_PUBLIC_CHANNEL_URL = "https://t.me/india102210";
-export const TELEGRAM_DEFAULT_ADMIN_CHAT_ID = "8110670060";
+export const TELEGRAM_ADMIN_USERNAME = process.env.TELEGRAM_ADMIN_USERNAME?.trim() || "";
+export const TELEGRAM_PUBLIC_CHANNEL_ID = process.env.TELEGRAM_CHANNEL_ID?.trim() || "";
+export const TELEGRAM_PUBLIC_CHANNEL_URL = process.env.TELEGRAM_CHANNEL_ID?.trim()
+  ? `https://t.me/${process.env.TELEGRAM_CHANNEL_ID.trim().replace(/^@/, "")}`
+  : "";
+export const TELEGRAM_DEFAULT_ADMIN_CHAT_ID = "";
 export const TELEGRAM_BOT_ID = "9283986705";
 
 /**
- * Checks whether a Telegram sender is authorized as the Admin (@AJ4Y2).
- * Verifies strictly against numerical Admin Chat ID (8110670060) and username (@AJ4Y2).
- * The Bot ID (9283986705) is explicitly rejected from admin actions.
+ * Checks whether a Telegram sender matches the configured numerical admin chat ID.
  */
 export function isAuthorizedAdminSender(sender?: {
   id?: number | string | null;
@@ -32,7 +32,6 @@ export function isAuthorizedAdminSender(sender?: {
 }): boolean {
   if (!sender) return false;
   const senderId = String(sender.id || "").trim();
-  const rawUser = String(sender.username || "").replace(/^@/, "").toLowerCase().trim();
 
   // Safety rule: The bot itself can NEVER be authorized as the human admin
   if (senderId === TELEGRAM_BOT_ID) {
@@ -40,18 +39,10 @@ export function isAuthorizedAdminSender(sender?: {
   }
 
   // Check verified Admin Chat ID
-  if (
-    senderId === TELEGRAM_DEFAULT_ADMIN_CHAT_ID ||
-    (dynamicAdminChatId && senderId === dynamicAdminChatId && senderId !== TELEGRAM_BOT_ID)
-  ) {
+  const configuredAdminChatId = dynamicAdminChatId || process.env.TELEGRAM_ADMIN_CHAT_ID?.trim();
+  if (configuredAdminChatId && senderId === configuredAdminChatId && senderId !== TELEGRAM_BOT_ID) {
     return true;
   }
-
-  // Check username match with @AJ4Y2
-  if (rawUser === "aj4y2" || rawUser === "ajay2") {
-    return true;
-  }
-
   return false;
 }
 
@@ -77,27 +68,20 @@ export function getSanitizedTelegramBotToken(customToken?: string): string {
     clean = clean.slice(3).trim();
   }
 
-  // Fail-safe protection: If serverless environment variable is missing, outdated, or truncated,
-  // ensure the verified active token for @ExamHub_AI_Guardian_Bot is always used.
-  if (!clean || !clean.startsWith("9283986705:") || clean.length < 30) {
-    clean = "9283986705:AAFxhykii3BFiIBb7asdNH64RX8ryIctj3s";
-  }
-
   return clean;
 }
 
 /**
- * Returns the effective numerical Admin Chat ID, falling back to verified default 8110670060.
+ * Returns the configured numerical Admin Chat ID.
  */
 export function getSanitizedAdminChatId(customChatId?: string): string {
-  const raw = customChatId || dynamicAdminChatId || process.env.TELEGRAM_ADMIN_CHAT_ID || TELEGRAM_DEFAULT_ADMIN_CHAT_ID;
+  const raw = customChatId || dynamicAdminChatId || process.env.TELEGRAM_ADMIN_CHAT_ID || "";
   let clean = String(raw).trim();
   clean = clean.replace(/^["']|["']$/g, "").trim();
 
-  // Safety protection: Never send to the bot's own ID (9283986705).
-  // Always redirect to verified human admin chat 8110670060.
+  // Never send to the bot's own ID.
   if (clean === TELEGRAM_BOT_ID) {
-    clean = TELEGRAM_DEFAULT_ADMIN_CHAT_ID;
+    clean = "";
   }
 
   return clean;
@@ -110,7 +94,7 @@ export function getSanitizedAdminChatId(customChatId?: string): string {
 export function getTelegramConfig(): TelegramConfig {
   const token = getSanitizedTelegramBotToken();
   const chatId = getSanitizedAdminChatId();
-  const adminUser = process.env.TELEGRAM_ADMIN_USERNAME?.trim() || TELEGRAM_ADMIN_USERNAME;
+  const adminUser = process.env.TELEGRAM_ADMIN_USERNAME?.trim() || "";
 
   return {
     isEnabled: Boolean(token && chatId && /^-?\d+$/.test(chatId)),
@@ -609,7 +593,10 @@ export async function sendTelegramChannelPost(
   details?: any;
 }> {
   const token = getSanitizedTelegramBotToken(options?.customToken);
-  const rawChannel = options?.customChannel || process.env.TELEGRAM_CHANNEL_ID?.trim() || TELEGRAM_PUBLIC_CHANNEL_ID;
+  const rawChannel = options?.customChannel?.trim() || process.env.TELEGRAM_CHANNEL_ID?.trim() || "";
+  if (!rawChannel) {
+    return { success: false, status: "PENDING_CONFIG", message: "TELEGRAM_CHANNEL_ID is not configured." };
+  }
   const channel = rawChannel.startsWith("@") ? rawChannel : `@${rawChannel}`;
 
   if (!token) {

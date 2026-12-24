@@ -84,10 +84,13 @@ DOC_TYPES_DATA = [
     {"code": "CERTIFICATE", "name": "Certificate / Degree", "description": "Passing certificate, provisional degree or transfer record"}
 ]
 
-async def seed_database():
-    """Initializes schema and populates all initial reference data, institutions, and roles."""
+async def seed_database(allow_demo_data: bool = True):
+    """Initializes schema and optionally populates development reference/demo data."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    if not allow_demo_data:
+        return
 
     async with AsyncSessionLocal() as db:
         # 1. Seed Roles

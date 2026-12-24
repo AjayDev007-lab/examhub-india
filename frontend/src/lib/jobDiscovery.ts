@@ -507,7 +507,7 @@ async function fetchZohoLiveOpportunity(): Promise<{ jobs: DiscoveredOpportunity
       is_genuine_official: true,
       last_checked_at: new Date().toISOString()
     };
-    return { jobs: [job], status: 200 };
+    return { jobs: [], error: "Careers page is reachable, but no live vacancy listing was parsed; manual review required", status: res.status };
   } catch (err: any) {
     return { jobs: [], error: err.message || "Failed to connect to Zoho Careers", status: 0 };
   }
@@ -549,7 +549,7 @@ async function fetchInfosysLiveOpportunity(): Promise<{ jobs: DiscoveredOpportun
       is_genuine_official: true,
       last_checked_at: new Date().toISOString()
     };
-    return { jobs: [job], status: 200 };
+    return { jobs: [], error: "Careers page is reachable, but no live vacancy listing was parsed; manual review required", status: res.status };
   } catch (err: any) {
     return { jobs: [], error: err.message || "Failed to connect to Infosys Careers", status: 0 };
   }

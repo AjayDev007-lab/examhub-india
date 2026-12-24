@@ -12,8 +12,6 @@ import {
 } from "@/lib/telegramManager";
 import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardianMonitoring";
 import { runGuardianScan } from "@/lib/websiteGuardian";
-import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
-import { dbStore } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -36,28 +34,6 @@ export async function GET(req: NextRequest) {
       runFullSystemHealthCheck(),
       runGuardianScan("FULL").catch(() => null)
     ]);
-
-    // Automated Job Expiry Check: Recheck published jobs and mark expired listings
-    const now = Date.now();
-    let expiredJobsDetected = 0;
-    const jobs = (dbStore as any).jobs || [];
-    for (const j of jobs) {
-      if (j.application_end_date) {
-        const endMs = new Date(j.application_end_date).getTime();
-        if (!isNaN(endMs) && endMs < now) {
-          if (j.status !== "EXPIRED") {
-            j.status = "EXPIRED";
-            j.is_expired = true;
-            j.application_action_disabled = true;
-            j.expiry_verified_at = new Date().toISOString();
-            expiredJobsDetected++;
-          }
-        }
-      }
-    }
-
-    // Automated Job Discovery & Verification Sweep (Runs cleanly within daily cron window)
-    const discoverySweep = await runAutomatedJobDiscovery({ maxJobsToPublish: 1 }).catch(() => null);
 
     const reportText = formatDailyHealthReport(health);
     const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "HTML" });

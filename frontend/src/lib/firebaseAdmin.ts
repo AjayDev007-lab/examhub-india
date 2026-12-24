@@ -91,8 +91,7 @@ export function cleanPrivateKey(raw: string | undefined): string {
 export function getFirebaseAdminConfigStatus(): FirebaseAdminConfigStatus {
   const projectId =
     cleanEnvString(process.env.FIREBASE_PROJECT_ID) ||
-    cleanEnvString(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) ||
-    "examhub-india-6ba59";
+    cleanEnvString(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
   const clientEmail = cleanEnvString(process.env.FIREBASE_CLIENT_EMAIL);
   const rawKey = cleanPrivateKey(process.env.FIREBASE_PRIVATE_KEY);
   const usesApplicationDefaultCredentials = Boolean(

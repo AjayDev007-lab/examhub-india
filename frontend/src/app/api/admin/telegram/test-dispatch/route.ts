@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const config = getTelegramConfig();
 
-    const targetChatId = body.chatId || config.adminChatId || "8110670060";
+    const targetChatId = body.chatId || config.adminChatId || "";
 
     if (!config.isTokenConfigured) {
       return NextResponse.json({

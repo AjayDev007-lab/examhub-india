@@ -43,6 +43,10 @@ class Settings(BaseSettings):
         if (self.FIREBASE_AUTH_ENABLED or self.FIRESTORE_SQLITE_PERSISTENCE) and not self.FIREBASE_PROJECT_ID:
             raise ValueError("Firebase Authentication or persistence requires FIREBASE_PROJECT_ID")
         if self.APP_ENV.lower() == "production":
+            if "sqlite" in self.DATABASE_URL.lower() and not self.FIRESTORE_SQLITE_PERSISTENCE:
+                raise ValueError("Production SQLite requires FIRESTORE_SQLITE_PERSISTENCE; otherwise configure a persistent database URL")
+            if self.FIRESTORE_SQLITE_PERSISTENCE and not self.DATABASE_URL.startswith("sqlite+aiosqlite:////tmp/"):
+                raise ValueError("Vercel Firestore snapshot mode requires DATABASE_URL under /tmp")
             if len(self.SECRET_KEY) < 32 or self.SECRET_KEY == "development-only-secret-change-before-production":
                 raise ValueError("Production requires a unique SECRET_KEY of at least 32 characters")
             if len(self.SUPERADMIN_PASSWORD) < 14:

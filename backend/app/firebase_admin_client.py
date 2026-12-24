@@ -18,8 +18,9 @@ def get_firebase_admin_app() -> Any:
             os.getenv("FIREBASE_PROJECT_ID")
             or os.getenv("GOOGLE_CLOUD_PROJECT")
             or os.getenv("GCLOUD_PROJECT")
-            or "examhub-india-6ba59"
         )
+        if not project_id:
+            raise RuntimeError("Firebase Admin requires an explicit FIREBASE_PROJECT_ID or runtime project identity")
         email = os.getenv("FIREBASE_CLIENT_EMAIL", "").strip()
         private_key = os.getenv("FIREBASE_PRIVATE_KEY", "").strip().replace("\\n", "\n")
         if email and private_key:

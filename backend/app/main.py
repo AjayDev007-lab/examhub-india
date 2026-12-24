@@ -30,10 +30,12 @@ async def lifespan(app: FastAPI):
     lock_owner = await snapshot_store.acquire_request_lock() if snapshot_store else None
     try:
         if snapshot_store:
-            await restore_firestore_snapshot()
+            restored = await restore_firestore_snapshot()
+            if not restored:
+                raise RuntimeError("Firestore database snapshot is missing; import the authoritative ExamHub database before serving production requests")
             set_snapshot_writes_enabled(False)
         try:
-            await seed_database()
+            await seed_database(allow_demo_data=settings.APP_ENV.lower() != "production")
         finally:
             if snapshot_store:
                 set_snapshot_writes_enabled(True)
