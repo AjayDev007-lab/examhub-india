@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Power, Activity, History, Sliders, ShieldAlert, ArrowLeft } from "lucide-react";
+import { Power, Activity, History, Sliders, ShieldAlert, ArrowLeft, Bot } from "lucide-react";
 
 export default function AdminWebsiteControlNav() {
   const pathname = usePathname();
@@ -13,6 +13,7 @@ export default function AdminWebsiteControlNav() {
     { label: "Live Diagnostics", href: "/admin/website-control/status", icon: Activity },
     { label: "Transition Audit History", href: "/admin/website-control/history", icon: History },
     { label: "Schedule & Emergency Recovery", href: "/admin/website-control/settings", icon: Sliders },
+    { label: "AI Website Agent", href: "/admin/website-control/agent", icon: Bot },
   ];
 
   return (
