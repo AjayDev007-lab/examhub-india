@@ -6,8 +6,15 @@ from sqlalchemy.orm import declarative_base
 from app.config import settings
 from app.firestore_sqlite import FirestoreSQLiteSnapshotStore
 
-# Ensure storage directories exist
-os.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
+# Vercel deployment files are read-only. Fall back to the writable temp directory.
+if os.getenv("VERCEL"):
+    try:
+        os.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
+    except OSError:
+        import tempfile
+        settings.STORAGE_DIR = os.path.join(tempfile.gettempdir(), "examhub-storage")
+
+# Ensure storage directories existos.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "previews"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "uploads"), exist_ok=True)
 
@@ -136,3 +143,4 @@ async def get_db():
     finally:
         if snapshot_store and lock_owner:
             await snapshot_store.release_request_lock(lock_owner)
+
