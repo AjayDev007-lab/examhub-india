@@ -14,7 +14,7 @@ if os.getenv("VERCEL"):
         import tempfile
         settings.STORAGE_DIR = os.path.join(tempfile.gettempdir(), "examhub-storage")
 
-# Ensure storage directories existos.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
+# Ensure storage directories exist`r`nos.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "previews"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "uploads"), exist_ok=True)
 
@@ -143,4 +143,5 @@ async def get_db():
     finally:
         if snapshot_store and lock_owner:
             await snapshot_store.release_request_lock(lock_owner)
+
 
