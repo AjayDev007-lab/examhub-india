@@ -14,7 +14,8 @@ if os.getenv("VERCEL"):
         import tempfile
         settings.STORAGE_DIR = os.path.join(tempfile.gettempdir(), "examhub-storage")
 
-# Ensure storage directories exist`r`nos.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
+# Ensure storage directories exist
+os.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "previews"), exist_ok=True)
 os.makedirs(os.path.join(settings.STORAGE_DIR, "uploads"), exist_ok=True)
 
