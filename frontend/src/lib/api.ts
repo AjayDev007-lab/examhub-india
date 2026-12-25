@@ -18,7 +18,8 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     let errorDetail = `Request failed with status ${res.status}`;
     try {
       const errJson = await res.json();
-      errorDetail = errJson.detail || errorDetail;
+      errorDetail = typeof errJson.detail === "string" ? errJson.detail :
+        typeof errJson.error === "string" ? errJson.error : errorDetail;
     } catch (_) {}
     throw new Error(errorDetail);
   }
