@@ -11,8 +11,12 @@ export async function GET(request: NextRequest) {
   if (!auth.authorized) return unauthorizedResponse(auth);
   const db = getFirestoreAdminDb();
   if (!db) return NextResponse.json({ error: "Review storage unavailable" }, { status: 503 });
-  const snapshot = await db.collection(JOB_REVIEW_COLLECTION).where("status", "==", "PENDING_APPROVAL").limit(50).get();
-  return NextResponse.json({ jobs: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) });
+  try {
+    const snapshot = await db.collection(JOB_REVIEW_COLLECTION).where("status", "==", "PENDING_APPROVAL").limit(50).get();
+    return NextResponse.json({ jobs: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) });
+  } catch {
+    return NextResponse.json({ error: "Review storage unavailable" }, { status: 503 });
+  }
 }
 
 export async function POST(request: NextRequest) {

@@ -8,9 +8,19 @@ export default function JobReviewPage() {
   const [jobs, setJobs] = useState<Proposal[]>([]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const load = useCallback(async () => {
-    try { const data = await fetchApi("/api/admin/job-review"); setJobs(data.jobs || []); }
-    catch { setNotice("Unable to load review proposals."); }
+    setLoadState("loading");
+    try {
+      const data = await fetchApi("/api/admin/job-review", { cache: "no-store" });
+      setJobs(Array.isArray(data.jobs) ? data.jobs : []);
+      setLoadState("ready");
+    } catch (error) {
+      setLoadState("error");
+      setNotice(error instanceof Error && error.message === "Review storage unavailable"
+        ? "Review storage is unavailable. Check the production storage configuration."
+        : "Unable to load review proposals. Please retry.");
+    }
   }, []);
   useEffect(() => { void load(); }, [load]);
   async function approve(id: string) {
@@ -26,7 +36,9 @@ export default function JobReviewPage() {
     <h1 className="text-2xl font-bold">Job approval queue</h1>
     <p>Review official notices before approving channel publication.</p>
     {notice && <p role="status">{notice}</p>}
-    {!jobs.length && <p>No pending proposals are currently loaded.</p>}
+    {loadState === "loading" && <p>Loading proposals…</p>}
+    {loadState === "error" && <button onClick={() => { setNotice(""); void load(); }} className="rounded-lg border border-slate-600 px-4 py-2">Retry</button>}
+    {loadState === "ready" && !jobs.length && <p>No pending proposals.</p>}
     {jobs.map(({ id, job }) => <article key={id} className="rounded-xl border border-slate-700 p-4 space-y-2">
       <h2 className="text-lg font-bold">{job.title}</h2><p>{job.organization_name}</p>
       <p>Qualification: {job.qualification || "See notice"}</p><p>Deadline: {job.application_end_date || "See notice"}</p>
