@@ -50,6 +50,7 @@ import { fetchApi, getFileUrl } from "@/lib/api";
 import { isFirebaseConfigured, auth, onAuthStateChanged, db, doc, getDoc } from "@/lib/firebase";
 import StudentSidebar from "@/components/StudentSidebar";
 import StudentHeader from "@/components/StudentHeader";
+import StudentOpportunityFeed from "@/components/StudentOpportunityFeed";
 
 export default function StudentDashboardPage() {
   return (
@@ -122,7 +123,7 @@ function StudentDashboardContent() {
   const [exams, setExams] = useState<any[]>([]);
   const [registeredExams, setRegisteredExams] = useState<any[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
-  const [jobs, setJobs] = useState<any[]>([]);
+  const [calendarError, setCalendarError] = useState(false);
   const [jobPrefs, setJobPrefs] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -185,6 +186,7 @@ function StudentDashboardContent() {
 
   async function loadDashboardData() {
     setLoading(true);
+    setCalendarError(false);
     try {
       const [
         docs,
@@ -193,7 +195,6 @@ function StudentDashboardContent() {
         exList,
         regExamsRes,
         calEventsRes,
-        jobsRes,
         prefsRes
       ] = await Promise.all([
         fetchApi("/api/documents").catch(() => []),
@@ -201,8 +202,7 @@ function StudentDashboardContent() {
         fetchApi("/api/support").catch(() => []),
         fetchApi("/api/exams?limit=8").catch(() => []),
         fetchApi("/api/student/exams").catch(() => ({ registered_exams: [] })),
-        fetchApi("/api/student/calendar/events").catch(() => ({ events: [] })),
-        fetchApi("/api/jobs?limit=4").catch(() => ({ jobs: [] })),
+        fetchApi("/api/student/calendar/events").catch(() => { setCalendarError(true); return { events: [] }; }),
         fetchApi("/api/student/job-preferences").catch(() => null)
       ]);
 
@@ -212,7 +212,6 @@ function StudentDashboardContent() {
       setExams(exList || []);
       setRegisteredExams(regExamsRes?.registered_exams || []);
       setCalendarEvents(calEventsRes?.events || []);
-      setJobs(jobsRes?.jobs || []);
       setJobPrefs(prefsRes || null);
     } catch (err) {
       console.error("Dashboard load error:", err);
@@ -256,7 +255,7 @@ function StudentDashboardContent() {
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <div className="min-h-screen bg-[#F5F8FE] dark:bg-[#0B132B] text-[#14213D] dark:text-slate-100 flex transition-colors">
+    <div className="hub-student-workspace min-h-screen bg-[#F5F8FE] dark:bg-[#0B132B] text-[#14213D] dark:text-slate-100 flex transition-colors">
       {/* 1. COMPACT SIDEBAR */}
       <StudentSidebar />
 
@@ -357,7 +356,7 @@ function StudentDashboardContent() {
           {activeTab === "overview" && (
             <div className="space-y-6">
               {/* Compact Greeting Banner */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="hub-greeting bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
                     Welcome back{currentUser?.full_name ? `, ${currentUser.full_name.split(" ")[0]}` : ""}!
@@ -381,6 +380,42 @@ function StudentDashboardContent() {
                   </Link>
                 </div>
               </div>
+
+              <StudentOpportunityFeed />
+
+              <nav aria-label="Student quick access" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                  { label: "Exam calendar", href: "/student/calendar", icon: Calendar },
+                  { label: "Results", href: "/results", icon: Award },
+                  { label: "Admit cards", href: "/hall-tickets", icon: FileText },
+                  { label: "Applications", href: "/student/my-applications", icon: FileCheck2 },
+                ].map(({ label, href, icon: Icon }) => (
+                  <Link key={href} href={href} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm font-semibold text-slate-800 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                    <Icon size={18} className="text-blue-600 dark:text-blue-400" />{label}
+                  </Link>
+                ))}
+              </nav>
+
+              <section aria-labelledby="upcoming-preview" className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 id="upcoming-preview" className="text-lg font-bold text-slate-900 dark:text-white">Upcoming dates</h2>
+                  <Link href="/student/calendar" className="text-sm font-semibold text-blue-700 hover:underline dark:text-blue-300">Open calendar</Link>
+                </div>
+                {loading ? <p className="text-sm text-slate-500">Loading dates…</p> : calendarError ? <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
+                  Calendar dates could not be loaded. <button onClick={() => void loadDashboardData()} className="font-bold underline">Retry</button>
+                </p> : (() => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const upcoming = calendarEvents.filter(ev => Date.parse(ev.event_date) >= today.getTime())
+                    .sort((a, b) => Date.parse(a.event_date) - Date.parse(b.event_date)).slice(0, 3);
+                  return upcoming.length ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {upcoming.map(ev => <li key={ev.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="font-medium">{ev.title}</span>
+                      <time dateTime={ev.event_date} className="shrink-0 text-slate-500 dark:text-slate-400">{new Date(ev.event_date).toLocaleDateString("en-IN")}</time>
+                    </li>)}
+                  </ul> : <p className="text-sm text-slate-500 dark:text-slate-400">No upcoming dates are available in your calendar. Add an exam or event to get started.</p>;
+                })()}
+              </section>
 
               {/* Telegram Verified Student Broadcast Channel Banner */}
               <div className="bg-gradient-to-r from-sky-950/60 via-slate-900 to-sky-900/40 border border-sky-800/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
@@ -456,12 +491,12 @@ function StudentDashboardContent() {
                   </div>
                 </div>
 
-                {/* 2. Pending Applications */}
+                {/* 2. Applications */}
                 <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Pending Applications
+                        Applications
                       </span>
                       <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                         <FileText className="w-4 h-4" />
@@ -470,33 +505,31 @@ function StudentDashboardContent() {
 
                     <div className="space-y-1">
                       <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                        {registeredExams.length > 0 ? `${registeredExams.length} Active` : "No pending applications"}
+                        Track your applications
                       </h3>
                       <p className="text-xs text-slate-500">
-                        {registeredExams.length > 0
-                          ? "Your ongoing application filings"
-                          : "Explore current examination and job opportunities."}
+                        Review your saved application progress.
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <Link
-                      href={registeredExams.length > 0 ? "/student/my-applications" : "/jobs"}
+                      href="/student/my-applications"
                       className="w-full py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
                     >
-                      <span>{registeredExams.length > 0 ? "Continue Application" : "Explore Opportunities"}</span>
+                      <span>My applications</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
                 </div>
 
-                {/* 3. Latest Result / Documents */}
+                {/* 3. Saved Documents */}
                 <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Latest Result
+                        Saved Documents
                       </span>
                       <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                         <Award className="w-4 h-4" />
@@ -526,10 +559,10 @@ function StudentDashboardContent() {
 
                   <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800">
                     <Link
-                      href={documents.length > 0 ? "/results" : "/dashboard?tab=vault"}
+                      href="/dashboard?tab=vault"
                       className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
                     >
-                      <span>{documents.length > 0 ? "View Result" : "Add Document"}</span>
+                      <span>{documents.length > 0 ? "View documents" : "Add Document"}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
@@ -762,102 +795,6 @@ function StudentDashboardContent() {
                       ))
                     )}
                   </div>
-                </div>
-              </div>
-
-              {/* 6. VERIFIED JOB VACANCIES SECTION (Requirement 6) */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-black text-[#14213D] dark:text-white">
-                      Verified Career Vacancies & Recruitment Drives
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Cross-referenced against official gazettes & authentic government board notices
-                    </p>
-                  </div>
-                  <Link
-                    href="/jobs"
-                    className="text-xs font-bold text-[#2563EB] dark:text-blue-400 hover:underline flex items-center space-x-1"
-                  >
-                    <span>See All 250+ Jobs</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {jobs.slice(0, 4).map((job) => (
-                    <div
-                      key={job.id}
-                      className="p-5 rounded-3xl bg-white dark:bg-[#101E3D] border border-slate-200/80 dark:border-slate-800 shadow-sm card-hover-lift flex flex-col justify-between space-y-4"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${
-                              job.sector === "CENTRAL_GOVT"
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                                : job.sector === "PSU"
-                                ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
-                                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                            }`}
-                          >
-                            {job.sector.replace(/_/g, " ")}
-                          </span>
-                          <span className="inline-flex items-center space-x-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
-                            <ShieldCheck className="w-3 h-3" />
-                            <span>Verified Source</span>
-                          </span>
-                        </div>
-
-                        <h4 className="font-bold text-sm text-[#14213D] dark:text-white line-clamp-2 leading-snug">
-                          {job.title}
-                        </h4>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                          {job.organization_name}
-                        </p>
-
-                        <div className="space-y-1 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Scale:</span>
-                            <span className="font-bold text-[#14213D] dark:text-white truncate max-w-[150px]">
-                              {job.salary_range}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Degree:</span>
-                            <span className="truncate max-w-[150px] font-medium">{job.qualification}</span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-400">Deadline:</span>
-                            <span className="font-mono text-red-600 dark:text-red-400 font-bold">
-                              {job.application_end_date
-                                ? new Date(job.application_end_date).toLocaleDateString("en-IN")
-                                : "Rolling"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center space-x-2">
-                        <Link
-                          href={`/jobs/${job.slug}`}
-                          className="flex-1 py-2 text-center rounded-xl bg-[#2563EB] hover:bg-blue-600 text-white font-bold text-xs transition-colors"
-                        >
-                          View Details
-                        </Link>
-                        <a
-                          href={job.official_application_url || "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-                          title="Apply on Official Portal"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      </div>
-                    </div>
-                  ))}
                 </div>
               </div>
 

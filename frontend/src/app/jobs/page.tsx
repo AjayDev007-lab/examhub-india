@@ -46,6 +46,8 @@ const EXPERIENCES = [
 export default function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [totalCount, setTotalCount] = useState(0);
 
   // Filters
@@ -67,6 +69,7 @@ export default function JobsPage() {
 
   async function loadJobs() {
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.append("search", search.trim());
@@ -83,6 +86,7 @@ export default function JobsPage() {
       setJobs(res.jobs || []);
       setTotalCount(res.total || 0);
     } catch (err: any) {
+      setLoadError(true);
       console.error("Failed to load jobs:", err);
     } finally {
       setLoading(false);
@@ -97,10 +101,12 @@ export default function JobsPage() {
   const handleToggleSave = async (e: React.MouseEvent, job: any) => {
     e.preventDefault();
     e.stopPropagation();
+    setSaveError("");
     try {
       const res = await fetchApi(`/api/jobs/${job.slug}/save`, { method: "POST" });
       setJobs(jobs.map(j => j.id === job.id ? { ...j, is_saved: res.saved } : j));
     } catch (err: any) {
+      setSaveError("Could not update this saved job. Please try again.");
       console.error("Save job error:", err);
     }
   };
@@ -381,10 +387,15 @@ export default function JobsPage() {
 
           {/* Job Roster Cards */}
           <div className="lg:col-span-3 space-y-4">
+            {saveError && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{saveError}</p>}
             {loading ? (
               <div className="p-12 text-center text-slate-400 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center space-y-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-blue-500" />
                 <span className="text-sm font-semibold">Loading verified job notifications...</span>
+              </div>
+            ) : loadError ? (
+              <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+                Job notifications could not be loaded. <button onClick={() => void loadJobs()} className="font-bold underline">Try again</button>
               </div>
             ) : jobs.length === 0 ? (
               <div className="p-12 text-center text-slate-400 bg-slate-900 border border-slate-800 rounded-2xl space-y-3">

@@ -15,6 +15,7 @@ export default function StudentCalendarPage() {
   const [viewMode, setViewMode] = useState<"MONTH" | "WEEK" | "DAY">("MONTH");
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   const [eventTypeFilter, setEventTypeFilter] = useState("ALL");
 
@@ -33,6 +34,7 @@ export default function StudentCalendarPage() {
 
   async function loadCalendarEvents() {
     setLoading(true);
+    setLoadError(false);
     try {
       const userStr = localStorage.getItem("examhub_user");
       const user = userStr ? JSON.parse(userStr) : null;
@@ -47,6 +49,7 @@ export default function StudentCalendarPage() {
         setEvents(res.events);
       }
     } catch (err) {
+      setLoadError(true);
       console.error("Failed to load calendar events:", err);
     } finally {
       setLoading(false);
@@ -219,6 +222,9 @@ export default function StudentCalendarPage() {
           </div>
         </div>
 
+        {loadError && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Calendar events could not be loaded. <button onClick={() => void loadCalendarEvents()} className="font-bold underline">Retry</button>
+        </div>}
         {/* Legend & Navigation Bar */}
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
           {/* Month Controls */}

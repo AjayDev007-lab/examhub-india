@@ -84,11 +84,11 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="space-y-16 pb-20 font-sans selection:bg-blue-600 selection:text-white">
+    <div className="hub-home space-y-16 pb-20 font-sans selection:bg-blue-600 selection:text-white">
       {/* ================================================================= */}
       {/* 1. HERO SECTION & SMART GLOBAL SEARCH                             */}
       {/* ================================================================= */}
-      <section className="bg-gradient-to-b from-[#081629] via-[#0f2746] to-[#081629] text-white pt-16 pb-20 px-4 sm:px-6 lg:px-8 border-b border-blue-900/40 relative overflow-hidden">
+      <section className="hub-home-hero bg-gradient-to-b from-[#081629] via-[#0f2746] to-[#081629] text-white pt-16 pb-20 px-4 sm:px-6 lg:px-8 border-b border-blue-900/40 relative overflow-hidden">
         {/* Subtle Background Glow */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-blue-500/10 blur-3xl pointer-events-none rounded-full"></div>
 
@@ -108,6 +108,12 @@ export default function HomePage() {
           <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
             ExamHub India is your centralized educational technology platform. Access verified government recruitment, IT tech jobs, university semester question papers, and school learning resources.
           </p>
+
+          <div className="flex justify-center">
+            <Link href="/download-app" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#17335f] shadow-lg hover:bg-blue-50">
+              <Download className="h-5 w-5" /> Download Android App
+            </Link>
+          </div>
 
           {/* Unified Global Search Bar */}
           <form onSubmit={handleSearchSubmit} className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center gap-2 pt-2">

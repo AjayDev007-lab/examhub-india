@@ -2,31 +2,42 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifySessionToken } from "@/lib/session";
 
-// In-memory / edge status check helper
+// Keep page navigation independent of slow API cold starts. A failed maintenance
+// status probe must not hold every public page until the middleware times out.
 let cachedMode = "ONLINE";
 let lastCheck = 0;
+const STATUS_CACHE_MS = 5_000;
+const STATUS_TIMEOUT_MS = 1_500;
 
 async function getOperatingMode(req: NextRequest): Promise<{ mode: string; message?: string; estimated_return?: string }> {
   const now = Date.now();
-  // Cache for 5 seconds to minimize latency
-  if (now - lastCheck < 5000 && cachedMode) {
+  if (now - lastCheck < STATUS_CACHE_MS && cachedMode) {
     return { mode: cachedMode };
   }
 
+  // Mark the probe before awaiting it so concurrent requests in this isolate
+  // use the current safe mode instead of starting duplicate backend calls.
+  lastCheck = now;
   try {
     const origin = req.nextUrl.origin;
-    const res = await fetch(`${origin}/api/status`, { cache: "no-store" });
+    const res = await fetch(`${origin}/api/status`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(STATUS_TIMEOUT_MS),
+    });
     if (res.ok) {
       const data = await res.json();
       cachedMode = data.mode || "ONLINE";
-      lastCheck = now;
       return {
         mode: cachedMode,
         message: data.maintenance_message,
         estimated_return: data.estimated_return_time
       };
     }
-  } catch (_) {}
+  } catch (_) {
+    // Fail open with the last known mode when the status service is slow or
+    // unavailable. Users can still reach the site and API routes report their
+    // own health/errors independently.
+  }
 
   return { mode: cachedMode };
 }

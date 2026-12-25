@@ -159,6 +159,8 @@ export default function ResultsContent() {
 
   // Application State
   const [exams, setExams] = useState<any[]>([]);
+  const [examLoadError, setExamLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedExamId, setSelectedExamId] = useState<string>(preselectedExamId || "");
   const [rollNumber, setRollNumber] = useState("");
   const [regNumber, setRegNumber] = useState("");
@@ -182,6 +184,7 @@ export default function ResultsContent() {
 
   // Initial Data Fetch
   useEffect(() => {
+    setExamLoadError(false);
     fetchApi("/api/exams?limit=100")
       .then((data) => {
         setExams(data || []);
@@ -189,8 +192,8 @@ export default function ResultsContent() {
           setSelectedExamId(preselectedExamId);
         }
       })
-      .catch((err) => console.error("Failed to fetch exams:", err));
-  }, [preselectedExamId]);
+      .catch(() => setExamLoadError(true));
+  }, [preselectedExamId, loadAttempt]);
 
   // Lock body scroll and handle ESC key when modal is open
   useEffect(() => {
@@ -315,6 +318,9 @@ export default function ResultsContent() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans selection:bg-blue-600 selection:text-white">
+      {examLoadError && <div role="alert" className="bg-amber-50 p-3 text-center text-sm text-amber-900">
+        The exam list could not be loaded. <button onClick={() => setLoadAttempt(n => n + 1)} className="font-bold underline">Retry</button>
+      </div>}
       
       {/* ================================================================= */}
       {/* 1. CONCEPT 1: PREMIUM STUDENT DASHBOARD HEADER                    */}

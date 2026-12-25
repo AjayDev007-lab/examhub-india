@@ -15,6 +15,8 @@ export default function HallTicketsContent() {
   const preselectedExamId = searchParams.get("exam_id");
 
   const [exams, setExams] = useState<any[]>([]);
+  const [examLoadError, setExamLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [selectedExamId, setSelectedExamId] = useState<string>(preselectedExamId || "");
   const [examSearchFilter, setExamSearchFilter] = useState("");
   const [appNumber, setAppNumber] = useState("");
@@ -27,6 +29,7 @@ export default function HallTicketsContent() {
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
+    setExamLoadError(false);
     fetchApi("/api/exams?limit=60")
       .then((data) => {
         setExams(data || []);
@@ -34,8 +37,8 @@ export default function HallTicketsContent() {
           setSelectedExamId(preselectedExamId);
         }
       })
-      .catch((err) => console.error(err));
-  }, [preselectedExamId]);
+      .catch(() => setExamLoadError(true));
+  }, [preselectedExamId, loadAttempt]);
 
   const handleDownloadTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,6 +105,9 @@ export default function HallTicketsContent() {
 
       {/* Main Search Form Card */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6 sm:p-8 max-w-3xl mx-auto space-y-5">
+        {examLoadError && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          The exam list could not be loaded. <button onClick={() => setLoadAttempt(n => n + 1)} className="font-bold underline">Retry</button>
+        </div>}
         <form onSubmit={handleDownloadTicket} className="space-y-5">
           {/* Select Exam with Quick Filter */}
           <div className="space-y-1.5">

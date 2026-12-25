@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbStore } from "@/lib/data";
+import { generateExamAnswer } from "@/lib/examAssistantModel";
+import { getClientGuide } from "@/lib/clientAssistantGuide";
 
 interface Citation {
   title: string;
@@ -9,17 +11,23 @@ interface Citation {
 
 export async function POST(request: NextRequest) {
   try {
-    const { message } = await request.json();
-    if (!message || typeof message !== "string") {
+    const { message, pathname, previousTopic } = await request.json();
+    if (!message || typeof message !== "string" || !message.trim() || message.length > 2000) {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
     const q = message.toLowerCase().trim();
+    const guide = getClientGuide(message, typeof pathname === "string" ? pathname.slice(0, 200) : "", typeof previousTopic === "string" ? previousTopic.slice(0, 30) : "");
+    if (guide) {
+      return NextResponse.json({ ...guide, citations: [], mode: "guide", timestamp: new Date().toISOString() });
+    }
     let reply = "";
     const citations: Citation[] = [];
 
     // Query analysis & verified source matching
-    if (q.includes("upsc") || q.includes("civil service") || q.includes("ias") || q.includes("ips")) {
+    if (/^(hi|hello|hey|namaste)[!. ]*$/.test(q)) {
+      reply = "Namaste! Ask me about an exam, eligibility, official portals or a study plan.";
+    } else if (q.includes("upsc") || q.includes("civil service") || q.includes("ias") || q.includes("ips")) {
       reply = `**UPSC Civil Services Examination (CSE) Overview & Verified Eligibility:**
 
 • **Minimum Qualification:** Bachelor's degree in any discipline from a recognized central, state, or deemed university.
@@ -112,9 +120,11 @@ You can ask about:
       }
     }
 
+    const generated = await generateExamAnswer(message.trim(), reply, citations);
     return NextResponse.json({
-      answer: reply,
+      answer: generated || reply,
       citations,
+      mode: generated ? "model" : "reference",
       timestamp: new Date().toISOString()
     });
   } catch (err: any) {

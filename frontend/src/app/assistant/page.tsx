@@ -8,11 +8,13 @@ import {
   Landmark, Award, GraduationCap, Briefcase, CheckCircle2
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
+import type { AssistantAction } from "@/lib/clientAssistantGuide";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
   citations?: { title: string; url: string; source: string }[];
+  actions?: AssistantAction[];
   timestamp: string;
 }
 
@@ -56,13 +58,14 @@ export default function AssistantPage() {
     try {
       const res = await fetchApi("/api/assistant/chat", {
         method: "POST",
-        body: JSON.stringify({ message: textToSend.trim() })
+        body: JSON.stringify({ message: textToSend.trim(), pathname: "/assistant", previousTopic: /\b(job|jobs|vacancy|vacancies)\b/i.test([...messages].reverse().find(m => m.role === "user")?.content || "") ? "jobs" : "" })
       });
 
       const assistantMsg: Message = {
         role: "assistant",
         content: res.answer || "I could not find verified official records for this query.",
         citations: res.citations || [],
+        actions: res.actions || [],
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       };
 
@@ -139,6 +142,10 @@ export default function AssistantPage() {
                 <div className="leading-relaxed whitespace-pre-line font-normal">
                   {m.content}
                 </div>
+                {!!m.actions?.length && <div className="flex flex-wrap gap-2">
+                  {m.actions.map(action => <Link key={action.href} href={action.href}
+                    className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700">{action.label} →</Link>)}
+                </div>}
 
                 {/* Citations block for assistant */}
                 {m.citations && m.citations.length > 0 && (
