@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   const backendUrl = getBackendUrl();
 
   try {
-    const response = await fetch(`${backendUrl}/api/auth/login`, {
+    const response = await fetch(`${backendUrl}/api/admin/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(await request.json()),
