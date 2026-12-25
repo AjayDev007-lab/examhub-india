@@ -6,8 +6,21 @@ from sqlalchemy.orm import declarative_base
 from app.config import settings
 from app.firestore_sqlite import FirestoreSQLiteSnapshotStore
 
-# Vercel deployment files are read-only. Fall back to the writable temp directory.
+# Vercel deployment files are read-only. Never silently store durable data in /tmp
+# without Firestore persistence or an external database URL.
 if os.getenv("VERCEL"):
+    if (
+        "sqlite" in settings.DATABASE_URL.lower()
+        and not settings.FIRESTORE_SQLITE_PERSISTENCE
+        and not settings.DATABASE_URL.startswith("sqlite+aiosqlite:////tmp/")
+    ):
+        raise RuntimeError(
+            "Vercel deployment requires persistent database configuration. "
+            "Set APP_ENV=production, FIRESTORE_SQLITE_PERSISTENCE=true, FIREBASE_PROJECT_ID, "
+            "FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY, and "
+            "DATABASE_URL=sqlite+aiosqlite:////tmp/examhub_india.db "
+            "(or configure a persistent external DATABASE_URL)."
+        )
     try:
         os.makedirs(os.path.join(settings.STORAGE_DIR, "documents"), exist_ok=True)
     except OSError:
