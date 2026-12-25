@@ -557,7 +557,6 @@ export default function AutonomousAIManagerPage() {
           {[
             { id: "ALL", label: "Full Cockpit", icon: Layers },
             { id: "MONITORING", label: "Phase 2: 24/7 Monitoring & Safe Recovery", icon: ShieldAlert },
-            { id: "CHAT", label: "1. AI Command Chat", icon: MessageSquare },
             { id: "HEALTH", label: "2-3. Health & Routes", icon: Activity },
             { id: "LINKS", label: "4, 8. Smart Guardian & Audit", icon: Link2 },
             { id: "DISCOVERY", label: "5-7, 9. Discoveries & Approvals", icon: Landmark },
@@ -584,101 +583,6 @@ export default function AutonomousAIManagerPage() {
             );
           })}
         </div>
-
-        {/* ================================================================= */}
-        {/* SECTION 1: LIVE INTERACTIVE AI CHAT & COMMAND CENTER             */}
-        {/* ================================================================= */}
-        {(activeTab === "ALL" || activeTab === "CHAT") && (
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-blue-400" />
-                  <span>Section 1: Live Interactive AI Website Administrator</span>
-                </h2>
-              </div>
-              <span className="text-[11px] text-slate-400">Powered by {config.aiProvider} ({config.modelName})</span>
-            </div>
-
-            {/* Quick Action Prompt Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-              <span className="text-slate-400 text-[11px] shrink-0 font-medium">Quick Commands:</span>
-              {[
-                "Run full health audit",
-                "Scan broken links",
-                "Find 10 IT jobs",
-                "Discover gov websites",
-                "Send Telegram report",
-                "Approve all jobs",
-                "Rollback last action"
-              ].map(chip => (
-                <button
-                  key={chip}
-                  onClick={() => handleSendCommand(chip)}
-                  disabled={sendingChat}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-300 text-[11px] border border-slate-700/60 whitespace-nowrap transition-all"
-                >
-                  {chip}
-                </button>
-              ))}
-            </div>
-
-            {/* Chat Transcript Window */}
-            <div className="h-64 overflow-y-auto space-y-3 p-4 rounded-xl bg-slate-950/80 border border-slate-800/80 text-xs">
-              {conversation.map((msg: any) => (
-                <div
-                  key={msg.id}
-                  className={`flex gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  {msg.role === "assistant" && (
-                    <div className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                      <Bot className="w-3.5 h-3.5" />
-                    </div>
-                  )}
-                  <div
-                    className={`max-w-[85%] rounded-xl p-3 leading-relaxed whitespace-pre-wrap ${
-                      msg.role === "user"
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-900 border border-slate-800 text-slate-200"
-                    }`}
-                  >
-                    {msg.content}
-                    <div className="mt-1 text-[10px] opacity-60 text-right">
-                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Chat Input Bar */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendCommand();
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask your AI Website Manager to monitor, discover, repair or report..."
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-all"
-              />
-              <button
-                type="submit"
-                disabled={sendingChat || !chatInput.trim()}
-                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md"
-              >
-                {sendingChat ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                <span>Send</span>
-              </button>
-            </form>
-          </div>
-        )}
 
         {/* ================================================================= */}
         {/* SECTION 2: WEBSITE HEALTH COCKPIT                                */}
