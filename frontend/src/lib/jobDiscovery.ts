@@ -13,6 +13,7 @@ import {
   JobLocationCategory
 } from "./aiJobVerification";
 import { enqueueVerifiedJob } from "./jobQueue";
+import { notifyAdminOfVerifiedJob } from "./jobAdminNotifications";
 import { QUARANTINED_OPPORTUNITIES, HISTORICAL_EXPIRED_ARCHIVE } from "./historicalExpiredArchive";
 
 export interface DiscoverySource {
@@ -669,6 +670,7 @@ export async function runAutomatedJobDiscovery(options?: {
   let expiredCount = 0;
   let unverifiableCount = 0;
   let verifiedActiveCount = 0;
+  let adminNotificationsSent = 0;
   let duplicateCount = 0;
   let publishedCount = 0;
 
@@ -787,6 +789,12 @@ export async function runAutomatedJobDiscovery(options?: {
 
       if (existingIndex < 0) {
         existingJobs.unshift(newJob);
+      }
+
+      // Send a private review alert for verified opportunities, independently of channel publishing.
+      if (verification.status === "VERIFIED" && item.is_genuine_official && adminNotificationsSent < 5) {
+        const notification = await notifyAdminOfVerifiedJob(item);
+        if (notification === "SENT") adminNotificationsSent++;
       }
 
       // Controlled Telegram Publishing (only if enabled and publishing not paused)
