@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { 
   Activity, ArrowLeft, Play, RefreshCw, CheckCircle2, 
-  AlertTriangle, Clock, Server, Globe, Bell, Check
+  AlertTriangle, Clock, Server, Globe, Bell, Check, Bot, X
 } from "lucide-react";
 import { fetchApi } from "@/lib/api";
 
 export default function AdminSystemHealthPage() {
+  const agentDialog = useRef<HTMLDialogElement>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [runningTask, setRunningTask] = useState<string | null>(null);
@@ -75,13 +76,71 @@ export default function AdminSystemHealthPage() {
             </div>
           </div>
 
-          <button
-            onClick={loadLogs}
-            className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-blue-400" : ""}`} />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => agentDialog.current?.showModal()}
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-slate-950"
+            >
+              <Bot className="h-4 w-4 shrink-0" /> Website Agent
+            </button>
+            <button
+              type="button"
+              onClick={loadLogs}
+              aria-label="Refresh automation logs"
+              title="Refresh automation logs"
+              className="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-blue-400" : ""}`} />
+            </button>
+          </div>
         </div>
+
+        <dialog
+          ref={agentDialog}
+          aria-labelledby="website-agent-dialog-title"
+          aria-describedby="website-agent-dialog-description"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+          onClick={event => { if (event.target === event.currentTarget) agentDialog.current?.close(); }}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="rounded-xl bg-blue-500/20 p-3 text-blue-400">
+              <Bot className="h-6 w-6" />
+            </div>
+            <button
+              type="button"
+              aria-label="Close Website Agent dialog"
+              onClick={() => agentDialog.current?.close()}
+              className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <h2 id="website-agent-dialog-title" className="mt-4 text-xl font-bold text-white">
+            AI Website Agent
+          </h2>
+          <p id="website-agent-dialog-description" className="mt-2 text-sm text-slate-300 leading-relaxed">
+            Open the agent workspace to check its status, review website verification reports and submit a website for review.
+          </p>
+          <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => agentDialog.current?.close()}
+              className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 hover:text-white transition-colors"
+            >
+              Close
+            </button>
+            <Link
+              href="/admin/website-control/agent"
+              onClick={() => agentDialog.current?.close()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              <Bot className="h-4 w-4 shrink-0" />
+              Open Website Agent
+            </Link>
+          </div>
+        </dialog>
 
         {successMsg && (
           <div className="p-3 bg-emerald-950/80 border border-emerald-800 text-emerald-300 rounded-xl text-xs flex items-center space-x-2">
