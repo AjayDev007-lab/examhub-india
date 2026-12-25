@@ -28,6 +28,7 @@ export default function WebsiteAgentPage() {
   const [url, setUrl] = useState("");
   const [organization, setOrganization] = useState("");
   const [result, setResult] = useState<unknown>(null);
+  const [telegramNotice, setTelegramNotice] = useState("");
   const [reports, setReports] = useState<Report[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -52,6 +53,7 @@ export default function WebsiteAgentPage() {
     event.preventDefault();
     setBusy(true);
     setResult(null);
+    setTelegramNotice("");
     setStatusError("");
     try {
       const response = await fetchApi("/api/admin/website-agent/verify", {
@@ -59,6 +61,11 @@ export default function WebsiteAgentPage() {
         body: JSON.stringify({ url: url.trim(), organization_name: organization.trim() || undefined }),
       });
       setResult(response.result);
+      setTelegramNotice(response.telegram?.status === "SENT"
+        ? "Report sent to the admin Telegram chat."
+        : response.telegram?.status === "PENDING_CONFIG"
+          ? "Telegram notification is not configured. The report is still available here."
+          : "Telegram delivery was not confirmed. The report is still available here.");
       await loadStatus();
     } catch (error) {
       setStatusError(error instanceof Error ? error.message : "Website check failed.");
@@ -120,6 +127,7 @@ export default function WebsiteAgentPage() {
           {statusError && <p role="alert" className="text-sm text-red-600">{statusError}</p>}
         </form>
 
+        {telegramNotice && <p role="status" className="mt-4 text-sm text-slate-500 dark:text-slate-300">{telegramNotice}</p>}
         {result !== null && <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><h3 className="mb-3 font-bold text-slate-900 dark:text-white">Verification evidence and recommendation</h3><pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-950 p-4 text-xs text-slate-100">{JSON.stringify(result, null, 2)}</pre><p className="mt-3 text-sm text-amber-700 dark:text-amber-300">Review the source evidence in the report. This check does not publish or approve website changes.</p></section>}
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
