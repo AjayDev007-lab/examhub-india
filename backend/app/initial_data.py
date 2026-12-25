@@ -25,6 +25,49 @@ from app.config import settings
 def utc_now():
     return datetime.now(timezone.utc)
 
+
+async def _ensure_production_superadmin() -> None:
+    """Create only the configured administrator when production has no row.
+
+    Production skips demo/reference data, but still needs the configured admin
+    account. Existing admin records and their passwords are left untouched.
+    """
+    email = settings.SUPERADMIN_EMAIL.strip().lower()
+    password = settings.SUPERADMIN_PASSWORD
+    if not email or not password:
+        return
+
+    async with AsyncSessionLocal() as db:
+        role = await db.scalar(select(AdminRole).where(AdminRole.name == "SUPER_ADMIN"))
+        if role is None:
+            role = AdminRole(
+                name="SUPER_ADMIN",
+                description="Complete system administration",
+            )
+            db.add(role)
+            await db.flush()
+
+        wildcard = await db.scalar(
+            select(AdminPermission).where(
+                AdminPermission.role_id == role.id,
+                AdminPermission.permission_name == "*",
+            )
+        )
+        if wildcard is None:
+            db.add(AdminPermission(role_id=role.id, permission_name="*"))
+
+        admin = await db.scalar(select(AdminUser).where(AdminUser.email == email))
+        if admin is None:
+            db.add(AdminUser(
+                full_name="ExamHub Super Administrator",
+                email=email,
+                password_hash=hash_password(password),
+                role_id=role.id,
+                is_active=True,
+            ))
+
+        await db.commit()
+
 STATES_DATA = [
     # States
     {"code": "AP", "name": "Andhra Pradesh", "type": "STATE"},
@@ -90,6 +133,7 @@ async def seed_database(allow_demo_data: bool = True):
         await conn.run_sync(Base.metadata.create_all)
 
     if not allow_demo_data:
+        await _ensure_production_superadmin()
         return
 
     async with AsyncSessionLocal() as db:
