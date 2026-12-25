@@ -1,3 +1,4 @@
+import { callWebsiteAgent } from "@/lib/websiteAgent";
 // ============================================================================
 // EXAMHUB INDIA — TELEGRAM AI GUARDIAN WEBHOOK CONTROLLER
 // Handles interactive inline button clicks (🟢 APPROVE / 🔴 REJECT)
@@ -437,12 +438,24 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, command: "reject", result: res });
       }
 
-      // Conversational fallback
-      const fallbackMsg = `👋 Hello, *${TELEGRAM_ADMIN_USERNAME}*!\n\n` +
-        `I am your *ExamHub AI Guardian*.\n` +
-        `Send \`/help\` to inspect all available management commands, or \`/status\` to check current website vitals.`;
-      await sendTelegramAdminAlert(fallbackMsg, { customChatId: chatId });
-      return NextResponse.json({ ok: true, command: "fallback" });
+      // Reply to ordinary admin messages, including replies to earlier bot messages.
+      if (!text || text.startsWith("/")) {
+        await sendTelegramAdminAlert("Use /help to see available commands.", { customChatId: chatId, parseMode: "NONE" });
+        return NextResponse.json({ ok: true, command: "help_hint" });
+      }
+      const quotedText = typeof msg.reply_to_message?.text === "string"
+        ? msg.reply_to_message.text.slice(0, 3000) : undefined;
+      const response = await callWebsiteAgent("/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: text.slice(0, 3000), reply_to: quotedText }),
+      });
+      const data = response.data as { reply?: unknown } | undefined;
+      const reply = response.ok && typeof data?.reply === "string" && data.reply.trim()
+        ? data.reply.slice(0, 3500)
+        : "I can receive your message, but the AI model is unavailable right now. Use /help for the existing commands.";
+      const delivery = await sendTelegramAdminAlert(reply, { customChatId: chatId, parseMode: "NONE" });
+      return NextResponse.json({ ok: delivery.success, command: "chat" });
+
     }
 
     return NextResponse.json({ ok: true, reason: "unhandled_update_type" });
