@@ -28,7 +28,7 @@ export function formatAdminJobAlert(job: JobAlert): string {
     `Last date: ${job.application_end_date || "See official notice"}`,
     `Official notice: ${job.official_notification_url}`,
     `Apply: ${job.official_application_url}`,
-    "Please review before public publication.",
+    "Review and approve: https://examhub-india.vercel.app/admin/job-review",
   ];
   return lines.join("\n").slice(0, 3900);
 }

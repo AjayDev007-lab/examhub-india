@@ -9,10 +9,9 @@
 import { dbStore } from "./data";
 import {
   verifyJobOpportunity,
-  processAndAutoPublishJob,
   JobLocationCategory
 } from "./aiJobVerification";
-import { enqueueVerifiedJob } from "./jobQueue";
+import { saveJobForReview } from "./jobReview";
 import { notifyAdminOfVerifiedJob } from "./jobAdminNotifications";
 import { QUARANTINED_OPPORTUNITIES, HISTORICAL_EXPIRED_ARCHIVE } from "./historicalExpiredArchive";
 
@@ -597,7 +596,7 @@ export async function runAutomatedJobDiscovery(options?: {
 }): Promise<DiscoveryRunResult> {
   const startTime = Date.now();
   const runId = `DISC-${Date.now()}`;
-  const maxToPublish = options?.maxJobsToPublish ?? 1;
+
 
   let activeSources = OFFICIAL_DISCOVERY_SOURCES.map(s => ({ ...s }));
   if (options?.sourceFilter && options.sourceFilter !== "ALL") {
@@ -703,13 +702,14 @@ export async function runAutomatedJobDiscovery(options?: {
       work_mode: item.location.toLowerCase().includes("remote") ? "REMOTE" : "ON_SITE",
       application_start_date: item.application_start_date,
       application_end_date: item.application_end_date,
+      official_notification_url: item.official_notification_url,
       official_notification_pdf: item.official_notification_pdf || null,
       official_application_url: item.official_application_url,
       source_website_url: item.source_website_url,
-      status: "PUBLISHED",
+      status: "PENDING_APPROVAL",
       view_count: 0,
       apply_clicks_count: 0,
-      published_at: new Date().toISOString(),
+      published_at: null,
       created_at: new Date().toISOString()
     };
 
@@ -791,66 +791,25 @@ export async function runAutomatedJobDiscovery(options?: {
         existingJobs.unshift(newJob);
       }
 
-      // Send a private review alert for verified opportunities, independently of channel publishing.
-      if (verification.status === "VERIFIED" && item.is_genuine_official && adminNotificationsSent < 5) {
+      // Discovery creates review proposals only. Channel delivery requires an explicit admin action.
+      const saved = verification.status === "VERIFIED" && item.is_genuine_official
+        ? await saveJobForReview(newJob) : false;
+      if (saved && adminNotificationsSent < 5) {
         const notification = await notifyAdminOfVerifiedJob(item);
         if (notification === "SENT") adminNotificationsSent++;
       }
-
-      // Controlled Telegram Publishing (only if enabled and publishing not paused)
-      if (publishedCount < maxToPublish && !options?.forcePublish) {
-        // Safe check: publishing is paused by policy during audit
-        const publishRes = await processAndAutoPublishJob(newJob, {
-          forcePublishTest: Boolean(options?.forcePublish)
-        });
-
-        if (publishRes.published) {
-          publishedCount++;
-          if (src) src.jobsPublished++;
-          results.push({
-            title: newJob.title,
-            organization: newJob.organization_name,
-            locationCategory: verification.evidence.locationCategory,
-            primaryClassification: "VERIFIED_ACTIVE",
-            status: "VERIFIED",
-            published: true,
-            officialNotificationUrl: item.official_notification_url,
-            directPdfUrl: item.official_notification_pdf || null,
-            closingDeadline: item.application_end_date,
-            telegramMessageId: publishRes.messageId,
-            reasons: ["Passed all 5 AI verification pillars.", `Delivered to channel (Msg ID: ${publishRes.messageId}).`]
-          });
-        } else {
-          results.push({
-            title: newJob.title,
-            organization: newJob.organization_name,
-            locationCategory: verification.evidence.locationCategory,
-            primaryClassification: "VERIFIED_ACTIVE",
-            status: publishRes.status,
-            published: false,
-            officialNotificationUrl: item.official_notification_url,
-            directPdfUrl: item.official_notification_pdf || null,
-            closingDeadline: item.application_end_date,
-            reasons: publishRes.reasons
-          });
-        }
-      } else {
-        await enqueueVerifiedJob(newJob, {
-          locationCategory: verification.evidence.locationCategory
-        });
-        results.push({
-          title: newJob.title,
-          organization: newJob.organization_name,
-          locationCategory: verification.evidence.locationCategory,
-          primaryClassification: "VERIFIED_ACTIVE",
-          status: "VERIFIED",
-          published: false,
-          officialNotificationUrl: item.official_notification_url,
-          directPdfUrl: item.official_notification_pdf || null,
-          closingDeadline: item.application_end_date,
-          reasons: ["Verified and preserved in persistent delivery queue (channel broadcast paused or rate-limited)."]
-        });
-      }
+      results.push({
+        title: newJob.title,
+        organization: newJob.organization_name,
+        locationCategory: verification.evidence.locationCategory,
+        primaryClassification: "VERIFIED_ACTIVE",
+        status: saved ? "PENDING_APPROVAL" : "REVIEW_NOT_SAVED",
+        published: false,
+        officialNotificationUrl: item.official_notification_url,
+        directPdfUrl: item.official_notification_pdf || null,
+        closingDeadline: item.application_end_date,
+        reasons: [saved ? "Saved for administrator review." : "Could not save a verified review proposal."],
+      });
     }
   }
 
