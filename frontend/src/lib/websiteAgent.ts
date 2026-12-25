@@ -26,9 +26,17 @@ export async function callWebsiteAgent(path: string, init: RequestInit = {}): Pr
     const response = await fetch(`${config.baseUrl}/api/v1${path}`, {
       ...init,
       headers,
+      redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(30000),
     });
+    if (response.status >= 300 && response.status < 400) {
+      return {
+        ok: false,
+        status: 502,
+        error: "Website agent redirected the request (likely Vercel Deployment Protection). Disable SSO protection on the agent project or configure a bypass secret.",
+      };
+    }
     const data = await response.json().catch(() => null);
     return response.ok
       ? { ok: true, status: response.status, data }

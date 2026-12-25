@@ -6,7 +6,21 @@ import AdminWebsiteControlNav from "@/components/AdminWebsiteControlNav";
 import { fetchApi } from "@/lib/api";
 
 type AgentStatus = { connected: boolean; health?: Record<string, unknown>; model?: Record<string, unknown> | null; modelError?: string | null };
-type Report = { id?: string; website_url?: string; url?: string; status?: string; decision?: string; created_at?: string; checked_at?: string; analysis?: unknown };
+type Report = {
+  id?: string | number;
+  requested_url?: string;
+  final_url?: string | null;
+  website_url?: string;
+  url?: string;
+  review_status?: string;
+  status?: string;
+  decision?: string;
+  classification?: string;
+  confidence?: number;
+  created_at?: string;
+  checked_at?: string;
+  analysis?: unknown;
+};
 
 export default function WebsiteAgentPage() {
   const [status, setStatus] = useState<AgentStatus | null>(null);
@@ -55,6 +69,8 @@ export default function WebsiteAgentPage() {
 
   const modelName = status?.model && typeof status.model.model_id === "string" ? status.model.model_id :
     status?.model && typeof status.model.model_name === "string" ? status.model.model_name : "Model status not reported";
+  const modelBackend = status?.model && typeof status.model.backend === "string" ? status.model.backend : null;
+  const modelReady = status?.model && typeof status.model.ready === "boolean" ? status.model.ready : null;
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-[#071426]">
@@ -74,9 +90,18 @@ export default function WebsiteAgentPage() {
             <span className={`h-3 w-3 rounded-full ${status?.connected ? "bg-emerald-500" : "bg-amber-500"}`} />
             <div>
               <h3 className="font-bold text-slate-900 dark:text-white">{status?.connected ? "Agent service connected" : "Agent service not confirmed"}</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{status?.connected ? modelName : statusError || "Checking the configured service…"}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {status?.connected
+                  ? `${modelName}${modelBackend ? ` (${modelBackend})` : ""}${modelReady === false ? " — model not ready" : modelReady === true ? " — ready" : ""}`
+                  : statusError || "Checking the configured service…"}
+              </p>
             </div>
           </div>
+          {status?.connected && modelReady === false && (
+            <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
+              The agent API is reachable, but its AI model backend is not ready. Configure LLM_BACKEND=openai_compatible (with endpoint) or LLM_BACKEND=mock on the agent service.
+            </p>
+          )}
           {status?.modelError && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{status.modelError}</p>}
         </div>
 
@@ -99,7 +124,7 @@ export default function WebsiteAgentPage() {
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h3 className="font-bold text-slate-900 dark:text-white">Recent verification history</h3>
-          {reports.length ? <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">{reports.slice(0, 20).map((report, index) => <li key={report.id || index} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><span className="min-w-0 break-all text-slate-700 dark:text-slate-200">{report.website_url || report.url || "Website report"}</span><span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">{report.status || report.decision || "Pending review"}</span><span className="text-xs text-slate-500">{report.created_at || report.checked_at || ""}</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No stored agent reports are available yet.</p>}
+          {reports.length ? <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">{reports.slice(0, 20).map((report, index) => <li key={report.id || index} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><span className="min-w-0 break-all text-slate-700 dark:text-slate-200">{report.requested_url || report.final_url || report.website_url || report.url || "Website report"}</span><span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">{report.review_status || report.status || report.decision || "Pending review"}{report.classification ? ` · ${report.classification}` : ""}</span><span className="text-xs text-slate-500">{report.created_at || report.checked_at || ""}</span></li>)}</ul> : <p className="mt-2 text-sm text-slate-500">No stored agent reports are available yet.</p>}
         </section>
       </section>
     </main>
