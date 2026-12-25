@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getBackendUrl } from "@/lib/backendUrl";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL;
-  if (!backendUrl) return NextResponse.json({ detail: "Authentication service is not configured" }, { status: 503 });
+  const backendUrl = getBackendUrl();
 
   try {
     const body = await request.json();
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(30000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return NextResponse.json(data, { status: response.status });

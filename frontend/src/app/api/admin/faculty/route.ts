@@ -1,9 +1,10 @@
+import { getBackendUrl } from "@/lib/backendUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { initialFaculty } from "@/lib/data";
 import { proxyBackendRequest } from "@/lib/backendProxy";
 
 export async function GET(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
   const token = request.cookies.get("examhub_token")?.value ||
     (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");

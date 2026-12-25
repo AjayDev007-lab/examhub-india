@@ -1,7 +1,8 @@
+import { getBackendUrl } from "@/lib/backendUrl";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   if (!backendUrl) return NextResponse.json({ detail: "Mobile OTP delivery is not configured" }, { status: 503 });
   try {
     const response = await fetch(`${backendUrl}/api/auth/send-otp`, {

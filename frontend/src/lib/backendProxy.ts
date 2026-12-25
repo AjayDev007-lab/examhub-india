@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, SessionRole } from "@/lib/session";
+import { getBackendUrl } from "@/lib/backendUrl";
 
 export async function requireAdminSession(request: NextRequest): Promise<NextResponse | null> {
   const token = request.cookies.get("examhub_token")?.value ||
@@ -7,8 +8,7 @@ export async function requireAdminSession(request: NextRequest): Promise<NextRes
   if (!await verifySessionToken(token, "admin")) {
     return NextResponse.json({ detail: "Administrator authentication required" }, { status: 401 });
   }
-  const backendUrl = process.env.BACKEND_URL;
-  if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
+  const backendUrl = getBackendUrl();
   try {
     const response = await fetch(`${backendUrl.replace(/\/+$/, "")}/api/admin/me`, {
       headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(20000),
@@ -29,8 +29,7 @@ export async function proxyPublicBackendRequest(
   query: string = request.nextUrl.search,
   forwardOptionalAuth = false,
 ): Promise<NextResponse> {
-  const backendUrl = process.env.BACKEND_URL;
-  if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
+  const backendUrl = getBackendUrl();
 
   try {
     const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
@@ -67,9 +66,8 @@ export async function proxyBackendRequest(
   method: string = request.method,
   query: string = request.nextUrl.search,
 ): Promise<NextResponse> {
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   const token = request.cookies.get("examhub_token")?.value || (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
   if (!await verifySessionToken(token, role)) return NextResponse.json({ detail: "Authentication required" }, { status: 401 });
 
   try {

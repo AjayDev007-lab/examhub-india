@@ -1,8 +1,9 @@
+import { getBackendUrl } from "@/lib/backendUrl";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get("examhub_token")?.value;
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   if (token && backendUrl) {
     try {
       await fetch(`${backendUrl}/api/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(5000) });

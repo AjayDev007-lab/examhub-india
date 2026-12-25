@@ -1,7 +1,8 @@
+import { getBackendUrl } from "@/lib/backendUrl";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   const token = req.cookies.get("examhub_token")?.value;
   if (!backendUrl || !token) return NextResponse.json({ detail: "Website control service is unavailable" }, { status: 503 });
   try {

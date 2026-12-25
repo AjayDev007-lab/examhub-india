@@ -1,9 +1,10 @@
+import { getBackendUrl } from "@/lib/backendUrl";
 import { NextRequest, NextResponse } from "next/server";
 import { initialSchoolChapters } from "@/lib/platformData";
 import { proxyBackendRequest } from "@/lib/backendProxy";
 
 export async function GET(request: NextRequest) {
-  const backendUrl = process.env.BACKEND_URL;
+  const backendUrl = getBackendUrl();
   if (!backendUrl) return NextResponse.json({ detail: "API service is not configured" }, { status: 503 });
   try {
     const response = await fetch(`${backendUrl}/api/school/chapters`, { cache: "no-store", signal: AbortSignal.timeout(10000) });

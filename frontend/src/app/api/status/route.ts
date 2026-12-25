@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
+import { getBackendUrl } from "@/lib/backendUrl";
 
 export async function GET() {
-  const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, "");
-  if (!backendUrl) {
-    return NextResponse.json({ detail: "Status service is not configured" }, { status: 503 });
-  }
+  const backendUrl = getBackendUrl();
   try {
     const res = await fetch(`${backendUrl}/api/status`, {
       cache: "no-store",
