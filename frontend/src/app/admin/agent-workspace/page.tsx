@@ -1,4 +1,5 @@
 "use client";
+import AdminAgentChat from "@/components/AdminAgentChat";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Bot, RefreshCw } from "lucide-react";
@@ -57,5 +58,6 @@ export default function AgentWorkspace() {
       </section>
       <p className="text-sm text-slate-400">Private Telegram commands include /help, /jobs, /pendingjobs and /report. Public job publication requires approval in the review queue.</p>
     </section>
+    <AdminAgentChat />
   </main>;
 }
