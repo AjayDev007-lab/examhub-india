@@ -77,6 +77,7 @@ export default function AdminSystemHealthPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link href="/admin/agent-workspace" className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold text-blue-300 hover:bg-slate-800">AI Agent Workspace</Link>
             <button
               type="button"
               aria-haspopup="dialog"

@@ -1,3 +1,4 @@
+import { formatPendingJobReviews } from "@/lib/pendingJobChat";
 import { callWebsiteAgent } from "@/lib/websiteAgent";
 // ============================================================================
 // EXAMHUB INDIA — TELEGRAM AI GUARDIAN WEBHOOK CONTROLLER
@@ -157,6 +158,11 @@ export async function POST(req: NextRequest) {
       }
 
       const lowerText = text.toLowerCase();
+      if (lowerText === "/pendingjobs") {
+        const message = await formatPendingJobReviews();
+        await sendTelegramAdminAlert(message, { customChatId: chatId, parseMode: "NONE" });
+        return NextResponse.json({ ok: true });
+      }
 
       // COMMAND: /start or /help
       if (lowerText === "/start" || lowerText === "/help") {
