@@ -85,84 +85,59 @@ export interface VerificationLogItem {
 // In-memory published fingerprints cache (prevents duplicate broadcasts)
 const publishedFingerprints = new Set<string>();
 
-// In-memory verification logs for Admin Monitoring Feed
-const verificationLogs: VerificationLogItem[] = [
-  {
-    id: "vlog-seed-1",
-    jobId: 101,
-    title: "UPSC Civil Services (Preliminary) Examination 2026",
-    organization: "Union Public Service Commission",
-    sourceUrl: "https://upsc.gov.in",
-    applyUrl: "https://upsconline.nic.in",
-    locationCategory: "All India",
-    status: "EXPIRED",
-    score: 0,
-    reasons: ["Application deadline expired on 05/03/2026 (Asia/Kolkata). Recruitment officially closed."],
-    evidence: {
-      organizationVerified: true,
-      linkVerified: true,
-      expiryVerified: false,
-      contentVerified: true,
-      fraudCheckPassed: true,
-      duplicateCheckPassed: true,
-      locationCategory: "All India",
-      fingerprint: "seed_upsc_cse_2026",
-      details: { vacancies: 1100, deadline: "2026-03-05", expired: true }
-    },
-    publishedToTelegram: false,
-    timestamp: new Date(Date.now() - 3600000 * 4).toISOString()
-  },
-  {
-    id: "vlog-seed-2",
-    jobId: 102,
-    title: "TNPSC Combined Technical Services Examination 2026",
-    organization: "Tamil Nadu Public Service Commission",
-    sourceUrl: "https://www.tnpsc.gov.in/Tamil/Notification1.aspx",
-    applyUrl: "https://apply.tnpscexams.in/cts-2026",
-    locationCategory: "Tamil Nadu",
-    status: "EXPIRED",
-    score: 0,
-    reasons: [
-      "Application deadline expired on 28/03/2026, 11:59:59 pm (Asia/Kolkata).",
-      "Audited against official TNPSC Gazette (Notification1.aspx). Recruitment is officially closed."
-    ],
-    evidence: {
-      organizationVerified: true,
-      linkVerified: true,
-      expiryVerified: false,
-      contentVerified: true,
-      fraudCheckPassed: true,
-      duplicateCheckPassed: true,
-      locationCategory: "Tamil Nadu",
-      fingerprint: "seed_tnpsc_cts_2026",
-      details: { vacancies: 420, deadline: "2026-03-28", expired: true }
-    },
-    publishedToTelegram: false,
-    timestamp: new Date(Date.now() - 3600000 * 2).toISOString()
-  }
-];
+// In-memory verification logs for Admin Monitoring Feed (populated strictly by real scans)
+const verificationLogs: VerificationLogItem[] = [];
 
-// Seed initial fingerprints
-publishedFingerprints.add("seed_upsc_cse_2026");
-publishedFingerprints.add("seed_tnpsc_cts_2026");
-
-// Auto-publish configuration
+// Auto-publish configuration (zero hardcoded fake counters; public publishing requires explicit admin approval)
 let autoPublishConfig: AutoPublishConfig = {
   enabled: true,
-  targetChannel: "@india102210",
+  targetChannel: process.env.TELEGRAM_CHANNEL_ID?.trim() || "",
   minScoreToPublish: 85,
-  pausePublishing: true, // Safety guard: Public auto-publishing paused during development and testing
-  totalDiscoveredCount: 14,
-  totalVerifiedCount: 7,
-  totalPublishedCount: 5,
-  totalRejectedCount: 2,
-  totalExpiredCount: 2,
-  totalSuspiciousCount: 1,
-  totalUnverifiableCount: 1,
-  totalDuplicatesBlocked: 1,
+  pausePublishing: true, // Safety guard: Public channel publishing requires explicit admin approval
+  totalDiscoveredCount: 0,
+  totalVerifiedCount: 0,
+  totalPublishedCount: 0,
+  totalRejectedCount: 0,
+  totalExpiredCount: 0,
+  totalSuspiciousCount: 0,
+  totalUnverifiableCount: 0,
+  totalDuplicatesBlocked: 0,
   totalDeliveryFailures: 0,
-  lastPublishedAt: new Date(Date.now() - 3600000 * 2).toISOString()
+  lastPublishedAt: undefined
 };
+
+export function recordDiscoveryVerificationLog(entry: Omit<VerificationLogItem, "id" | "timestamp">): void {
+  verificationLogs.unshift({
+    ...entry,
+    id: `vlog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString()
+  });
+  if (verificationLogs.length > 200) verificationLogs.pop();
+}
+
+export function syncAutoPublishMetricsFromScan(scanCounts: {
+  discovered: number;
+  verified: number;
+  published: number;
+  rejected: number;
+  expired: number;
+  suspicious: number;
+  unverifiable: number;
+  duplicates: number;
+}): AutoPublishConfig {
+  autoPublishConfig = {
+    ...autoPublishConfig,
+    totalDiscoveredCount: scanCounts.discovered,
+    totalVerifiedCount: scanCounts.verified,
+    totalPublishedCount: scanCounts.published,
+    totalRejectedCount: scanCounts.rejected,
+    totalExpiredCount: scanCounts.expired,
+    totalSuspiciousCount: scanCounts.suspicious,
+    totalUnverifiableCount: scanCounts.unverifiable,
+    totalDuplicatesBlocked: scanCounts.duplicates
+  };
+  return { ...autoPublishConfig };
+}
 
 export function getAutoPublishConfig(): AutoPublishConfig {
   return { ...autoPublishConfig };
@@ -892,13 +867,32 @@ export interface AutoPublishResult {
 
 export async function processAndAutoPublishJob(
   job: any,
-  options?: { forcePublishTest?: boolean; customChannel?: string }
+  options?: { forcePublishTest?: boolean; customChannel?: string; adminApproved?: boolean }
 ): Promise<AutoPublishResult> {
   const config = getAutoPublishConfig();
-  const targetChannel = options?.customChannel || config.targetChannel || "@india102210";
+  const targetChannel = options?.customChannel || config.targetChannel || process.env.TELEGRAM_CHANNEL_ID?.trim() || "";
+
+  // Safety gate: Public channel publishing requires explicit administrator approval
+  if (!options?.adminApproved && !options?.forcePublishTest) {
+    return {
+      published: false,
+      jobId: job.id,
+      status: "UNVERIFIABLE",
+      reasons: ["Public channel publishing requires explicit admin approval via Job Review or Telegram."]
+    };
+  }
+
+  if (!targetChannel) {
+    return {
+      published: false,
+      jobId: job.id,
+      status: "UNVERIFIABLE",
+      reasons: ["TELEGRAM_CHANNEL_ID is not configured in server environment variables."]
+    };
+  }
 
   // Check if publishing is globally paused by administrator
-  if (config.pausePublishing && !options?.forcePublishTest) {
+  if (config.pausePublishing && !options?.adminApproved && !options?.forcePublishTest) {
     return {
       published: false,
       jobId: job.id,

@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   });
   if (!job) return NextResponse.json({ error: "Proposal is no longer pending" }, { status: 409 });
   try {
-    const result = await processAndAutoPublishJob(job);
+    const result = await processAndAutoPublishJob(job, { adminApproved: true });
     await ref.update({ status: result.published ? "PUBLISHED" : "REVIEW_REQUIRED", result: JSON.parse(JSON.stringify(result)) });
     return NextResponse.json({ success: result.published, result });
   } catch {

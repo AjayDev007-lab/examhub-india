@@ -9,7 +9,9 @@
 import { dbStore } from "./data";
 import {
   verifyJobOpportunity,
-  JobLocationCategory
+  JobLocationCategory,
+  recordDiscoveryVerificationLog,
+  syncAutoPublishMetricsFromScan
 } from "./aiJobVerification";
 import { saveJobForReview } from "./jobReview";
 import { notifyAdminOfVerifiedJob } from "./jobAdminNotifications";
@@ -76,6 +78,9 @@ export interface DiscoveryRunSummary {
   // Publishing & Delivery Status:
   publishedCount: number;
   blockedCount: number;
+  adminNotificationsSent: number;
+  adminNotificationsSkipped: number;
+  adminNotificationsFailed: number;
   // Secondary Tracking & Holding Archives:
   duplicateCount: number;
   newNotificationsFound: number;
@@ -129,14 +134,13 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     officialPortal: "https://upsc.gov.in/active-examinations/",
     careersPortal: "https://upsconline.nic.in",
     status: "ACTIVE",
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 4,
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: null,
-    httpStatus: 200
+    httpStatus: 0
   },
   {
     id: "src-ssc",
@@ -146,14 +150,13 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     officialPortal: "https://ssc.gov.in",
     careersPortal: "https://ssc.gov.in/candidate-portal",
     status: "MANUAL_REVIEW", // Angular Single Page Application requiring manual administrative review
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 1,
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: "SSC portal uses client-side SPA rendering; notices require manual administrative review",
-    httpStatus: 200
+    httpStatus: 0
   },
   {
     id: "src-tnpsc",
@@ -163,14 +166,13 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     officialPortal: "https://www.tnpsc.gov.in/english/Notification1.aspx",
     careersPortal: "https://apply.tnpscexams.in",
     status: "ACTIVE",
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 5,
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: null,
-    httpStatus: 200
+    httpStatus: 0
   },
   {
     id: "src-gcc",
@@ -180,14 +182,13 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     officialPortal: "https://chennaicorporation.gov.in/gcc/",
     careersPortal: "https://chennaicorporation.gov.in/gcc/",
     status: "ACTIVE",
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 2,
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: null,
-    httpStatus: 200
+    httpStatus: 0
   },
   {
     id: "src-zoho",
@@ -196,15 +197,14 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     locationScope: "Chennai",
     officialPortal: "https://www.zoho.com/careers/",
     careersPortal: "https://careers.zohocorp.com/candidateportal",
-    status: "ACTIVE",
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 3,
+    status: "MONITORING",
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: null,
-    httpStatus: 200
+    httpStatus: 0
   },
   {
     id: "src-infosys",
@@ -213,15 +213,14 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     locationScope: "Remote",
     officialPortal: "https://www.infosys.com/careers.html",
     careersPortal: "https://career.infosys.com",
-    status: "ACTIVE",
-    lastSuccessfulCheckAt: new Date().toISOString(),
-    pagesChecked: 2,
+    status: "MONITORING",
+    pagesChecked: 0,
     jobsDiscovered: 0,
     jobsVerified: 0,
     jobsRejectedOrExpired: 0,
     jobsPublished: 0,
     accessError: null,
-    httpStatus: 200
+    httpStatus: 0
   }
 ];
 
@@ -668,8 +667,12 @@ export async function runAutomatedJobDiscovery(options?: {
   let existingNotificationsUpdated = 0;
   let expiredCount = 0;
   let unverifiableCount = 0;
+  let rejectedCount = 0;
+  let suspiciousCount = 0;
   let verifiedActiveCount = 0;
   let adminNotificationsSent = 0;
+  let adminNotificationsSkipped = 0;
+  let adminNotificationsFailed = 0;
   let duplicateCount = 0;
   let publishedCount = 0;
 
@@ -748,6 +751,20 @@ export async function runAutomatedJobDiscovery(options?: {
         existingJobs.unshift(newJob);
       }
 
+      recordDiscoveryVerificationLog({
+        jobId: newJob.id,
+        title: newJob.title,
+        organization: newJob.organization_name,
+        sourceUrl: item.official_notification_url,
+        applyUrl: item.official_application_url,
+        locationCategory: verification.evidence.locationCategory,
+        status: "EXPIRED",
+        score: verification.score,
+        reasons: verification.reasons,
+        evidence: verification.evidence,
+        publishedToTelegram: false
+      });
+
       results.push({
         title: newJob.title,
         organization: newJob.organization_name,
@@ -762,12 +779,28 @@ export async function runAutomatedJobDiscovery(options?: {
       });
     } else if (verification.status === "UNVERIFIABLE" || verification.status === "REJECTED" || verification.status === "SUSPICIOUS") {
       primaryClassification = "UNVERIFIABLE";
-      unverifiableCount++;
+      if (verification.status === "REJECTED") rejectedCount++;
+      else if (verification.status === "SUSPICIOUS") suspiciousCount++;
+      else unverifiableCount++;
       if (src) src.jobsRejectedOrExpired++;
 
       if (existingIndex < 0) {
         existingJobs.unshift(newJob);
       }
+
+      recordDiscoveryVerificationLog({
+        jobId: newJob.id,
+        title: newJob.title,
+        organization: newJob.organization_name,
+        sourceUrl: item.official_notification_url,
+        applyUrl: item.official_application_url,
+        locationCategory: verification.evidence.locationCategory,
+        status: verification.status,
+        score: verification.score,
+        reasons: verification.reasons,
+        evidence: verification.evidence,
+        publishedToTelegram: false
+      });
 
       results.push({
         title: newJob.title,
@@ -794,10 +827,34 @@ export async function runAutomatedJobDiscovery(options?: {
       // Discovery creates review proposals only. Channel delivery requires an explicit admin action.
       const saved = verification.status === "VERIFIED" && item.is_genuine_official
         ? await saveJobForReview(newJob) : false;
+      let notificationOutcome: "SENT" | "SKIPPED" | "FAILED" = "SKIPPED";
       if (saved && adminNotificationsSent < 5) {
-        const notification = await notifyAdminOfVerifiedJob(item);
-        if (notification === "SENT") adminNotificationsSent++;
+        notificationOutcome = await notifyAdminOfVerifiedJob(item);
+        if (notificationOutcome === "SENT") adminNotificationsSent++;
+        else if (notificationOutcome === "FAILED") adminNotificationsFailed++;
+        else adminNotificationsSkipped++;
+      } else {
+        adminNotificationsSkipped++;
       }
+
+      const approvalReason = saved
+        ? `Verified and saved for admin approval (Telegram admin alert: ${notificationOutcome}).`
+        : "Verified, but could not persist review proposal (check Firestore Admin credentials).";
+
+      recordDiscoveryVerificationLog({
+        jobId: newJob.id,
+        title: newJob.title,
+        organization: newJob.organization_name,
+        sourceUrl: item.official_notification_url,
+        applyUrl: item.official_application_url,
+        locationCategory: verification.evidence.locationCategory,
+        status: "VERIFIED",
+        score: verification.score,
+        reasons: [approvalReason, ...verification.reasons],
+        evidence: verification.evidence,
+        publishedToTelegram: false
+      });
+
       results.push({
         title: newJob.title,
         organization: newJob.organization_name,
@@ -808,14 +865,26 @@ export async function runAutomatedJobDiscovery(options?: {
         officialNotificationUrl: item.official_notification_url,
         directPdfUrl: item.official_notification_pdf || null,
         closingDeadline: item.application_end_date,
-        reasons: [saved ? "Saved for administrator review." : "Could not save a verified review proposal."],
+        reasons: [approvalReason],
       });
     }
   }
 
-  // Exact Blocked Count: All opportunities discovered that cannot be broadcast publicly
-  const blockedCount = totalDiscovered - publishedCount;
+  // Exact Blocked Count: Only jobs blocked by verification (expired, unverifiable, rejected, suspicious, or duplicate)
+  const blockedCount = expiredCount + unverifiableCount + rejectedCount + suspiciousCount;
   const durationMs = Date.now() - startTime;
+
+  // Keep Cockpit dashboard counters strictly synchronized with actual scan results
+  syncAutoPublishMetricsFromScan({
+    discovered: totalDiscovered,
+    verified: verifiedActiveCount,
+    published: publishedCount,
+    rejected: rejectedCount,
+    expired: expiredCount,
+    suspicious: suspiciousCount,
+    unverifiable: unverifiableCount,
+    duplicates: duplicateCount
+  });
 
   const summary: DiscoveryRunSummary = {
     sourcesChecked: activeSources.length,
@@ -825,6 +894,9 @@ export async function runAutomatedJobDiscovery(options?: {
     verifiedActiveCount,
     publishedCount,
     blockedCount,
+    adminNotificationsSent,
+    adminNotificationsSkipped,
+    adminNotificationsFailed,
     duplicateCount,
     newNotificationsFound,
     existingNotificationsUpdated,

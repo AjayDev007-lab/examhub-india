@@ -23,7 +23,8 @@ import {
   unauthorizedResponse,
   sanitizeAdminPayload
 } from "@/lib/adminAuth";
-import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
+import { runAutomatedJobDiscovery, getDiscoveryHistory } from "@/lib/jobDiscovery";
+import { getTelegramConfig } from "@/lib/telegramManager";
 import {
   HISTORICAL_EXPIRED_ARCHIVE,
   ACTIVE_VERIFIED_OPPORTUNITIES,
@@ -44,29 +45,46 @@ export async function GET(req: NextRequest) {
     const logs = getVerificationLogs(100);
     const queueTelemetry = await getQueueTelemetry();
     const queueItems = await getQueueItems(50);
+    const latestScan = getDiscoveryHistory(1)[0] || null;
+    const telegramConfig = getTelegramConfig();
+
+    const publishedFromSource = queueTelemetry.isConfigured
+      ? (queueTelemetry.sentCount || 0)
+      : config.totalPublishedCount;
 
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
       authenticatedAdmin: auth.adminUser?.email,
       config,
+      latestScan,
+      adminNotifications: {
+        isTokenConfigured: telegramConfig.isTokenConfigured,
+        isChatIdConfigured: telegramConfig.isChatIdConfigured,
+        isEnabled: telegramConfig.isEnabled,
+        lastScanSent: latestScan?.summary?.adminNotificationsSent ?? 0,
+        lastScanSkipped: latestScan?.summary?.adminNotificationsSkipped ?? 0,
+        lastScanFailed: latestScan?.summary?.adminNotificationsFailed ?? 0
+      },
       metrics: {
-        discovered: config.totalDiscoveredCount,
-        verified: config.totalVerifiedCount,
-        published: config.totalPublishedCount,
+        discovered: latestScan ? latestScan.totalDiscovered : config.totalDiscoveredCount,
+        verified: latestScan ? latestScan.verifiedCount : config.totalVerifiedCount,
+        published: publishedFromSource,
         rejected: config.totalRejectedCount,
-        expired: config.totalExpiredCount,
+        expired: latestScan ? latestScan.expiredCount : config.totalExpiredCount,
         suspicious: config.totalSuspiciousCount,
-        unverifiable: config.totalUnverifiableCount,
-        duplicates: config.totalDuplicatesBlocked,
+        unverifiable: latestScan ? latestScan.unverifiableCount : config.totalUnverifiableCount,
+        blocked: latestScan ? latestScan.blockedCount : (config.totalExpiredCount + config.totalUnverifiableCount + config.totalRejectedCount + config.totalSuspiciousCount),
+        duplicates: latestScan ? latestScan.summary.duplicateCount : config.totalDuplicatesBlocked,
         deliveryFailures: config.totalDeliveryFailures,
-        lastPublishedAt: config.lastPublishedAt || null,
+        lastPublishedAt: queueTelemetry.lastSuccessfulDeliveryAt || config.lastPublishedAt || null,
         isPaused: config.pausePublishing,
-        channel: config.targetChannel,
+        approvalRequired: true,
+        channel: config.targetChannel || process.env.TELEGRAM_CHANNEL_ID?.trim() || "",
         // Firestore Queue Telemetry
         isConfigured: queueTelemetry.isConfigured,
         provider: queueTelemetry.provider || "FIRESTORE_DISCONNECTED",
-        projectId: queueTelemetry.projectId || "examhub-india-6ba59",
+        projectId: queueTelemetry.projectId || "",
         collection: queueTelemetry.collection || "telegram_publishing_queue",
         queueCount: queueTelemetry.queueCount || 0,
         pendingCount: queueTelemetry.pendingCount || 0,
@@ -187,7 +205,7 @@ export async function POST(req: NextRequest) {
       const scanResult = await runAutomatedJobDiscovery({ maxJobsToPublish: 1 });
       return NextResponse.json({
         success: true,
-        message: `Automated scan completed: ${scanResult.totalDiscovered} discovered, ${scanResult.verifiedCount} verified, ${scanResult.blockedCount} blocked/expired.`,
+        message: `Scan completed: ${scanResult.totalDiscovered} discovered, ${scanResult.verifiedCount} verified (awaiting approval), ${scanResult.blockedCount} blocked/expired. Admin Telegram alerts — sent: ${scanResult.summary.adminNotificationsSent}, skipped: ${scanResult.summary.adminNotificationsSkipped}, failed: ${scanResult.summary.adminNotificationsFailed}.`,
         scanResult
       });
     }
@@ -223,8 +241,26 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // ACTION: TRIGGER TEST PUBLISH
+    // ACTION: TRIGGER TEST PUBLISH (Strictly gated behind explicit admin approval)
     if (action === "TRIGGER_TEST") {
+      if (body.adminApproved !== true) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Public channel publishing requires explicit admin approval. Submit approved jobs via /admin/job-review or pass adminApproved: true after confirming."
+          },
+          { status: 403 }
+        );
+      }
+
+      const targetChannel = body.channel || process.env.TELEGRAM_CHANNEL_ID?.trim() || "";
+      if (!targetChannel) {
+        return NextResponse.json(
+          { success: false, error: "TELEGRAM_CHANNEL_ID is not configured in server environment variables." },
+          { status: 503 }
+        );
+      }
+
       const testJob = {
         id: `test-${Date.now()}`,
         title: body.title || "SSC Combined Graduate Level (CGL) 2026 Recruitment",
@@ -243,8 +279,8 @@ export async function POST(req: NextRequest) {
       };
 
       const result = await processAndAutoPublishJob(testJob, {
-        forcePublishTest: true,
-        customChannel: body.channel || "@india102210"
+        adminApproved: true,
+        customChannel: targetChannel
       });
 
       return NextResponse.json({

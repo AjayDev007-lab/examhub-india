@@ -17,10 +17,12 @@ interface AutoPublishMetrics {
   expired: number;
   suspicious: number;
   unverifiable: number;
+  blocked?: number;
   duplicates: number;
   deliveryFailures: number;
   lastPublishedAt: string | null;
   isPaused: boolean;
+  approvalRequired?: boolean;
   channel: string;
   // Firestore Queue Telemetry
   isConfigured?: boolean;
@@ -109,10 +111,57 @@ interface VerificationLogItem {
   timestamp: string;
 }
 
+interface AdminNotificationStatus {
+  isTokenConfigured: boolean;
+  isChatIdConfigured: boolean;
+  isEnabled: boolean;
+  lastScanSent: number;
+  lastScanSkipped: number;
+  lastScanFailed: number;
+}
+
+interface LatestScanSummary {
+  runId: string;
+  timestamp: string;
+  durationMs: number;
+  sourcesChecked: number;
+  totalDiscovered: number;
+  verifiedCount: number;
+  publishedCount: number;
+  blockedCount: number;
+  expiredCount: number;
+  unverifiableCount: number;
+  sourceErrors: Array<{ sourceId: string; sourceName: string; error: string; httpStatus?: number }>;
+  sourceTelemetry: Array<{
+    id: string;
+    name: string;
+    status: string;
+    httpStatus: number;
+    jobsDiscovered: number;
+    jobsVerified: number;
+    jobsRejectedOrExpired: number;
+    accessError: string | null;
+  }>;
+  results: Array<{
+    title: string;
+    organization: string;
+    locationCategory: string;
+    primaryClassification: string;
+    status: string;
+    published: boolean;
+    officialNotificationUrl: string;
+    directPdfUrl: string | null;
+    closingDeadline: string | null;
+    reasons: string[];
+  }>;
+}
+
 export default function AdminAutoPublishingPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [metrics, setMetrics] = useState<AutoPublishMetrics | null>(null);
+  const [adminNotifications, setAdminNotifications] = useState<AdminNotificationStatus | null>(null);
+  const [latestScan, setLatestScan] = useState<LatestScanSummary | null>(null);
   const [logs, setLogs] = useState<VerificationLogItem[]>([]);
   const [queue, setQueue] = useState<JobQueueItem[]>([]);
   const [uncertainDeliveries, setUncertainDeliveries] = useState<JobQueueItem[]>([]);
@@ -145,6 +194,8 @@ export default function AdminAutoPublishingPage() {
       const data = await res.json();
       if (data.success) {
         setMetrics(data.metrics);
+        setAdminNotifications(data.adminNotifications || null);
+        setLatestScan(data.latestScan || null);
         setLogs(data.logs || []);
         setQueue(data.queue || []);
         setUncertainDeliveries(data.uncertainDeliveries || []);
@@ -367,18 +418,25 @@ export default function AdminAutoPublishingPage() {
             <div className="flex items-center space-x-2">
               <h1 className="text-xl font-black text-white tracking-tight">AI Job Publishing Cockpit</h1>
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                metrics?.isPaused ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                metrics?.isPaused ? "bg-amber-500/20 text-amber-400 border border-amber-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
               }`}>
-                {metrics?.isPaused ? "PAUSED" : "AUTONOMOUS LIVE"}
+                {metrics?.isPaused ? "PAUSED • APPROVAL REQUIRED" : "APPROVAL REQUIRED"}
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Direct AI-Verified Channel Dispatch to <strong className="text-cyan-400">{metrics?.channel || "@india102210"}</strong> without manual approval
+              Channel: <strong className="text-cyan-400">{metrics?.channel || "Not configured (TELEGRAM_CHANNEL_ID)"}</strong> • Public channel publishing requires explicit admin approval
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/job-review"
+            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition flex items-center space-x-1.5"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Review Queue</span>
+          </Link>
           <button
             onClick={fetchDashboardData}
             disabled={loading}
@@ -477,7 +535,7 @@ export default function AdminAutoPublishingPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Project: <strong className="text-cyan-400">{metrics?.projectId || "examhub-india-6ba59"}</strong> • Primary Collection: <code className="text-amber-300 font-mono text-[11px]">{metrics?.collection || "telegram_publishing_queue"}</code>
+                  Project: <strong className="text-cyan-400">{metrics?.projectId || "Not configured"}</strong> • Primary Collection: <code className="text-amber-300 font-mono text-[11px]">{metrics?.collection || "telegram_publishing_queue"}</code>
                 </p>
               </div>
             </div>
@@ -485,19 +543,27 @@ export default function AdminAutoPublishingPage() {
             <div className="flex flex-wrap items-center gap-4 text-xs">
               <div className="text-right">
                 <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Spark Reads Quota</div>
-                <div className="text-emerald-400 font-mono font-bold">
-                  {metrics?.dailyFirestoreUsage?.estimatedDailyReads ?? "~210"} / 50K ({metrics?.dailyFirestoreUsage?.sparkReadQuotaPercent ?? "0.42"}%)
+                <div className={`font-mono font-bold ${metrics?.isConfigured ? "text-emerald-400" : "text-slate-500"}`}>
+                  {metrics?.isConfigured && metrics?.dailyFirestoreUsage
+                    ? `${metrics.dailyFirestoreUsage.estimatedDailyReads} / 50K (${metrics.dailyFirestoreUsage.sparkReadQuotaPercent}%)`
+                    : "Unavailable"}
                 </div>
               </div>
               <div className="text-right border-l border-slate-800 pl-4">
                 <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Spark Writes Quota</div>
-                <div className="text-emerald-400 font-mono font-bold">
-                  {metrics?.dailyFirestoreUsage?.estimatedDailyWrites ?? "~20"} / 20K ({metrics?.dailyFirestoreUsage?.sparkWriteQuotaPercent ?? "0.10"}%)
+                <div className={`font-mono font-bold ${metrics?.isConfigured ? "text-emerald-400" : "text-slate-500"}`}>
+                  {metrics?.isConfigured && metrics?.dailyFirestoreUsage
+                    ? `${metrics.dailyFirestoreUsage.estimatedDailyWrites} / 20K (${metrics.dailyFirestoreUsage.sparkWriteQuotaPercent}%)`
+                    : "Unavailable"}
                 </div>
               </div>
               <div className="text-right border-l border-slate-800 pl-4">
-                <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Monthly Budget</div>
-                <div className="text-emerald-400 font-mono font-bold">₹0.00 (Guaranteed)</div>
+                <div className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Telegram Admin Alerts</div>
+                <div className={`font-mono font-bold ${adminNotifications?.isEnabled ? "text-emerald-400" : "text-amber-400"}`}>
+                  {adminNotifications?.isEnabled
+                    ? `Sent ${adminNotifications.lastScanSent} / Skipped ${adminNotifications.lastScanSkipped} / Failed ${adminNotifications.lastScanFailed}`
+                    : "Awaiting Credentials"}
+                </div>
               </div>
             </div>
           </div>
@@ -506,7 +572,17 @@ export default function AdminAutoPublishingPage() {
             <div className="mt-3 p-3 bg-amber-950/40 border border-amber-800/60 rounded-xl text-xs text-amber-300 flex items-start space-x-2.5">
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Production Configuration Requirement:</span> Firebase Admin service credentials (<code>FIREBASE_CLIENT_EMAIL</code> &amp; <code>FIREBASE_PRIVATE_KEY</code>) must be set in Vercel Environment Variables. The engine safely detects unset credentials without silently writing to <code>/tmp</code> or crashing serverless workers.
+                <span className="font-bold">Production Configuration Requirement:</span> Configure <code>FIREBASE_PROJECT_ID</code>, <code>FIREBASE_CLIENT_EMAIL</code>, and <code>FIREBASE_PRIVATE_KEY</code> in <strong>Vercel Project Settings &rarr; Environment Variables</strong>. No fallback to temporary storage is used.
+              </div>
+            </div>
+          )}
+
+          {adminNotifications && !adminNotifications.isEnabled && (
+            <div className="mt-2 p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 flex items-start space-x-2.5">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold text-amber-300">Private Telegram Admin Alerts Not Configured:</span>{" "}
+                Token: <strong>{adminNotifications.isTokenConfigured ? "Set" : "Missing (TELEGRAM_BOT_TOKEN)"}</strong> • Admin Chat ID: <strong>{adminNotifications.isChatIdConfigured ? "Set" : "Missing (TELEGRAM_ADMIN_CHAT_ID)"}</strong>. Delivery cannot be confirmed until configured.
               </div>
             </div>
           )}
@@ -564,29 +640,29 @@ export default function AdminAutoPublishingPage() {
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between text-slate-400 text-xs">
-              <span>AI Verified</span>
+              <span>Verified (Review)</span>
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
             </div>
             <div className="text-2xl font-black text-cyan-400 mt-2">{metrics?.verified || 0}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">5 verification pillars passed</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Awaiting admin approval</div>
           </div>
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between text-slate-400 text-xs">
-              <span>Auto-Published</span>
+              <span>Approved Published</span>
               <Send className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-black text-emerald-400 mt-2">{metrics?.published || 0}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Dispatched to @india102210</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">{metrics?.channel || "Channel not configured"}</div>
           </div>
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between text-slate-400 text-xs">
-              <span>Expired (Blocked)</span>
+              <span>Blocked / Expired</span>
               <Clock className="w-4 h-4 text-amber-400" />
             </div>
-            <div className="text-2xl font-black text-amber-400 mt-2">{metrics?.expired || 0}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Passed deadlines blocked</div>
+            <div className="text-2xl font-black text-amber-400 mt-2">{metrics?.blocked ?? ((metrics?.expired || 0) + (metrics?.unverifiable || 0) + (metrics?.rejected || 0) + (metrics?.suspicious || 0))}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">{metrics?.expired || 0} expired • {metrics?.unverifiable || 0} unverifiable</div>
           </div>
 
           <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl shadow-sm">
@@ -607,6 +683,46 @@ export default function AdminAutoPublishingPage() {
             <div className="text-[11px] text-slate-500 mt-0.5">Crash recovery quarantined</div>
           </div>
         </div>
+
+        {/* Latest Discovery Scan Source & Rejection Breakdown */}
+        {latestScan && (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+            <div className="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center space-x-2">
+                <Search className="w-4 h-4 text-blue-400" />
+                <span className="text-xs font-bold text-white uppercase tracking-wider">
+                  Latest Scan Breakdown ({latestScan.runId})
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400 font-mono">
+                {latestScan.totalDiscovered} discovered • {latestScan.verifiedCount} verified • {latestScan.blockedCount} blocked • {latestScan.durationMs}ms
+              </span>
+            </div>
+
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs border-b border-slate-800">
+              {latestScan.sourceTelemetry.map((src) => (
+                <div key={src.id} className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-200 truncate">{src.name}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                      src.status === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400" :
+                      src.status === "MANUAL_REVIEW" ? "bg-amber-500/20 text-amber-400" :
+                      "bg-red-500/20 text-red-400"
+                    }`}>
+                      {src.status}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono">
+                    HTTP {src.httpStatus || "—"} • Found {src.jobsDiscovered} • Verified {src.jobsVerified} • Blocked {src.jobsRejectedOrExpired}
+                  </div>
+                  {src.accessError && (
+                    <div className="text-[11px] text-amber-300/90 leading-snug">{src.accessError}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Delivery Queue Section */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
