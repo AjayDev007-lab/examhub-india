@@ -14,6 +14,7 @@ import {
   syncAutoPublishMetricsFromScan
 } from "./aiJobVerification";
 import { saveJobForReview } from "./jobReview";
+import { getFirestoreAdminDb } from "./firebaseAdmin";
 import { notifyAdminOfVerifiedJob } from "./jobAdminNotifications";
 import { QUARANTINED_OPPORTUNITIES, HISTORICAL_EXPIRED_ARCHIVE } from "./historicalExpiredArchive";
 
@@ -578,11 +579,13 @@ async function checkSscLiveStatus(): Promise<{ jobs: DiscoveredOpportunity[]; er
   }
 }
 
-// In-memory discovery run history
-const discoveryRunHistory: DiscoveryRunResult[] = [];
-
-export function getDiscoveryHistory(limit: number = 20): DiscoveryRunResult[] {
-  return discoveryRunHistory.slice(0, limit);
+// Serverless instances do not share memory. Read the durable run history instead.
+export async function getDiscoveryHistory(limit: number = 20): Promise<DiscoveryRunResult[]> {
+  const db = getFirestoreAdminDb();
+  if (!db) throw new Error("Discovery storage unavailable");
+  const snapshot = await db.collection("job_discovery_runs")
+    .orderBy("timestamp", "desc").limit(Math.min(Math.max(limit, 1), 50)).get();
+  return snapshot.docs.map(doc => doc.data() as DiscoveryRunResult);
 }
 
 // ----------------------------------------------------------------------------
@@ -921,8 +924,11 @@ export async function runAutomatedJobDiscovery(options?: {
     results
   };
 
-  discoveryRunHistory.unshift(runRecord);
-  if (discoveryRunHistory.length > 50) discoveryRunHistory.pop();
+  const discoveryDb = getFirestoreAdminDb();
+  if (!discoveryDb) throw new Error("Discovery storage unavailable; run could not be recorded");
+  await discoveryDb.collection("job_discovery_runs").doc(runId).set(
+    JSON.parse(JSON.stringify(runRecord))
+  );
 
   if (dbStore.auditLogs) {
     dbStore.auditLogs.unshift({

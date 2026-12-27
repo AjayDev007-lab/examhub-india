@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
     const logs = getVerificationLogs(100);
     const queueTelemetry = await getQueueTelemetry();
     const queueItems = await getQueueItems(50);
-    const latestScan = getDiscoveryHistory(1)[0] || null;
+    const latestScan = (await getDiscoveryHistory(1))[0] || null;
     const telegramConfig = getTelegramConfig();
 
     const publishedFromSource = queueTelemetry.isConfigured

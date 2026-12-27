@@ -95,8 +95,6 @@ export async function GET(req: NextRequest) {
           status: "SUCCESS"
         });
 
-        // Release Concurrency Lock
-        if (ownsLock) await db.collection("system_locks").doc(DISCOVERY_LOCK_DOC).delete().catch(() => null);
       } catch (logErr: any) {
         console.warn("[JobDiscoveryCron] Warning: Unable to persist discovery run telemetry:", logErr.message);
       }
@@ -123,10 +121,6 @@ export async function GET(req: NextRequest) {
       }))
     });
   } catch (err: any) {
-    if (db && ownsLock) {
-      await db.collection("system_locks").doc(DISCOVERY_LOCK_DOC).delete().catch(() => null);
-    }
-
     return NextResponse.json(
       {
         success: false,
@@ -135,5 +129,13 @@ export async function GET(req: NextRequest) {
       },
       { status: 500 }
     );
+  } finally {
+    if (db && ownsLock) {
+      const lockRef = db.collection("system_locks").doc(DISCOVERY_LOCK_DOC);
+      await db.runTransaction(async tx => {
+        const lock = await tx.get(lockRef);
+        if (lock.data()?.lockedBy === runId) tx.delete(lockRef);
+      }).catch(() => null);
+    }
   }
 }

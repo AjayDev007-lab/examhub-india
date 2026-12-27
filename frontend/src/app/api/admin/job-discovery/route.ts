@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const auth = verifyAdminAuthorization(req);
   if (!auth.authorized) return unauthorizedResponse(auth);
   try {
-    const history = getDiscoveryHistory(20);
+    const history = await getDiscoveryHistory(20);
     return NextResponse.json({
       success: true,
       timestamp: new Date().toISOString(),
