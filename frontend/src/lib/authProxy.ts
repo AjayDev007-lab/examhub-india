@@ -19,14 +19,33 @@ export async function proxyAuth(request: NextRequest, action: "login" | "registe
     ? { identifier, ...(identifier.includes("@") ? { email: identifier } : {}), password }
     : { ...body, email: identifier.toLowerCase(), password };
   try {
-    const upstream = await fetch(`${authBackendUrl()}/api/auth/${action}`, {
+    const send = (path: string, body: unknown) => fetch(`${authBackendUrl()}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(30000),
     });
-    const data = await upstream.json().catch(() => null);
+    const adminPayload = { email: identifier.toLowerCase(), password };
+    let upstream = await send(
+      adminOnly ? "/api/admin/login" : `/api/auth/${action}`,
+      adminOnly ? adminPayload : payload,
+    );
+    let data = await upstream.json().catch(() => null);
+    // A student and an administrator may share an email. The general login
+    // checks the student first, so try the dedicated admin verifier when that
+    // login rejects the credentials.
+    if (action === "login" && !adminOnly && identifier.includes("@") &&
+        (upstream.status === 401 || upstream.status === 404)) {
+      const adminResponse = await send("/api/admin/login", adminPayload).catch(() => null);
+      if (adminResponse?.ok) {
+        const adminData = await adminResponse.json().catch(() => null);
+        if (adminData?.user_type === "admin" && typeof adminData.access_token === "string") {
+          upstream = adminResponse;
+          data = adminData;
+        }
+      }
+    }
     if (!upstream.ok) {
       const detail = typeof data?.detail === "string" ? data.detail :
         upstream.status === 422 ? "Check the information you entered and try again." :
