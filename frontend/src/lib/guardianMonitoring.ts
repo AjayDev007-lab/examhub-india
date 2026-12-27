@@ -211,9 +211,7 @@ export async function checkWebsiteEndpoints(baseUrl?: string): Promise<{
     { name: "Admin Telegram Diagnostics", path: "/api/admin/telegram/diagnostics" }
   ];
 
-  const results: EndpointCheck[] = [];
-
-  for (const check of checksToRun) {
+  const results = await Promise.all(checksToRun.map(async (check): Promise<EndpointCheck> => {
     const url = `${root}${check.path}`;
     const startTime = Date.now();
     let status: HealthStatus = "HEALTHY";
@@ -225,14 +223,14 @@ export async function checkWebsiteEndpoints(baseUrl?: string): Promise<{
         method: "GET",
         headers: { "User-Agent": "ExamHub-AI-Guardian-Monitor/2.0" },
         cache: "no-store",
-        signal: AbortSignal.timeout(8000)
+        signal: AbortSignal.timeout(15000)
       });
       httpStatus = res.status;
       const latencyMs = Date.now() - startTime;
 
       // Note: Admin routes returning 401 Unauthorized for unauthenticated monitor are considered reachable & healthy
-      if (res.status === 200 || (check.path.startsWith("/api/admin/") && res.status === 401)) {
-        status = latencyMs > 3000 ? "WARNING" : "HEALTHY";
+      if (res.status === 200 || (check.path.startsWith("/api/admin/") && (res.status === 401 || res.status === 403))) {
+        status = latencyMs > 10000 ? "WARNING" : "HEALTHY";
         memoryConsecutiveFailures[check.name] = 0;
       } else if (res.status >= 500) {
         status = "CRITICAL";
@@ -244,7 +242,7 @@ export async function checkWebsiteEndpoints(baseUrl?: string): Promise<{
         memoryConsecutiveFailures[check.name] = (memoryConsecutiveFailures[check.name] || 0) + 1;
       }
 
-      results.push({
+      return {
         endpoint: check.path,
         name: check.name,
         status,
@@ -253,11 +251,11 @@ export async function checkWebsiteEndpoints(baseUrl?: string): Promise<{
         error: errorDetail,
         checkedAt: new Date().toISOString(),
         consecutiveFailures: memoryConsecutiveFailures[check.name] || 0
-      });
+      };
     } catch (err: any) {
       const latencyMs = Date.now() - startTime;
       memoryConsecutiveFailures[check.name] = (memoryConsecutiveFailures[check.name] || 0) + 1;
-      results.push({
+      return {
         endpoint: check.path,
         name: check.name,
         status: "CRITICAL",
@@ -266,9 +264,9 @@ export async function checkWebsiteEndpoints(baseUrl?: string): Promise<{
         error: "Network unreachable or request timed out",
         checkedAt: new Date().toISOString(),
         consecutiveFailures: memoryConsecutiveFailures[check.name] || 0
-      });
+      };
     }
-  }
+  }));
 
   const anyCritical = results.some(r => r.status === "CRITICAL");
   const anyWarning = results.some(r => r.status === "WARNING");

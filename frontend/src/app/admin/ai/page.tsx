@@ -1990,14 +1990,22 @@ export default function AutonomousAIManagerPage() {
                   </span>
                 </div>
                 <div className="space-y-1 font-mono text-[11px]">
-                  {monitoringData?.endpoints?.map((ep: any, idx: number) => (
-                    <div key={idx} className="flex items-center justify-between text-slate-400">
-                      <span className="truncate max-w-[170px]" title={ep.name}>{ep.name}</span>
-                      <span className={ep.status === "HEALTHY" ? "text-emerald-400" : "text-amber-400"}>
-                        {ep.httpStatus ? `HTTP ${ep.httpStatus}` : "OK"} ({ep.latencyMs}ms)
-                      </span>
-                    </div>
-                  )) || (
+                  {monitoringData?.endpoints?.map((ep: any, idx: number) => {
+                    const isGuarded = ep.endpoint?.startsWith("/api/admin/") && (ep.httpStatus === 401 || ep.httpStatus === 403);
+                    const statusLabel = isGuarded
+                      ? `HTTP ${ep.httpStatus} (Guarded)`
+                      : ep.httpStatus
+                        ? `HTTP ${ep.httpStatus}`
+                        : "OK";
+                    return (
+                      <div key={idx} className="flex items-center justify-between gap-2 text-slate-400">
+                        <span className="truncate" title={ep.name}>{ep.name}</span>
+                        <span className={`shrink-0 whitespace-nowrap ${ep.status === "HEALTHY" ? "text-emerald-400" : ep.status === "CRITICAL" ? "text-red-400" : "text-amber-400"}`}>
+                          {statusLabel} ({ep.latencyMs}ms)
+                        </span>
+                      </div>
+                    );
+                  }) || (
                     <div className="text-slate-500">Telemetry loading...</div>
                   )}
                 </div>
