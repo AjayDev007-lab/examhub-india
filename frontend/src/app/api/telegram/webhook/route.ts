@@ -35,6 +35,8 @@ import {
 } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
 import { timingSafeEqual } from "node:crypto";
+import { acceptChannelPost } from "@/lib/telegramChannels";
+import { getSanitizedTelegramBotToken } from "@/lib/telegramManager";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +60,11 @@ export async function POST(req: NextRequest) {
     }
 
     const update = await req.json();
+
+    if (update.channel_post) {
+      await acceptChannelPost(update.channel_post, getSanitizedTelegramBotToken());
+      return NextResponse.json({ ok: true });
+    }
 
     // ------------------------------------------------------------------------
     // 1. HANDLE INLINE BUTTON CALLBACK QUERIES (🟢 APPROVE / 🔴 REJECT)

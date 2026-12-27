@@ -597,7 +597,7 @@ export async function sendTelegramChannelPost(
   if (!rawChannel) {
     return { success: false, status: "PENDING_CONFIG", message: "TELEGRAM_CHANNEL_ID is not configured." };
   }
-  const channel = rawChannel.startsWith("@") ? rawChannel : `@${rawChannel}`;
+  const channel = /^-\d+$/.test(rawChannel) ? rawChannel : rawChannel.startsWith("@") ? rawChannel : `@${rawChannel}`;
 
   if (!token) {
     return {
@@ -990,7 +990,7 @@ export async function setTelegramWebhookUrl(
       body: JSON.stringify({
         url: webhookUrl,
         secret_token: webhookSecret,
-        allowed_updates: ["message", "callback_query"]
+        allowed_updates: ["message", "callback_query", "channel_post"]
       })
     });
     const data = await res.json();

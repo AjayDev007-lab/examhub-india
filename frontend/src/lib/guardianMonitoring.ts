@@ -807,55 +807,23 @@ export async function executeSafeRecovery(options?: {
     }
   }
 
-  // Action 2: Safe Bounded Retry for Failed Telegram Job Posts
+  // Failed deliveries require review in the durable publishing queue. Never
+  // broadcast directly from recovery, where approval and delivery are unknown.
   if (options?.retryFailedPublishing !== false) {
-    const jobs = (dbStore.jobs || []) as any[];
-    const failedJobs = jobs.filter(
-      j => j.telegram_channel_status === "FAILED" && (j.telegram_retry_count || 0) < 3
-    );
-
-    for (const job of failedJobs) {
-      job.telegram_retry_count = (job.telegram_retry_count || 0) + 1;
-      const formatted = formatJobTelegramPost(job);
-
-      // Attempt bounded dispatch with 500ms delay
-      await new Promise(r => setTimeout(r, 500));
-      const postRes = await sendTelegramChannelPost(formatted);
-
-      if (postRes.success) {
-        const messageId = postRes.details?.result?.message_id || Date.now();
-        job.telegram_posted = true;
-        job.telegram_channel_status = "SENT";
-        job.telegram_message_id = messageId;
-        job.telegram_posted_at = new Date().toISOString();
-
-        logs.push({
-          id: `rec-${Date.now()}-${job.id}`,
-          timestamp: new Date().toISOString(),
-          targetSystem: "Telegram Channel Publishing",
-          triggerReason: `Job #${job.id} previously failed publishing`,
-          actionTaken: `Executed bounded retry attempt ${job.telegram_retry_count}/3`,
-          success: true,
-          details: `Successfully published to @india102210 (Message ID #${messageId})`,
-          adminNotified: false
-        });
-        recoveredSystems.push("Telegram Channel Publishing");
-      } else {
-        // If max retries reached, record failure and escalate alert
-        if (job.telegram_retry_count >= 3) {
-          await dispatchDeduplicatedAlert({
-            system: "Telegram Channel Publishing",
-            severity: "CRITICAL",
-            issue: `Failed publishing job "${job.title}" after 3 retry attempts: ${postRes.message || "Unknown"}`,
-            impact: "Job is published on website but not broadcasted to Telegram channel",
-            action: "Retries exhausted; locked job in FAILED status to prevent spam",
-            adminActionRequired: true
-          });
-        }
-      }
+    const failedJobs = ((dbStore.jobs || []) as any[]).filter(j => j.telegram_channel_status === "FAILED");
+    if (failedJobs.length) {
+      logs.push({
+        id: `rec-${Date.now()}-publishing-review`,
+        timestamp: new Date().toISOString(),
+        targetSystem: "Telegram Channel Publishing",
+        triggerReason: `${failedJobs.length} failed deliveries require review`,
+        actionTaken: "Retained failed deliveries for administrator review",
+        success: false,
+        details: "No messages sent. Check the durable publishing queue before retrying.",
+        adminNotified: false
+      });
     }
   }
-
   // Action 3: Save recovery logs
   if (logs.length > 0) {
     const stored = getStoredRecoveryLogs();

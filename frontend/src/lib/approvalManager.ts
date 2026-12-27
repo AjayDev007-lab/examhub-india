@@ -8,6 +8,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import { dbStore } from "./data";
+import { getJobChannel } from "./telegramChannels";
 import {
   TELEGRAM_ADMIN_USERNAME,
   TELEGRAM_DEFAULT_ADMIN_CHAT_ID,
@@ -610,9 +611,12 @@ async function executeApprovalPayload(approval: ApprovalRequest): Promise<{
         }
 
         // Format HTML post for Telegram Channel
+        const privateJob = ["PRIVATE_JOB", "IT_PRIVATE", "PRIVATE", "PRIVATE_JOBS"].includes(String(job.category || "").toUpperCase());
+        const channel = privateJob ? await getJobChannel(job) : payload?.channel || "@india102210";
+        if (!channel) return { success: false, message: "Private Jobs channel is not linked." };
         const postHtml = formatJobTelegramPost(job);
         const sendRes = await sendTelegramChannelPost(postHtml, {
-          customChannel: payload?.channel || "@india102210"
+          customChannel: channel
         });
 
         if (!sendRes.success) {
@@ -629,7 +633,7 @@ async function executeApprovalPayload(approval: ApprovalRequest): Promise<{
 
         return {
           success: true,
-          message: `Broadcasted to Telegram Channel @india102210 (Message ID: #${sendRes.details?.messageId || "OK"})`
+          message: `Broadcasted to Telegram Channel ${channel} (Message ID: #${sendRes.details?.messageId || "OK"})`
         };
       }
 

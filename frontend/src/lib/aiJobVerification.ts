@@ -14,6 +14,7 @@ import {
 } from "./telegramManager";
 import { dbStore, initialJobs } from "./data";
 import { enqueueVerifiedJob } from "./jobQueue";
+import { getJobChannel } from "./telegramChannels";
 
 export type JobVerificationStatus =
   | "VERIFIED"
@@ -870,7 +871,7 @@ export async function processAndAutoPublishJob(
   options?: { forcePublishTest?: boolean; customChannel?: string; adminApproved?: boolean }
 ): Promise<AutoPublishResult> {
   const config = getAutoPublishConfig();
-  const targetChannel = options?.customChannel || config.targetChannel || process.env.TELEGRAM_CHANNEL_ID?.trim() || "";
+  const targetChannel = options?.customChannel || await getJobChannel(job);
 
   // Safety gate: Public channel publishing requires explicit administrator approval
   if (!options?.adminApproved && !options?.forcePublishTest) {
@@ -887,7 +888,7 @@ export async function processAndAutoPublishJob(
       published: false,
       jobId: job.id,
       status: "UNVERIFIABLE",
-      reasons: ["TELEGRAM_CHANNEL_ID is not configured in server environment variables."]
+      reasons: ["The Telegram channel for this job category is not linked. Configure it in Admin → Telegram Channels."]
     };
   }
 
