@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Role = "results" | "privateJobs";
-type Channel = { role: Role; configured: boolean; ok: boolean; title: string; reason: string };
+type Channel = { role: Role; configured: boolean; ok: boolean; title: string; reason: string; linkedAt?: string | null };
 const names: Record<Role, string> = { results: "Results & Dates", privateJobs: "Private Jobs" };
 
 export default function TelegramChannelsPage() {
@@ -18,7 +18,14 @@ export default function TelegramChannelsPage() {
     try {
       const res = await fetch("/api/admin/telegram/channels", { cache: "no-store" });
       if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Sign in as an administrator." : "Channel status unavailable.");
-      setChannels((await res.json()).channels);
+      const latest: Channel[] = (await res.json()).channels;
+      setChannels(latest);
+      setChallenge(current => {
+        if (!current) return null;
+        const linked = latest.find(channel => channel.role === current.role);
+        const startedAt = current.expiresAt - 15 * 60 * 1000;
+        return linked?.ok && linked.linkedAt && Date.parse(linked.linkedAt) >= startedAt ? null : current;
+      });
       setNotice("");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Channel status unavailable."); }
   }

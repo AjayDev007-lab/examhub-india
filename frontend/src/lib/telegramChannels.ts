@@ -30,6 +30,13 @@ export async function getLinkedChannel(role: TelegramChannelRole): Promise<strin
   return doc.exists ? normalizeTelegramChannel(String(doc.data()?.channelId || "")) : null;
 }
 
+export async function getChannelLinkedAt(role: TelegramChannelRole): Promise<string | null> {
+  const db = getFirestoreAdminDb();
+  if (!db) return null;
+  const doc = await db.collection(COLLECTION).doc(role).get();
+  return doc.exists ? String(doc.data()?.linkedAt || "") || null : null;
+}
+
 export async function checkChannelPosting(token: string, channelId: string) {
   if (!token) return { ok: false, title: "", reason: "Bot token is not configured" };
   try {

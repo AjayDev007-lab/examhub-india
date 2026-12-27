@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminAuthorization, unauthorizedResponse } from "@/lib/adminAuth";
 import { getSanitizedTelegramBotToken, setTelegramWebhookUrl } from "@/lib/telegramManager";
-import { checkChannelPosting, createChannelChallenge, getLinkedChannel, isChannelRole } from "@/lib/telegramChannels";
+import { checkChannelPosting, createChannelChallenge, getChannelLinkedAt, getLinkedChannel, isChannelRole } from "@/lib/telegramChannels";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     const token = getSanitizedTelegramBotToken();
     const channels = await Promise.all((["results", "privateJobs"] as const).map(async role => {
       const id = await getLinkedChannel(role);
-      return { role, configured: Boolean(id), ...(id ? await checkChannelPosting(token, id) : { ok: false, title: "", reason: "Not linked" }) };
+      return { role, configured: Boolean(id), linkedAt: await getChannelLinkedAt(role), ...(id ? await checkChannelPosting(token, id) : { ok: false, title: "", reason: "Not linked" }) };
     }));
     return NextResponse.json({ channels });
   } catch {
