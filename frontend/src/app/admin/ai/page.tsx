@@ -527,6 +527,7 @@ export default function AutonomousAIManagerPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Link href="/admin/platform-guardian" className="rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-blue-300 hover:bg-slate-800">Platform Guardian</Link>
             <Link href="/admin/telegram-channels" className="rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-blue-300 hover:bg-slate-800">Telegram Channels</Link>
             <button
               onClick={() => handleTriggerScan("HEALTH")}

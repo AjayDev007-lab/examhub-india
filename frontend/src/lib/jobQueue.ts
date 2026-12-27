@@ -17,6 +17,7 @@ import {
   TELEGRAM_PUBLIC_CHANNEL_ID
 } from "./telegramManager";
 import { dbStore } from "./data";
+import { formatTelegramDates } from "./telegramDates";
 
 export type DeliveryStatus =
   | "PENDING"
@@ -808,7 +809,7 @@ function formatJobPostHtml(job: any, locationCategory: string = "All India"): st
   const vacancies = job.vacancies_count || job.total_vacancies || null;
   const qual = escape(job.qualification || "Verify from official notification");
   const loc = escape(job.location || locationCategory);
-  const deadline = escape(job.application_end_date ? new Date(job.application_end_date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }) : "Verify from official notification");
+  const dateText = formatTelegramDates(job);
   const applyUrl = job.official_application_url || job.official_apply_url || "https://examhub-india.vercel.app/jobs";
   const pdfUrl = job.official_notification_pdf || null;
 
@@ -818,7 +819,7 @@ function formatJobPostHtml(job: any, locationCategory: string = "All India"): st
   if (vacancies) msg += `👥 <b>Vacancies:</b> ${vacancies}\n`;
   msg += `🎓 <b>Qualification:</b> ${qual}\n`;
   msg += `📍 <b>Location:</b> ${loc} [${escape(locationCategory)}]\n`;
-  msg += `📅 <b>Last Date:</b> ${deadline} (23:59:59 IST)\n\n`;
+  if (dateText) msg += `${dateText}\n\n`;
   if (pdfUrl) msg += `📄 <b>Official PDF:</b> <a href="${pdfUrl}">View Gazette Notification</a>\n`;
   msg += `🔗 <b>Official Portal:</b> <a href="${applyUrl}">Apply Online Directly</a>\n\n`;
   msg += `🛡️ <i>Verified by ExamHub India AI Autonomous Guardian (5-Pillar Checked)</i>\n`;

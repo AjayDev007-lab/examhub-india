@@ -13,8 +13,10 @@ import {
 import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardianMonitoring";
 import { runGuardianScan } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
+import { runPlatformGuardian } from "@/lib/platformGuardian";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,12 +33,15 @@ export async function GET(req: NextRequest) {
     }
 
     // Run real-time full system health check & AI Guardian scan
-    const [health, guardianScan] = await Promise.all([
+    const [health, guardianScan, platformReport] = await Promise.all([
       runFullSystemHealthCheck(),
-      runGuardianScan("FULL").catch(() => null)
+      runGuardianScan("FULL").catch(() => null),
+      runPlatformGuardian().catch(() => null)
     ]);
 
-    const reportText = formatDailyHealthReport(health);
+    const reportText = formatDailyHealthReport(health) + (platformReport
+      ? `\n\n<b>Platform Guardian</b> · ${platformReport.state}\n${platformReport.checks.filter(c => c.state !== "OK").map(c => `• ${c.area}: ${c.state}`).join("\n") || "All configured checks passed."}`
+      : "\n\n<b>Platform Guardian</b> · Report unavailable; check Firestore and runtime logs.");
     const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "HTML" });
 
     // Record audit log
@@ -60,6 +65,7 @@ export async function GET(req: NextRequest) {
       chatId: TELEGRAM_DEFAULT_ADMIN_CHAT_ID,
       deliveryStatus: sendRes.status,
       overallStatus: health.overallStatus,
+      platformGuardianStatus: platformReport?.state || "UNAVAILABLE",
       metrics: {
         website: health.overallStatus,
         bot: health.telegramBot.status,

@@ -15,6 +15,7 @@ import {
 import { dbStore, initialJobs } from "./data";
 import { enqueueVerifiedJob } from "./jobQueue";
 import { getJobChannel } from "./telegramChannels";
+import { formatTelegramDates } from "./telegramDates";
 
 export type JobVerificationStatus =
   | "VERIFIED"
@@ -823,13 +824,7 @@ export function formatVerifiedJobTelegramAlert(job: any, evidence?: any): string
   const experience = escape(job.experience_required || job.experience || "Fresher / As per norms");
   const salary = job.salary_range ? escape(job.salary_range) : "As per official notification rules";
 
-  const startDateStr = job.application_start_date
-    ? new Date(job.application_start_date).toLocaleDateString("en-IN")
-    : "Currently Open";
-
-  const lastDateStr = job.application_end_date
-    ? new Date(job.application_end_date).toLocaleDateString("en-IN")
-    : "Refer Official Notification";
+  const dateText = formatTelegramDates(job);
 
   const notifUrl = job.official_notification_pdf || job.official_notification_pdf_url || job.official_application_url || "https://examhub-india.vercel.app/jobs";
   const applyUrl = job.official_application_url || job.official_apply_url || notifUrl;
@@ -843,8 +838,7 @@ export function formatVerifiedJobTelegramAlert(job: any, evidence?: any): string
     `🎓 <b>Qualification:</b> ${qualification}\n` +
     `⏳ <b>Experience:</b> ${experience}\n` +
     `💰 <b>Salary:</b> ${salary}\n` +
-    `📅 <b>Application Start Date:</b> ${startDateStr}\n` +
-    `⏰ <b>Last Date:</b> ${lastDateStr}\n\n` +
+    (dateText ? `${dateText}\n\n` : "") +
     `📄 <b>Official Notification:</b>\n<a href="${notifUrl}">${notifUrl}</a>\n\n` +
     `🔗 <b>Apply Online:</b>\n<a href="${applyUrl}">${applyUrl}</a>\n\n` +
     `✅ <b>Verification Status:</b> <b>VERIFIED</b>\n` +

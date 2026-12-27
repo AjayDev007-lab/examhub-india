@@ -833,7 +833,7 @@ export async function runAutomatedJobDiscovery(options?: {
         ? await saveJobForReview(newJob) : false;
       let notificationOutcome: "SENT" | "SKIPPED" | "FAILED" = "SKIPPED";
       if (saved && adminNotificationsSent < 5) {
-        notificationOutcome = await notifyAdminOfVerifiedJob(item);
+        notificationOutcome = await notifyAdminOfVerifiedJob(item, saved);
         if (notificationOutcome === "SENT") adminNotificationsSent++;
         else if (notificationOutcome === "FAILED") adminNotificationsFailed++;
         else adminNotificationsSkipped++;

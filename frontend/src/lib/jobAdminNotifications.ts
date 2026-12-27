@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
 import { getFirestoreAdminDb } from "./firebaseAdmin";
-import { getTelegramConfig, sendTelegramAdminAlert } from "./telegramManager";
+import { getTelegramConfig, sendTelegramInteractiveApproval } from "./telegramManager";
 
 type JobAlert = {
   title: string;
@@ -10,6 +9,7 @@ type JobAlert = {
   location: string;
   vacancies_count: number | null;
   salary_range?: string;
+  application_start_date?: string | null;
   application_end_date: string | null;
   official_notification_url: string;
   official_application_url: string;
@@ -25,7 +25,7 @@ export function formatAdminJobAlert(job: JobAlert): string {
     `Experience: ${job.experience_required || "See official notice"}`,
     `Vacancies: ${job.vacancies_count ?? "See official notice"}`,
     ...(job.salary_range ? [`Salary: ${job.salary_range}`] : []),
-    `Last date: ${job.application_end_date || "See official notice"}`,
+    `Application dates: ${job.application_start_date || "See official notice"} to ${job.application_end_date || "See official notice"}`,
     `Official notice: ${job.official_notification_url}`,
     `Apply: ${job.official_application_url}`,
     "Review and approve: https://examhub-india.vercel.app/admin/job-review",
@@ -33,14 +33,12 @@ export function formatAdminJobAlert(job: JobAlert): string {
   return lines.join("\n").slice(0, 3900);
 }
 
-export async function notifyAdminOfVerifiedJob(job: JobAlert): Promise<"SENT" | "SKIPPED" | "FAILED"> {
+export async function notifyAdminOfVerifiedJob(job: JobAlert, proposalId: string): Promise<"SENT" | "SKIPPED" | "FAILED"> {
   if (!getTelegramConfig().isEnabled) return "SKIPPED";
   const db = getFirestoreAdminDb();
   if (!db) return "SKIPPED";
-  const key = createHash("sha256").update(JSON.stringify([
-    job.organization_name.trim().toLowerCase(), job.title.trim().toLowerCase(),
-    job.official_notification_url, job.application_end_date,
-  ])).digest("hex");
+  if (!/^[a-f0-9]{64}$/.test(proposalId)) return "FAILED";
+  const key = proposalId;
   const ref = db.collection("telegram_admin_job_notifications").doc(key);
   try {
     const claimed = await db.runTransaction(async (tx) => {
@@ -51,7 +49,10 @@ export async function notifyAdminOfVerifiedJob(job: JobAlert): Promise<"SENT" | 
       return true;
     });
     if (!claimed) return "SKIPPED";
-    const delivery = await sendTelegramAdminAlert(formatAdminJobAlert(job), { parseMode: "NONE" });
+    const htmlText = formatAdminJobAlert(job).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const delivery = await sendTelegramInteractiveApproval({
+      htmlText, kind: "job_review", approvalId: Buffer.from(proposalId, "hex").toString("base64url")
+    });
     await ref.set({
       status: delivery.success ? "SENT" : "FAILED",
       retryAfterMs: delivery.success ? 0 : Date.now() + 15 * 60_000,

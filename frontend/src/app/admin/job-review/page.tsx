@@ -23,12 +23,12 @@ export default function JobReviewPage() {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  async function approve(id: string) {
-    if (!window.confirm("Approve this job for channel publication?")) return;
+  async function review(id: string, decision: "APPROVE" | "REJECT") {
+    if (!window.confirm(decision === "APPROVE" ? "Approve this job for channel publication?" : "Reject this job?")) return;
     setBusy(true); setNotice("");
     try {
-      const data = await fetchApi("/api/admin/job-review", { method: "POST", body: JSON.stringify({ id }) });
-      setNotice(data.success ? "Channel publication confirmed." : "Publication was not confirmed. Check the publishing queue.");
+      const data = await fetchApi("/api/admin/job-review", { method: "POST", body: JSON.stringify({ id, decision }) });
+      setNotice(data.success ? (decision === "APPROVE" ? "Channel publication confirmed." : "Job rejected.") : data.message || "Review was not confirmed.");
     } catch { setNotice("Publication was not confirmed. Check the publishing queue."); }
     finally { setBusy(false); await load(); }
   }
@@ -43,7 +43,8 @@ export default function JobReviewPage() {
       <h2 className="text-lg font-bold">{job.title}</h2><p>{job.organization_name}</p>
       <p>Qualification: {job.qualification || "See notice"}</p><p>Deadline: {job.application_end_date || "See notice"}</p>
       {job.official_notification_url && <a className="text-blue-400 underline" href={job.official_notification_url} target="_blank" rel="noreferrer">Official notice</a>}
-      <div><button disabled={busy} onClick={() => void approve(id)} className="rounded-lg bg-blue-600 px-4 py-2 disabled:opacity-50">Approve and publish</button></div>
+      <div className="flex gap-2"><button disabled={busy} onClick={() => void review(id, "APPROVE")} className="rounded-lg bg-blue-600 px-4 py-2 disabled:opacity-50">Approve and publish</button>
+      <button disabled={busy} onClick={() => void review(id, "REJECT")} className="rounded-lg bg-red-700 px-4 py-2 disabled:opacity-50">Reject</button></div>
     </article>)}
   </section></main>;
 }

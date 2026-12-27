@@ -1,3 +1,4 @@
+import { formatTelegramDates } from "./telegramDates";
 // ============================================================================
 // EXAMHUB INDIA — AI GUARDIAN TELEGRAM INTEGRATION ENGINE
 // Private Administrative Telemetry, Health Audits & Incident Notifications
@@ -661,7 +662,7 @@ export function formatJobTelegramPost(job: any): string {
   const vacancies = job.total_vacancies || job.vacancies_count || null;
   const qualification = escapeHtml(job.qualification || job.educational_qualification || "Verify from official notification");
   const location = escapeHtml(job.job_location || job.location || "All India");
-  const lastDate = escapeHtml(job.last_date_to_apply || job.application_end_date || "Verify from official notification");
+  const dateText = formatTelegramDates(job);
   const details = escapeHtml(job.description || job.summary || job.short_description || `Official recruitment notification released by ${org}.`);
   const applyUrl = job.official_application_url || job.official_apply_url || job.officialCareerUrl || `https://examhub-india.vercel.app/jobs/${job.slug || job.id}`;
   const pdfUrl = job.official_notification_pdf || job.official_notification_pdf_url || null;
@@ -675,7 +676,7 @@ export function formatJobTelegramPost(job: any): string {
   }
   post += `🎓 <b>Qualification:</b> ${qualification}\n\n`;
   post += `📍 <b>Location:</b> ${location}\n\n`;
-  post += `📅 <b>Last Date:</b> ${lastDate}\n\n`;
+  if (dateText) post += `${dateText}\n\n`;
   post += `📝 <b>Details:</b>\n${details}\n\n`;
   post += `🔗 <b>Official Notification:</b>\n${officialLink}\n\n`;
   post += `🌐 <b>ExamHub India:</b>\nhttps://examhub-india.vercel.app`;
@@ -836,6 +837,7 @@ export function generateTelegramWeeklySummary(metrics: {
 export async function sendTelegramInteractiveApproval(params: {
   htmlText: string;
   approvalId: string;
+  kind?: "job_review";
   customToken?: string;
   customChatId?: string;
 }): Promise<{
@@ -858,8 +860,8 @@ export async function sendTelegramInteractiveApproval(params: {
   // We use "appr_" + id and "rejc_" + id.
   const inlineKeyboard = [
     [
-      { text: "🟢 APPROVE", callback_data: `appr_${params.approvalId}` },
-      { text: "🔴 REJECT", callback_data: `rejc_${params.approvalId}` }
+      { text: "🟢 APPROVE", callback_data: `${params.kind === "job_review" ? "jyes_" : "appr_"}${params.approvalId}` },
+      { text: "🔴 REJECT", callback_data: `${params.kind === "job_review" ? "jno_" : "rejc_"}${params.approvalId}` }
     ]
   ];
 

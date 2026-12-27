@@ -4,6 +4,7 @@ import { getBackendUrl } from "@/lib/backendUrl";
 import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 import { getLinkedChannel } from "@/lib/telegramChannels";
 import { sendTelegramChannelPost } from "@/lib/telegramManager";
+import { formatTelegramDates } from "@/lib/telegramDates";
 
 export const dynamic = "force-dynamic";
 const categories = ["RESULT", "SCHOOL_RESULT", "EXAM", "ADMIT_CARD"];
@@ -53,7 +54,8 @@ export async function POST(request: NextRequest) {
     });
     if (!reserved) return NextResponse.json({ error: "Delivery already recorded. Review its status before retrying." }, { status: 409 });
     const source = update.official_notification_url || update.source_url;
-    const text = `<b>ExamHub India — ${escapeHtml(update.category)}</b>\n\n<b>${escapeHtml(update.title)}</b>\n${escapeHtml(update.organization)}\n\nOfficial notice: ${escapeHtml(source)}`;
+    const dateText = formatTelegramDates(update);
+    const text = `<b>ExamHub India — ${escapeHtml(update.category)}</b>\n\n<b>${escapeHtml(update.title)}</b>\n${escapeHtml(update.organization)}${dateText ? `\n\n${dateText}` : ""}\n\nOfficial notice: ${escapeHtml(source)}`;
     const sent = await sendTelegramChannelPost(text, { customChannel: channel });
     await ref.update({ status: sent.success ? "SENT" : "UNCONFIRMED", messageId: sent.details?.messageId || null, updatedAt: new Date().toISOString() });
     return NextResponse.json({ success: sent.success, status: sent.success ? "SENT" : "UNCONFIRMED" }, { status: sent.success ? 200 : 502 });

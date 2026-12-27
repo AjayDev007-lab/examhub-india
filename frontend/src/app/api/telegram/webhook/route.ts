@@ -37,6 +37,8 @@ import { dbStore } from "@/lib/data";
 import { timingSafeEqual } from "node:crypto";
 import { acceptChannelPost } from "@/lib/telegramChannels";
 import { getSanitizedTelegramBotToken } from "@/lib/telegramManager";
+import { getSanitizedAdminChatId } from "@/lib/telegramManager";
+import { decideJobReview } from "@/lib/jobReview";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +87,25 @@ export async function POST(req: NextRequest) {
       }
 
       const adminLabel = `@${sender.username || "AJ4Y2"} (${sender.id})`;
+
+      if (data.startsWith("jyes_") || data.startsWith("jno_")) {
+        // Job decisions must come from the configured admin's private chat.
+        const adminId = getSanitizedAdminChatId();
+        if (String(sender.id) !== adminId || String(cb.message?.chat?.id) !== adminId || cb.message?.chat?.type !== "private") {
+          await answerTelegramCallbackQuery({ callbackQueryId: cb.id, text: "Unauthorized.", showAlert: true });
+          return NextResponse.json({ ok: true, reason: "unauthorized_job_review" });
+        }
+        const approve = data.startsWith("jyes_");
+        const encoded = data.slice(approve ? 5 : 4);
+        if (!/^[A-Za-z0-9_-]{43}$/.test(encoded)) {
+          await answerTelegramCallbackQuery({ callbackQueryId: cb.id, text: "Invalid proposal.", showAlert: true });
+          return NextResponse.json({ ok: true, reason: "invalid_job_review" });
+        }
+        const id = Buffer.from(encoded, "base64url").toString("hex");
+        const result = await decideJobReview(id, approve ? "APPROVE" : "REJECT", `TELEGRAM_ADMIN_${adminId}`);
+        await answerTelegramCallbackQuery({ callbackQueryId: cb.id, text: result.message.slice(0, 190), showAlert: !result.success });
+        return NextResponse.json({ ok: true, action: approve ? "JOB_APPROVAL" : "JOB_REJECTION", result });
+      }
 
       if (data.startsWith("appr_")) {
         const approvalId = data.replace(/^appr_/, "");
