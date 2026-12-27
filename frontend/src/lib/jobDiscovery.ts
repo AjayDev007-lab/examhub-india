@@ -345,7 +345,8 @@ async function fetchTnpscLiveNotifications(): Promise<{ jobs: DiscoveredOpportun
   try {
     const res = await fetch("https://www.tnpsc.gov.in/english/Notification1.aspx", {
       headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(25000),
+      cache: "no-store"
     });
     if (!res.ok) {
       return { jobs: [], error: `TNPSC HTTP ${res.status}`, status: res.status };
@@ -396,7 +397,7 @@ async function fetchTnpscLiveNotifications(): Promise<{ jobs: DiscoveredOpportun
             application_end_date: endDateObj.iso,
             closing_time_ist: endDateObj.timeIst,
             timezone: "Asia/Kolkata",
-            official_notification_url: "https://www.tnpsc.gov.in/english/Notification1.aspx",
+            official_notification_url: directPdfUrl || "https://www.tnpsc.gov.in/english/Notification1.aspx",
             official_notification_pdf: directPdfUrl,
             official_application_url: "https://apply.tnpscexams.in",
             source_website_url: "https://www.tnpsc.gov.in/english/Notification1.aspx",
