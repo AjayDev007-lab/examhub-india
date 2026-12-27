@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { authBackendUrl } from "@/lib/authBackend";
 
 export type SessionRole = "student" | "admin";
 
@@ -8,14 +9,12 @@ export interface VerifiedSession {
   role: SessionRole;
 }
 
-const DEFAULT_JWT_SECRET = "examhub-india-production-jwt-security-key-min-32-chars-2026";
-
 function getJwtSecret(): string {
   const envSecret = process.env.SECRET_KEY;
   if (envSecret && envSecret.length >= 32) {
     return envSecret;
   }
-  return DEFAULT_JWT_SECRET;
+  return "";
 }
 
 function decodeBase64Url(value: string): Uint8Array | null {
@@ -41,6 +40,7 @@ function stringToBase64Url(str: string): string {
 
 export async function createSessionToken(payload: { id: number; email: string; role: SessionRole }): Promise<string> {
   const secret = getJwtSecret();
+  if (!secret) throw new Error("Session signing is not configured");
   const header = { alg: "HS256", typ: "JWT" };
   const exp = Math.floor(Date.now() / 1000) + 86400 * 7;
   const tokenPayload = {
@@ -68,7 +68,7 @@ export async function createSessionToken(payload: { id: number; email: string; r
 /** Verify the HS256 access tokens issued by FastAPI or Next.js edge auth. Never trust role cookies. */
 export async function verifySessionToken(token: string | undefined, role?: SessionRole): Promise<VerifiedSession | null> {
   const secret = getJwtSecret();
-  if (!token || !secret || secret.length < 32) return null;
+  if (!token || token.length > 8192) return null;
 
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -87,13 +87,27 @@ export async function verifySessionToken(token: string | undefined, role?: Sessi
     if (!Number.isSafeInteger(Number(payload.sub)) || Number(payload.sub) < 1) return null;
     if (typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) return null;
 
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${headerPart}.${payloadPart}`)));
-    if (expected.length !== signature.length) return null;
-    let difference = 0;
-    for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ signature[i];
-    if (difference !== 0) return null;
-    return { id: Number(payload.sub), email: String(payload.email || ""), role: payload.type };
+    if (secret) {
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${headerPart}.${payloadPart}`)));
+      if (expected.length === signature.length) {
+        let difference = 0;
+        for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ signature[i];
+        if (difference === 0) return { id: Number(payload.sub), email: String(payload.email || ""), role: payload.type };
+      }
+    }
+    // The token's unverified role selects the endpoint only. The API verifies
+    // the signature and active account before any session is accepted.
+    const endpoint = payload.type === "admin" ? "/api/admin/me" : "/api/auth/me";
+    const response = await fetch(`${authBackendUrl()}${endpoint}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    if (Number(user.id) !== Number(payload.sub) || String(user.email).toLowerCase() !== String(payload.email).toLowerCase()) return null;
+    return { id: Number(user.id), email: String(user.email), role: payload.type };
   } catch {
     return null;
   }

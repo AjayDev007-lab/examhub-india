@@ -18,7 +18,14 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     let errorDetail = `Request failed with status ${res.status}`;
     try {
       const errJson = await res.json();
-      errorDetail = errJson.detail || errJson.error || errorDetail;
+      const detail = errJson.detail ?? errJson.error;
+      if (typeof detail === "string") errorDetail = detail;
+      else if (Array.isArray(detail)) {
+        const messages = detail.map((item: { msg?: unknown }) =>
+          typeof item?.msg === "string" ? item.msg : ""
+        ).filter(Boolean);
+        if (messages.length) errorDetail = messages.join(" ");
+      }
     } catch (_) {}
     throw new Error(errorDetail);
   }
