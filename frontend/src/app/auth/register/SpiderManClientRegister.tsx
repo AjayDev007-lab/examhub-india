@@ -11,7 +11,7 @@ import {
 import { fetchApi } from "@/lib/api";
 import { auth } from "@/lib/firebase";
 import { exchangeFirebaseIdentity, registerFirebaseIdentity } from "@/lib/firebaseSession";
-import { isFirebaseConfigured } from "@/lib/firebase";
+import { formatFirebaseAuthError, isFirebaseConfigured } from "@/lib/firebase";
 import SpiderManLive3DCanvas, { SpiderManActionState } from "@/components/SpiderManLive3DCanvas";
 import { soundEngine } from "@/lib/spidermanAudio";
 
@@ -131,6 +131,14 @@ export default function SpiderManClientRegister() {
       setSpiderAction("error");
       return;
     }
+    let mobileClean = mobile.trim().replace(/[\s-]/g, "");
+    if (mobileClean.startsWith("+91")) mobileClean = mobileClean.slice(3);
+    else if (mobileClean.startsWith("0091")) mobileClean = mobileClean.slice(4);
+    if (mobileClean && !/^[6-9]\d{9}$/.test(mobileClean)) {
+      setErrorMsg("Enter a valid 10-digit Indian mobile number, with or without +91.");
+      setSpiderAction("error");
+      return;
+    }
     if (!termsAccepted) {
       setErrorMsg("Please agree to the Terms of Service and Privacy Policy");
       setSpiderAction("error");
@@ -151,7 +159,7 @@ export default function SpiderManClientRegister() {
         body: JSON.stringify({
           full_name: fullName.trim(),
           email: emailClean,
-          mobile: mobile.trim() || undefined,
+          mobile: mobileClean || undefined,
           password,
           password_confirm: confirmPassword,
         }),
@@ -162,7 +170,9 @@ export default function SpiderManClientRegister() {
       setSpiderAction("celebrate");
       setTimeout(() => { window.location.href = "/dashboard"; }, 1400);
     } catch (err: any) {
-      setErrorMsg(err.message || "Registration failed. An account with this email may already exist.");
+      setErrorMsg(typeof err?.code === "string" && err.code.startsWith("auth/")
+        ? formatFirebaseAuthError(err)
+        : typeof err?.message === "string" ? err.message : "Registration failed. Please try again.");
       setSpiderAction("error");
     } finally {
       setLoading(false);

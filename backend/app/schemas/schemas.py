@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -9,6 +9,20 @@ class UserRegister(BaseModel):
     mobile: Optional[str] = Field(None, pattern=r"^[6-9]\d{9}$")
     password: str = Field(..., min_length=8)
     password_confirm: str = Field(..., min_length=8)
+
+    @field_validator("mobile", mode="before")
+    @classmethod
+    def normalize_mobile(cls, value):
+        if value is None or not isinstance(value, str):
+            return value
+        number = value.strip().replace(" ", "").replace("-", "")
+        if not number:
+            return None
+        if number.startswith("+91"):
+            number = number[3:]
+        elif number.startswith("0091"):
+            number = number[4:]
+        return number
 
 class UserLogin(BaseModel):
     email: EmailStr
