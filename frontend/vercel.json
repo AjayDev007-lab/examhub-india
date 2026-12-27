@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "functions": {
+    "src/app/api/admin/auto-publishing/route.ts": { "regions": ["bom1"] },
+    "src/app/api/admin/job-discovery/route.ts": { "regions": ["bom1"] },
+    "src/app/api/cron/job-discovery/route.ts": { "regions": ["bom1"] }
+  },
   "crons": [
     {
       "path": "/api/cron/job-discovery",

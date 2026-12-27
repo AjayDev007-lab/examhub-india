@@ -32,7 +32,6 @@ import {
 } from "@/lib/historicalExpiredArchive";
 
 export const dynamic = "force-dynamic";
-export const preferredRegion = "bom1";
 export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {

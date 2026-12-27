@@ -11,7 +11,6 @@ import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
 import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 
 export const dynamic = "force-dynamic";
-export const preferredRegion = "bom1";
 export const maxDuration = 60; // 60s execution window for Next.js route
 
 const DISCOVERY_LOCK_DOC = "job_discovery_lock";
