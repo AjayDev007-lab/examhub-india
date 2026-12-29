@@ -1,25 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/backendProxy";
-import { getBackendUrl } from "@/lib/backendUrl";
+import { verifiedUpdates } from "@/lib/telegramResultFeed";
 import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 import { getLinkedChannel } from "@/lib/telegramChannels";
 import { sendTelegramChannelPost } from "@/lib/telegramManager";
 import { formatTelegramDates } from "@/lib/telegramDates";
 
 export const dynamic = "force-dynamic";
-const categories = ["RESULT", "SCHOOL_RESULT", "EXAM", "ADMIT_CARD"];
 const escapeHtml = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-async function verifiedUpdates(): Promise<any[]> {
-  const base = getBackendUrl().replace(/\/+$/, "");
-  const groups = await Promise.all(categories.map(async category => {
-    const response = await fetch(`${base}/api/updates?category=${category}&limit=100`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
-    if (!response.ok) throw new Error("Updates unavailable");
-    const data = await response.json();
-    return Array.isArray(data.updates) ? data.updates : [];
-  }));
-  return groups.flat().filter(u => u.is_officially_verified === true && u.verification_badge === "OFFICIALLY_VERIFIED" && /^https:\/\//i.test(u.official_notification_url || u.source_url || ""));
-}
 
 export async function GET(request: NextRequest) {
   const unauthorized = await requireAdminSession(request);

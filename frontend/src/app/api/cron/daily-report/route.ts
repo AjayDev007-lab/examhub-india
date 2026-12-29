@@ -14,6 +14,8 @@ import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardia
 import { runGuardianScan } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
 import { runPlatformGuardian } from "@/lib/platformGuardian";
+import { retryApprovedJobDeliveries } from "@/lib/jobQueue";
+import { countPendingResultReviews } from "@/lib/telegramResultFeed";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -33,16 +35,24 @@ export async function GET(req: NextRequest) {
     }
 
     // Run real-time full system health check & AI Guardian scan
-    const [health, guardianScan, platformReport] = await Promise.all([
+    const [health, guardianScan, platformReport, pendingResults, approvedRetries] = await Promise.all([
       runFullSystemHealthCheck(),
       runGuardianScan("FULL").catch(() => null),
-      runPlatformGuardian().catch(() => null)
+      runPlatformGuardian().catch(() => null),
+      countPendingResultReviews().catch(() => null),
+      retryApprovedJobDeliveries(2).catch(() => null)
     ]);
 
     const reportText = formatDailyHealthReport(health) + (platformReport
       ? `\n\n<b>Platform Guardian</b> · ${platformReport.state}\n${platformReport.checks.filter(c => c.state !== "OK").map(c => `• ${c.area}: ${c.state}`).join("\n") || "All configured checks passed."}`
       : "\n\n<b>Platform Guardian</b> · Report unavailable; check Firestore and runtime logs.");
-    const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "HTML" });
+    const resultReminder = pendingResults === null
+      ? "\n\n<b>Results review</b> · Feed unavailable"
+      : `\n\n<b>Results review</b> · ${pendingResults} verified notices awaiting review\nhttps://examhub-india.vercel.app/admin/telegram-channels`;
+    const retrySummary = approvedRetries
+      ? `\n<b>Approved job retries</b> · ${approvedRetries.sent} sent / ${approvedRetries.processed} processed`
+      : "\n<b>Approved job retries</b> · Unavailable";
+    const sendRes = await sendTelegramAdminAlert(reportText + resultReminder + retrySummary, { parseMode: "HTML" });
 
     // Record audit log
     if (dbStore.auditLogs) {
@@ -66,6 +76,8 @@ export async function GET(req: NextRequest) {
       deliveryStatus: sendRes.status,
       overallStatus: health.overallStatus,
       platformGuardianStatus: platformReport?.state || "UNAVAILABLE",
+      pendingResultReviews: pendingResults,
+      approvedJobRetries: approvedRetries,
       metrics: {
         website: health.overallStatus,
         bot: health.telegramBot.status,

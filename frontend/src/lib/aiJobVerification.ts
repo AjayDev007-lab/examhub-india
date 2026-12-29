@@ -862,7 +862,7 @@ export interface AutoPublishResult {
 
 export async function processAndAutoPublishJob(
   job: any,
-  options?: { forcePublishTest?: boolean; customChannel?: string; adminApproved?: boolean }
+  options?: { forcePublishTest?: boolean; customChannel?: string; adminApproved?: boolean; approvalReviewId?: string }
 ): Promise<AutoPublishResult> {
   const config = getAutoPublishConfig();
   const targetChannel = options?.customChannel || await getJobChannel(job);
@@ -994,6 +994,7 @@ export async function processAndAutoPublishJob(
     const enqueueRes = await enqueueVerifiedJob(job, {
       customChannel: targetChannel,
       forceImmediate: true,
+      approvalReviewId: options?.adminApproved ? options.approvalReviewId : undefined,
       locationCategory: verification.evidence.locationCategory
     });
 

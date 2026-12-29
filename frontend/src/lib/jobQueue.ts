@@ -63,6 +63,7 @@ export interface JobQueueItem {
   currentAttemptId?: string | null;
   dispatchStartedAt?: string | null;
   isUncertain?: boolean;
+  approvalReviewId?: string;
   auditHistory?: QueueAuditEntry[];
 }
 
@@ -249,6 +250,7 @@ export async function enqueueVerifiedJob(
   options?: {
     customChannel?: string;
     forceImmediate?: boolean;
+    approvalReviewId?: string;
     locationCategory?: string;
   }
 ): Promise<{
@@ -368,6 +370,7 @@ export async function enqueueVerifiedJob(
     telegramMessageId: null,
     channel: targetChannel,
     jobData: job,
+    ...(options?.approvalReviewId ? { approvalReviewId: options.approvalReviewId } : {}),
     createdAt: nowIso,
     updatedAt: nowIso,
     completedAt: null,
@@ -1123,4 +1126,30 @@ export async function migrateJobsToFirestore(
   }
 
   return { migratedCount, skippedDuplicates, skippedExpired, errors };
+}
+
+/** Retry only deliveries tied to an explicit administrator review. */
+export async function retryApprovedJobDeliveries(limit = 2) {
+  const db = getFirestoreAdminDb();
+  if (!db) throw new Error("Delivery storage unavailable");
+  const snapshot = await db.collection(QUEUE_COLLECTION)
+    .where("status", "in", ["PENDING", "RETRYING", "RATE_LIMITED"]).limit(100).get();
+  let processed = 0;
+  let sent = 0;
+  for (const doc of snapshot.docs) {
+    if (processed >= limit) break;
+    const item = doc.data() as JobQueueItem;
+    if (!item.approvalReviewId || !/^[a-f0-9]{64}$/.test(item.approvalReviewId)) continue;
+    if (item.nextRetryAt && Date.parse(item.nextRetryAt) > Date.now()) continue;
+    const reviewRef = db.collection("job_review_proposals").doc(item.approvalReviewId);
+    const review = await reviewRef.get();
+    if (!review.exists || !["APPROVING", "REVIEW_REQUIRED"].includes(review.data()?.status)) continue;
+    processed++;
+    const result = await processQueueItem(item);
+    if (result.status === "SENT" && result.success) {
+      sent++;
+      await reviewRef.update({ status: "PUBLISHED", deliveryMessageId: result.messageId ?? null, deliveredAt: new Date().toISOString() });
+    }
+  }
+  return { processed, sent };
 }

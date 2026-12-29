@@ -37,7 +37,7 @@ export async function decideJobReview(id: string, decision: "APPROVE" | "REJECT"
   if (decision === "REJECT") return { success: true, message: "Job rejected." };
   try {
     const { processAndAutoPublishJob } = await import("./aiJobVerification");
-    const result = await processAndAutoPublishJob(job, { adminApproved: true });
+    const result = await processAndAutoPublishJob(job, { adminApproved: true, approvalReviewId: id });
     await ref.update({ status: result.published ? "PUBLISHED" : "REVIEW_REQUIRED", result: JSON.parse(JSON.stringify(result)) });
     return { success: result.published, message: result.published ? "Job published." : result.reasons.join(" "), result };
   } catch {
