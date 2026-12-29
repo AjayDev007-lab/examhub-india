@@ -15,7 +15,28 @@ import {
   TELEGRAM_PUBLIC_CHANNEL_ID
 } from "@/lib/telegramManager";
 import { getAllApprovals, getPendingApprovals } from "@/lib/approvalManager";
-import { dbStore } from "@/lib/data";
+import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
+import { normalizeTelegramChannel } from "@/lib/telegramChannels";
+
+async function getChannelDeliverySummary(destination: string) {
+  const db = getFirestoreAdminDb();
+  const channel = normalizeTelegramChannel(destination);
+  if (!db || !channel) return null;
+  try {
+    const snapshot = await db.collection("telegram_publishing_queue").where("channel", "==", channel).get();
+    const items = snapshot.docs.map(doc => doc.data());
+    const sent = items.filter(item => item.status === "SENT");
+    const pending = items.filter(item => ["PENDING", "RETRYING", "RATE_LIMITED", "DISPATCHING"].includes(item.status));
+    const latest = sent.filter(item => item.completedAt).sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))[0];
+    return {
+      publishedJobsCount: sent.length,
+      pendingJobsCount: pending.length,
+      failedJobsCount: items.filter(item => item.status === "FAILED").length,
+      lastTelegramMessageId: latest?.telegramMessageId ?? null,
+      lastPublishingAttempt: latest?.completedAt ?? null
+    };
+  } catch { return null; }
+}
 import { requireAdminSession } from "@/lib/backendProxy";
 
 export const dynamic = "force-dynamic";
@@ -69,12 +90,7 @@ export async function GET(request: NextRequest) {
   const expiredList = allApprovals.filter(a => a.status === "EXPIRED");
   const failedList = allApprovals.filter(a => a.status === "FAILED");
 
-  const jobs = dbStore.jobs || [];
-  const publishedJobs = jobs.filter((j: any) => j.telegram_posted);
-  const pendingJobs = jobs.filter((j: any) => !j.telegram_posted && j.status === "PUBLISHED");
-  const failedJobs = jobs.filter((j: any) => j.telegram_channel_status === "FAILED");
-
-  const lastPublishedJob = publishedJobs[0];
+  const delivery = await getChannelDeliverySummary(TELEGRAM_PUBLIC_CHANNEL_ID);
 
   return NextResponse.json({
     success: true,
@@ -106,12 +122,12 @@ export async function GET(request: NextRequest) {
     channel: {
       channelDestination: TELEGRAM_PUBLIC_CHANNEL_ID,
       botAdminPermissionStatus: channelAdminStatus,
-      lastPublishingAttempt: lastPublishedJob?.telegram_posted_at || "Recent",
-      lastSuccessfullyPublishedMessage: lastPublishedJob?.title || "RRB Technician Grade-I Notification",
-      lastTelegramMessageId: lastPublishedJob?.telegram_message_id || 5,
-      pendingJobsCount: pendingJobs.length,
-      publishedJobsCount: publishedJobs.length,
-      failedJobsCount: failedJobs.length
+      deliverySummaryAvailable: Boolean(delivery),
+      lastPublishingAttempt: delivery?.lastPublishingAttempt ?? null,
+      lastTelegramMessageId: delivery?.lastTelegramMessageId ?? null,
+      pendingJobsCount: delivery?.pendingJobsCount ?? null,
+      publishedJobsCount: delivery?.publishedJobsCount ?? null,
+      failedJobsCount: delivery?.failedJobsCount ?? null
     }
   });
 }

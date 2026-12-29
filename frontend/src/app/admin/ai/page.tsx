@@ -1625,9 +1625,9 @@ export default function AutonomousAIManagerPage() {
                 </div>
                 <div className="space-y-1.5 text-[11px]">
                   <div className="flex justify-between"><span className="text-slate-400">Destination:</span><a href="https://t.me/india102210" target="_blank" rel="noopener noreferrer" className="text-sky-400 font-mono hover:underline">@india102210</a></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Published Jobs:</span><span className="text-emerald-400 font-bold">{liveDiagnostics?.channel?.publishedJobsCount ?? 0}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Awaiting Approval:</span><span className="text-amber-300 font-bold">{liveDiagnostics?.channel?.pendingJobsCount ?? 0}</span></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Last Message ID:</span><span className="text-white font-mono">#{liveDiagnostics?.channel?.lastTelegramMessageId || 8}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Published Jobs:</span><span className="text-emerald-400 font-bold">{liveDiagnostics?.channel?.publishedJobsCount ?? "Unavailable"}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Queued Jobs:</span><span className="text-amber-300 font-bold">{liveDiagnostics?.channel?.pendingJobsCount ?? "Unavailable"}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Last Message ID:</span><span className="text-white font-mono">{liveDiagnostics?.channel?.lastTelegramMessageId ? "#" + liveDiagnostics.channel.lastTelegramMessageId : "Unknown"}</span></div>
                 </div>
               </div>
             </div>
