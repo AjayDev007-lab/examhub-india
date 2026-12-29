@@ -14,16 +14,22 @@ export async function verifiedUpdates(): Promise<any[]> {
 }
 
 
-export async function countPendingResultReviews(): Promise<number> {
+export async function getResultDeliveryStates(ids: number[]): Promise<Map<number, string>> {
   const db = getFirestoreAdminDb();
   if (!db) throw new Error("Review storage unavailable");
-  const updates = await verifiedUpdates();
-  const ids = [...new Set(updates.map(item => item.id).filter(id => Number.isSafeInteger(id) && id > 0))];
-  let pending = 0;
-  for (let i = 0; i < ids.length; i += 100) {
-    const refs = ids.slice(i, i + 100).map(id => db.collection("telegram_update_deliveries").doc(`results-${id}`));
+  const unique = [...new Set(ids.filter(id => Number.isSafeInteger(id) && id > 0))];
+  const states = new Map<number, string>();
+  for (let i = 0; i < unique.length; i += 100) {
+    const batch = unique.slice(i, i + 100);
+    const refs = batch.map(id => db.collection("telegram_update_deliveries").doc(`results-${id}`));
     const docs = await db.getAll(...refs);
-    pending += docs.filter(doc => !doc.exists).length;
+    docs.forEach((doc, index) => states.set(batch[index], doc.exists ? String(doc.data()?.status || "UNCONFIRMED") : "PENDING_REVIEW"));
   }
-  return pending;
+  return states;
+}
+
+export async function countPendingResultReviews(): Promise<number> {
+  const updates = await verifiedUpdates();
+  const states = await getResultDeliveryStates(updates.map(item => item.id));
+  return [...states.values()].filter(status => status === "PENDING_REVIEW").length;
 }

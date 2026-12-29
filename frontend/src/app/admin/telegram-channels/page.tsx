@@ -12,7 +12,7 @@ export default function TelegramChannelsPage() {
   const [challenge, setChallenge] = useState<{ role: Role; text: string; expiresAt: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [updates, setUpdates] = useState<{ id: number; title: string; organization: string; category: string; source: string }[]>([]);
+  const [updates, setUpdates] = useState<{ id: number; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
 
   async function refresh() {
     try {
@@ -29,7 +29,7 @@ export default function TelegramChannelsPage() {
       setNotice("");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Channel status unavailable."); }
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh().then(() => loadUpdates()); }, []);
 
   async function start(role: Role) {
     setBusy(true);
@@ -50,7 +50,8 @@ export default function TelegramChannelsPage() {
       if (!res.ok) throw new Error("Verified updates could not be loaded.");
       const items = (await res.json()).updates;
       setUpdates(items);
-      setNotice(items.length ? "Review the official notices before publishing." : "No verified results or exam updates are available.");
+      const pending = items.filter((item: { deliveryStatus: string }) => item.deliveryStatus === "PENDING_REVIEW").length;
+      setNotice(pending ? `${pending} verified notices awaiting review.` : "No new verified notices awaiting review.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Updates unavailable."); }
   }
 
@@ -92,7 +93,9 @@ export default function TelegramChannelsPage() {
       {updates.map(item => <article key={item.id} className="space-y-2 rounded-lg bg-slate-800 p-3">
         <p className="font-medium">{item.title}</p><p className="text-sm text-slate-300">{item.organization} · {item.category}</p>
         <a href={item.source} target="_blank" rel="noreferrer" className="text-sm text-blue-400">Review official notice</a>
-        <button disabled={busy} onClick={() => void publishUpdate(item.id)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>
+        {item.deliveryStatus === "PENDING_REVIEW"
+          ? <button disabled={busy} onClick={() => void publishUpdate(item.id)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>
+          : <p className="text-sm text-slate-300">Delivery status: {item.deliveryStatus === "SENT" ? "Sent" : "Unconfirmed — review before retrying"}</p>}
       </article>)}
     </section>
   </main>;

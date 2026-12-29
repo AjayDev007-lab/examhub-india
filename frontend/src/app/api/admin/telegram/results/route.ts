@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/backendProxy";
-import { verifiedUpdates } from "@/lib/telegramResultFeed";
+import { verifiedUpdates, getResultDeliveryStates } from "@/lib/telegramResultFeed";
 import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 import { getLinkedChannel } from "@/lib/telegramChannels";
 import { sendTelegramChannelPost } from "@/lib/telegramManager";
@@ -14,7 +14,12 @@ export async function GET(request: NextRequest) {
   if (unauthorized) return unauthorized;
   try {
     const updates = await verifiedUpdates();
-    return NextResponse.json({ updates: updates.map(u => ({ id: u.id, title: u.title, organization: u.organization, category: u.category, source: u.official_notification_url || u.source_url })) });
+    const states = await getResultDeliveryStates(updates.map(u => u.id));
+    return NextResponse.json({ updates: updates.map(u => ({
+      id: u.id, title: u.title, organization: u.organization, category: u.category,
+      source: u.official_notification_url || u.source_url,
+      deliveryStatus: states.get(u.id) || "UNCONFIRMED"
+    })) });
   } catch { return NextResponse.json({ error: "Verified updates unavailable" }, { status: 503 }); }
 }
 
