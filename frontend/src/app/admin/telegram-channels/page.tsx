@@ -12,7 +12,7 @@ export default function TelegramChannelsPage() {
   const [challenge, setChallenge] = useState<{ role: Role; text: string; expiresAt: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [updates, setUpdates] = useState<{ id: number; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
+  const [updates, setUpdates] = useState<{ id: number | string; noticeDate: string; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
 
   async function refresh() {
     try {
@@ -48,15 +48,15 @@ export default function TelegramChannelsPage() {
     try {
       const res = await fetch("/api/admin/telegram/results", { cache: "no-store" });
       if (!res.ok) throw new Error("Verified updates could not be loaded.");
-      const items = (await res.json()).updates;
+      const { updates: items, unavailable = [] } = await res.json();
       setUpdates(items);
       const pending = items.filter((item: { deliveryStatus: string }) => item.deliveryStatus === "PENDING_REVIEW").length;
-      setNotice(pending ? `${pending} verified notices awaiting review.` : "No new verified notices awaiting review.");
+      setNotice((pending ? `${pending} notices awaiting review.` : "No new notices awaiting review.") + (unavailable.length ? " Unavailable sources: " + unavailable.join(", ") : ""));
     } catch (error) { setNotice(error instanceof Error ? error.message : "Updates unavailable."); }
   }
 
-  async function publishUpdate(id: number) {
-    if (!window.confirm("Publish this verified notice to the linked Results channel?")) return;
+  async function publishUpdate(id: number | string) {
+    if (!window.confirm("Have you checked the official notice and dates? Publish to the linked Results channel?")) return;
     setBusy(true);
     try {
       const res = await fetch("/api/admin/telegram/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
@@ -88,10 +88,11 @@ export default function TelegramChannelsPage() {
     })}
     <button onClick={() => void refresh()} className="rounded-lg border border-slate-500 px-4 py-2">Refresh status</button>
     <section className="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-5">
-      <h2 className="text-lg font-semibold">Results publishing</h2>
-      <button onClick={() => void loadUpdates()} className="rounded-lg border border-slate-500 px-4 py-2">Load verified notices</button>
+      <h2 className="text-lg font-semibold">Results &amp; dates</h2>
+      <p>Review recent results and time-sensitive notices. Confirm the dates in the official document before publishing.</p>
+      <button onClick={() => void loadUpdates()} className="rounded-lg border border-slate-500 px-4 py-2">Refresh notices</button>
       {updates.map(item => <article key={item.id} className="space-y-2 rounded-lg bg-slate-800 p-3">
-        <p className="font-medium">{item.title}</p><p className="text-sm text-slate-300">{item.organization} · {item.category}</p>
+        <p className="font-medium">{item.title}</p><p className="text-sm text-slate-300">{item.organization} · {item.category} · Notice dated {item.noticeDate}</p>
         <a href={item.source} target="_blank" rel="noreferrer" className="text-sm text-blue-400">Review official notice</a>
         {item.deliveryStatus === "PENDING_REVIEW"
           ? <button disabled={busy} onClick={() => void publishUpdate(item.id)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>

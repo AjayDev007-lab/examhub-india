@@ -15,7 +15,7 @@ import { runGuardianScan } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
 import { runPlatformGuardian } from "@/lib/platformGuardian";
 import { retryApprovedJobDeliveries } from "@/lib/jobQueue";
-import { countPendingResultReviews } from "@/lib/telegramResultFeed";
+import { pendingResultSummary } from "@/lib/telegramResultFeed";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       runFullSystemHealthCheck(),
       runGuardianScan("FULL").catch(() => null),
       runPlatformGuardian().catch(() => null),
-      countPendingResultReviews().catch(() => null),
+      pendingResultSummary().catch(() => null),
       retryApprovedJobDeliveries(2).catch(() => null)
     ]);
 
@@ -52,8 +52,8 @@ export async function GET(req: NextRequest) {
       ...checks.filter(c => c.area === "Repeated problems").map(c => c.detail),
       "Jobs awaiting approval: " + counter("Jobs awaiting approval") + " · Queued: " + counter("Queued jobs"),
       "https://examhub-india.vercel.app/admin/job-review",
-      "Results awaiting review: " + (pendingResults ?? "unknown") + " · Check delivery: " + counter("Result deliveries needing review"),
-      "https://examhub-india.vercel.app/admin/telegram-channels",
+      pendingResults ?? "Results review unavailable",
+      "Result deliveries to check: " + counter("Result deliveries needing review"),
       "Approved retries sent: " + (approvedRetries ? approvedRetries.sent + "/" + approvedRetries.processed : "unknown"),
       "https://examhub-india.vercel.app/admin/auto-publishing",
       problems.length ? "Check: " + problems.join(", ") : platformReport ? "Checks passed" : "Checks unavailable",

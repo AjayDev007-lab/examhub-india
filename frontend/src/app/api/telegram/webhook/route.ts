@@ -1,3 +1,4 @@
+import { pendingResultSummary } from "@/lib/telegramResultFeed";
 import { formatPendingJobReviews } from "@/lib/pendingJobChat";
 import { callWebsiteAgent } from "@/lib/websiteAgent";
 // ============================================================================
@@ -186,6 +187,12 @@ export async function POST(req: NextRequest) {
       }
 
       const lowerText = text.toLowerCase();
+      if (lowerText === "/pendingresults") {
+        if (msg.chat?.type !== "private" || chatId !== String(sender.id)) return NextResponse.json({ ok: true });
+        const message = await pendingResultSummary().catch(() => "Results feed unavailable. Please try again shortly.");
+        await sendTelegramAdminAlert(message, { customChatId: chatId, parseMode: "NONE" });
+        return NextResponse.json({ ok: true });
+      }
       if (lowerText === "/pendingjobs") {
         const message = await formatPendingJobReviews();
         await sendTelegramAdminAlert(message, { customChatId: chatId, parseMode: "NONE" });
@@ -202,6 +209,7 @@ export async function POST(req: NextRequest) {
           `• \`/report\` — Daily health, traffic & candidate digest\n` +
           `• \`/weekly\` — Executive weekly performance summary\n` +
           `• \`/pending\` — List all actions awaiting your approval\n` +
+          "• /pendingresults — Review results and dates\n" +
           `• \`/jobs\` — Recent verified jobs & broadcast statistics\n` +
           `• \`/errors\` — Recent system errors & platform incidents\n` +
           `• \`/security\` — Threat defense status & quarantine log\n` +
