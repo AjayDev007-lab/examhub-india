@@ -69,15 +69,3 @@ export async function getResultDeliveryStates(ids: NoticeId[]): Promise<Map<Noti
   }
   return states;
 }
-
-export async function pendingResultSummary() {
-  const {updates, unavailable} = await resultFeed();
-  const states = await getResultDeliveryStates(updates.map(item => item.id));
-  const pending = updates.filter(item => states.get(item.id) === "PENDING_REVIEW");
-  return [
-    "Results & dates awaiting review: " + pending.length,
-    ...pending.slice(0,4).map(item => item.noticeDate + " · " + item.title.slice(0,130)),
-    ...(unavailable.length ? ["Unavailable: " + unavailable.join(", ")] : []),
-    "https://examhub-india.vercel.app/admin/telegram-channels"
-  ].join("\n");
-}

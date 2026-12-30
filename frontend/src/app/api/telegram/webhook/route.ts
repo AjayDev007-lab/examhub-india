@@ -1,4 +1,4 @@
-import { pendingResultSummary } from "@/lib/telegramResultFeed";
+import { pendingResultSummary, decideResult } from "@/lib/resultDecision";
 import { formatPendingJobReviews } from "@/lib/pendingJobChat";
 import { callWebsiteAgent } from "@/lib/websiteAgent";
 // ============================================================================
@@ -89,6 +89,20 @@ export async function POST(req: NextRequest) {
 
       const adminLabel = `@${sender.username || "AJ4Y2"} (${sender.id})`;
 
+      const decision = /^(ryes|rno)_([A-Za-z0-9_-]{43})$/.exec(data);
+      if (decision) {
+        const adminId = getSanitizedAdminChatId();
+        if (!adminId || String(sender.id) !== adminId || cb.message?.chat?.type !== "private" ||
+            String(cb.message.chat.id) !== adminId) {
+          await answerTelegramCallbackQuery({ callbackQueryId:cb.id, text:"Private admin chat required.", showAlert:true });
+          return NextResponse.json({ok:true});
+        }
+        await answerTelegramCallbackQuery({callbackQueryId:cb.id, text:"Checking the notice. I will reply here."});
+        const result = await decideResult(decision[2], decision[1] === "ryes");
+        await sendTelegramAdminAlert(result.message, {customChatId:adminId, parseMode:"NONE"});
+        return NextResponse.json({ok:true});
+      }
+
       if (data.startsWith("jyes_") || data.startsWith("jno_")) {
         // Job decisions must come from the configured admin's private chat.
         const adminId = getSanitizedAdminChatId();
@@ -103,8 +117,9 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: true, reason: "invalid_job_review" });
         }
         const id = Buffer.from(encoded, "base64url").toString("hex");
+        await answerTelegramCallbackQuery({callbackQueryId:cb.id, text:"Checking job. I will reply here."});
         const result = await decideJobReview(id, approve ? "APPROVE" : "REJECT", `TELEGRAM_ADMIN_${adminId}`);
-        await answerTelegramCallbackQuery({ callbackQueryId: cb.id, text: result.message.slice(0, 190), showAlert: !result.success });
+        await sendTelegramAdminAlert(result.message, {customChatId:adminId, parseMode:"NONE"});
         return NextResponse.json({ ok: true, action: approve ? "JOB_APPROVAL" : "JOB_REJECTION", result });
       }
 
@@ -189,8 +204,8 @@ export async function POST(req: NextRequest) {
       const lowerText = text.toLowerCase();
       if (lowerText === "/pendingresults") {
         if (msg.chat?.type !== "private" || chatId !== String(sender.id)) return NextResponse.json({ ok: true });
-        const message = await pendingResultSummary().catch(() => "Results feed unavailable. Please try again shortly.");
-        await sendTelegramAdminAlert(message, { customChatId: chatId, parseMode: "NONE" });
+        const summary = await pendingResultSummary().catch(() => null);
+        await sendTelegramAdminAlert(summary?.text || "Results feed unavailable. Please try again shortly.", { customChatId: chatId, parseMode: "NONE", replyMarkup:summary?.replyMarkup });
         return NextResponse.json({ ok: true });
       }
       if (lowerText === "/pendingjobs") {

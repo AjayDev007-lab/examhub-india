@@ -12,7 +12,8 @@ export default function TelegramChannelsPage() {
   const [challenge, setChallenge] = useState<{ role: Role; text: string; expiresAt: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [updates, setUpdates] = useState<{ id: number | string; noticeDate: string; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [updates, setUpdates] = useState<{ id: number | string; token: string | null; noticeDate: string; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
 
   async function refresh() {
     try {
@@ -45,6 +46,7 @@ export default function TelegramChannelsPage() {
   }
 
   async function loadUpdates() {
+    setConfirming(null);
     try {
       const res = await fetch("/api/admin/telegram/results", { cache: "no-store" });
       if (!res.ok) throw new Error("Verified updates could not be loaded.");
@@ -55,17 +57,16 @@ export default function TelegramChannelsPage() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Updates unavailable."); }
   }
 
-  async function publishUpdate(id: number | string) {
-    if (!window.confirm("Have you checked the official notice and dates? Publish to the linked Results channel?")) return;
+  async function publishUpdate(token: string) {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/telegram/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      const res = await fetch("/api/admin/telegram/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || "Delivery was not confirmed. Check the channel before retrying.");
-      setUpdates(items => items.filter(item => item.id !== id));
-      setNotice("Notice delivered to Telegram.");
+      if (!res.ok || !data.success) throw new Error(data.error || data.detail || "Delivery was not confirmed. Check the channel before retrying.");
+      setUpdates(items => items.filter(item => item.token !== token));
+      setNotice(data.message || "Notice delivered to Telegram.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Delivery unconfirmed."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setConfirming(null); }
   }
 
   return <main className="mx-auto max-w-3xl space-y-6 p-6 text-slate-100">
@@ -94,9 +95,15 @@ export default function TelegramChannelsPage() {
       {updates.map(item => <article key={item.id} className="space-y-2 rounded-lg bg-slate-800 p-3">
         <p className="font-medium">{item.title}</p><p className="text-sm text-slate-300">{item.organization} · {item.category} · Notice dated {item.noticeDate}</p>
         <a href={item.source} target="_blank" rel="noreferrer" className="text-sm text-blue-400">Review official notice</a>
-        {item.deliveryStatus === "PENDING_REVIEW"
-          ? <button disabled={busy} onClick={() => void publishUpdate(item.id)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>
-          : <p className="text-sm text-slate-300">Delivery status: {item.deliveryStatus === "SENT" ? "Sent" : "Unconfirmed — review before retrying"}</p>}
+        {item.deliveryStatus !== "PENDING_REVIEW"
+          ? <p className="text-sm text-slate-300">Delivery status: {item.deliveryStatus}</p>
+          : !item.token ? <p>Link the Results channel first.</p>
+          : confirming === item.token ? <div className="space-y-2 rounded-lg border border-amber-400 p-3">
+            <p>Checked the official dates? This will post to Results &amp; Dates.</p>
+            <button disabled={busy} onClick={() => void publishUpdate(item.token!)} className="rounded-lg bg-green-700 px-3 py-2">{busy ? "Sending…" : "Confirm publication"}</button>
+            <button disabled={busy} onClick={() => setConfirming(null)} className="ml-3 px-3 py-2">Cancel</button>
+          </div>
+          : <button disabled={busy} onClick={() => setConfirming(item.token)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>}
       </article>)}
     </section>
   </main>;

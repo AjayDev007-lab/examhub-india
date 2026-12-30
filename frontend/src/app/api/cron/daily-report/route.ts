@@ -15,7 +15,7 @@ import { runGuardianScan } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
 import { runPlatformGuardian } from "@/lib/platformGuardian";
 import { retryApprovedJobDeliveries } from "@/lib/jobQueue";
-import { pendingResultSummary } from "@/lib/telegramResultFeed";
+import { pendingResultSummary } from "@/lib/resultDecision";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -52,14 +52,14 @@ export async function GET(req: NextRequest) {
       ...checks.filter(c => c.area === "Repeated problems").map(c => c.detail),
       "Jobs awaiting approval: " + counter("Jobs awaiting approval") + " · Queued: " + counter("Queued jobs"),
       "https://examhub-india.vercel.app/admin/job-review",
-      pendingResults ?? "Results review unavailable",
+      pendingResults?.text ?? "Results review unavailable",
       "Result deliveries to check: " + counter("Result deliveries needing review"),
       "Approved retries sent: " + (approvedRetries ? approvedRetries.sent + "/" + approvedRetries.processed : "unknown"),
       "https://examhub-india.vercel.app/admin/auto-publishing",
       problems.length ? "Check: " + problems.join(", ") : platformReport ? "Checks passed" : "Checks unavailable",
       "https://examhub-india.vercel.app/admin/platform-guardian"
     ].join("\n");
-    const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "NONE" });
+    const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "NONE", replyMarkup: pendingResults?.replyMarkup });
 
     // Record audit log
     if (dbStore.auditLogs) {
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
       deliveryStatus: sendRes.status,
       overallStatus: health.overallStatus,
       platformGuardianStatus: platformReport?.state || "UNAVAILABLE",
-      pendingResultReviews: pendingResults,
+      pendingResultReviews: pendingResults?.text,
       approvedJobRetries: approvedRetries,
       metrics: {
         website: health.overallStatus,
