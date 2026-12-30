@@ -1,14 +1,10 @@
-import { getFirestoreAdminDb } from "./firebaseAdmin";
-import { JOB_REVIEW_COLLECTION } from "./jobReview";
+import { rankedPendingReviews } from "./guardianLearning";
 
 export async function formatPendingJobReviews(): Promise<string> {
-  const db = getFirestoreAdminDb();
-  if (!db) return "Job review storage is unavailable. Please try again later.";
   try {
-    const snapshot = await db.collection(JOB_REVIEW_COLLECTION).where("status", "==", "PENDING_APPROVAL").limit(5).get();
-    if (snapshot.empty) return "No jobs are currently pending approval.";
-    const lines = snapshot.docs.map(doc => {
-      const job = doc.data().job ?? {};
+    const pending = (await rankedPendingReviews()).slice(0, 5);
+    if (!pending.length) return "No jobs are currently pending approval.";
+    const lines = pending.map(({ job }) => {
       return [String(job.title || "Untitled job").slice(0, 160),
         String(job.organization_name || "").slice(0, 100),
         `Deadline: ${String(job.application_end_date || "See notice").slice(0, 40)}`,

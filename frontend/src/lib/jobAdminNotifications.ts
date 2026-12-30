@@ -42,6 +42,8 @@ export async function notifyAdminOfVerifiedJob(job: JobAlert, proposalId: string
   const ref = db.collection("telegram_admin_job_notifications").doc(key);
   try {
     const claimed = await db.runTransaction(async (tx) => {
+      const review = await tx.get(db.collection("job_review_proposals").doc(proposalId));
+      if (review.data()?.status !== "PENDING_APPROVAL") return false;
       const snapshot = await tx.get(ref);
       const previous = snapshot.data();
       if (previous?.status === "SENT" || (previous?.retryAfterMs || 0) > Date.now()) return false;

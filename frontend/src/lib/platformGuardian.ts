@@ -1,3 +1,4 @@
+import { trainReviewModel } from "./guardianLearning";
 import { randomUUID } from "node:crypto";
 import { getBackendUrl } from "./backendUrl";
 import { getFirestoreAdminDb } from "./firebaseAdmin";
@@ -10,10 +11,13 @@ export type PlatformReport = { id: string; checkedAt: string; state: State; chec
 const REPORTS = "platform_guardian_reports";
 const SITE = "https://examhub-india.vercel.app";
 
-async function probe(area: string, url: string, shape?: "json" | "jobs" | "updates" | "exams" | "protected"): Promise<GuardianCheck> {
+async function probe(history: PlatformReport[], area: string, url: string, shape?: "json" | "jobs" | "updates" | "exams" | "protected"): Promise<GuardianCheck> {
   const start = Date.now();
   try {
-    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8000) });
+    const samples = history.flatMap(report => report.checks || []).filter(check => check.area === area && check.state !== "UNAVAILABLE" && check.latencyMs !== undefined)
+      .map(check => check.latencyMs!).sort((a,b) => a-b);
+    const budget = samples.length >= 5 ? Math.max(8000, Math.min(20000, 2 * samples[Math.ceil(samples.length * 0.9) - 1])) : 12000;
+    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(budget) });
     const latencyMs = Date.now() - start;
     if (shape === "protected") {
       const guarded = [401, 403, 307, 308].includes(response.status);
@@ -87,23 +91,34 @@ async function telegramChecks(): Promise<GuardianCheck[]> {
 
 export async function runPlatformGuardian(): Promise<PlatformReport> {
   const backend = getBackendUrl();
-  const [web, storage, telegram] = await Promise.all([
+  const db = getFirestoreAdminDb();
+  const history = db ? await db.collection(REPORTS).orderBy("checkedAt", "desc").limit(14).get()
+    .then(snapshot => snapshot.docs.map(doc => doc.data() as PlatformReport)).catch(() => []) : [];
+  const [web, storage, telegram, model] = await Promise.all([
     Promise.all([
-      probe("Website homepage", `${SITE}/`),
-      probe("Website jobs page", `${SITE}/jobs`),
-      probe("Website results page", `${SITE}/results`),
-      probe("App-facing jobs API", `${SITE}/api/jobs?limit=1`, "jobs"),
-      probe("App-facing exams API", `${SITE}/api/exams?limit=1`, "exams"),
-      probe("App-facing updates API", `${SITE}/api/updates?limit=1`, "updates"),
-      probe("Backend health", `${backend}/api/health`, "json"),
-      probe("Admin API access control", `${SITE}/api/admin/telegram/channels`, "protected")
+      probe(history, "Website homepage", `${SITE}/`),
+      probe(history, "Website jobs page", `${SITE}/jobs`),
+      probe(history, "Website results page", `${SITE}/results`),
+      probe(history, "App-facing jobs API", `${SITE}/api/jobs?limit=1`, "jobs"),
+      probe(history, "App-facing exams API", `${SITE}/api/exams?limit=1`, "exams"),
+      probe(history, "App-facing updates API", `${SITE}/api/updates?limit=1`, "updates"),
+      probe(history, "Backend health", `${backend}/api/health`, "json"),
+      probe(history, "Admin API access control", `${SITE}/api/admin/telegram/channels`, "protected")
     ]),
-    storageChecks(), telegramChecks()
+    storageChecks(), telegramChecks(), trainReviewModel()
   ]);
   const checks = [...web, ...storage, ...telegram];
+  const recurring = checks.filter(c => c.state !== "OK" && history.length >= 2 &&
+    history.slice(0, 2).every(report => report.checks?.some(old => old.area === c.area && old.state !== "OK")));
+  if (recurring.length) checks.push({ area: "Repeated problems", state: "WARNING",
+    detail: recurring.map(c => c.area).join(", ") + " flagged in three consecutive checks" });
+  checks.push({ area: "Review learning", state: model ? "OK" : "WARNING", detail:
+    !model ? "History unavailable. Using deadlines." :
+    model.active ? "Source ranking active after validation on " + model.validationSize + " recent decisions. Trained on " + model.samples + "." :
+    model.samples < 20 ? model.samples + " of 20 decisions collected. Using deadlines." :
+    "Source ranking did not improve prediction on recent reviews. Using deadlines." });
   const state: State = checks.some(c => c.state === "UNAVAILABLE") ? "UNAVAILABLE" : checks.some(c => c.state === "WARNING") ? "WARNING" : "OK";
   const report: PlatformReport = { id: randomUUID(), checkedAt: new Date().toISOString(), state, checks };
-  const db = getFirestoreAdminDb();
   if (db) await db.collection(REPORTS).doc(report.id).set(report);
   return report;
 }

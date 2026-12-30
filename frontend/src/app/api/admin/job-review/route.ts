@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminAuthorization, unauthorizedResponse } from "@/lib/adminAuth";
-import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
-import { decideJobReview, JOB_REVIEW_COLLECTION } from "@/lib/jobReview";
+import { rankedPendingReviews } from "@/lib/guardianLearning";
+import { decideJobReview } from "@/lib/jobReview";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const auth = verifyAdminAuthorization(request);
   if (!auth.authorized) return unauthorizedResponse(auth);
-  const db = getFirestoreAdminDb();
-  if (!db) return NextResponse.json({ error: "Review storage unavailable" }, { status: 503 });
   try {
-    const snapshot = await db.collection(JOB_REVIEW_COLLECTION).where("status", "==", "PENDING_APPROVAL").limit(50).get();
-    return NextResponse.json({ jobs: snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) });
+    return NextResponse.json({ jobs: await rankedPendingReviews() });
   } catch {
     return NextResponse.json({ error: "Review storage unavailable" }, { status: 503 });
   }

@@ -48,6 +48,8 @@ export async function GET(req: NextRequest) {
     const problems = checks.filter(c => c.state !== "OK").map(c => c.area);
     const reportText = [
       "ExamHub daily report · " + (platformReport?.state || "UNAVAILABLE"),
+      counter("Review learning"),
+      ...checks.filter(c => c.area === "Repeated problems").map(c => c.detail),
       "Jobs awaiting approval: " + counter("Jobs awaiting approval") + " · Queued: " + counter("Queued jobs"),
       "https://examhub-india.vercel.app/admin/job-review",
       "Results awaiting review: " + (pendingResults ?? "unknown") + " · Check delivery: " + counter("Result deliveries needing review"),

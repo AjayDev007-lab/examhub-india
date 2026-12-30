@@ -30,7 +30,7 @@ export async function decideJobReview(id: string, decision: "APPROVE" | "REJECT"
   const job = await db.runTransaction(async tx => {
     const doc = await tx.get(ref);
     if (!doc.exists || doc.data()?.status !== "PENDING_APPROVAL") return null;
-    tx.update(ref, { status: decision === "APPROVE" ? "APPROVING" : "REJECTED", reviewedAt: new Date().toISOString(), reviewedBy: actor });
+    tx.update(ref, { decision, status: decision === "APPROVE" ? "APPROVING" : "REJECTED", reviewedAt: new Date().toISOString(), reviewedBy: actor });
     return doc.data()?.job;
   });
   if (!job) return { success: false, message: "Proposal is no longer pending." };

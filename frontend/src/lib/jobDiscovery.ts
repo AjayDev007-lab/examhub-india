@@ -1,3 +1,4 @@
+import { prioritize, trainReviewModel } from "./guardianLearning";
 // ============================================================================
 // EXAMHUB INDIA — REAL-TIME DYNAMIC OFFICIAL JOB DISCOVERY & INGESTION ENGINE
 // Connects to live official recruitment portals across Central Govt (UPSC, SSC),
@@ -559,6 +560,7 @@ export async function runAutomatedJobDiscovery(options?: {
   const sourceErrors: SourceExecutionError[] = [];
 
   // 1. Fetch live notifications from all official sources in parallel
+  const training = trainReviewModel();
   const [upscRes, tnpscRes, gccRes, zohoRes, infosysRes, sscRes] = await Promise.allSettled([
     fetchUpscLiveNotifications(),
     fetchTnpscLiveNotifications(),
@@ -616,6 +618,7 @@ export async function runAutomatedJobDiscovery(options?: {
   processSourceResult("src-infosys", infosysRes);
   processSourceResult("src-ssc", sscRes);
 
+  prioritize(allDiscoveredJobs, await training, job => job);
   let totalDiscovered = allDiscoveredJobs.length;
   let newNotificationsFound = 0;
   let existingNotificationsUpdated = 0;
