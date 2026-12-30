@@ -36,16 +36,26 @@ async function storageChecks(): Promise<GuardianCheck[]> {
   if (!db) return [{ area: "Firestore", state: "UNAVAILABLE", detail: "Admin storage is not configured" }];
   const start = Date.now();
   try {
-    const [runs, failed] = await Promise.all([
+    const [runs, failed, pending, queued, uncertain, scheduled] = await Promise.all([
       db.collection("job_discovery_runs").orderBy("timestamp", "desc").limit(1).get(),
-      db.collection("telegram_publishing_queue").where("status", "in", ["FAILED", "UNCERTAIN_DELIVERY"]).limit(10).get()
+      db.collection("telegram_publishing_queue").where("status", "in", ["FAILED", "UNCERTAIN_DELIVERY"]).limit(10).get(),
+      db.collection("job_review_proposals").where("status", "==", "PENDING_APPROVAL").count().get(),
+      db.collection("telegram_publishing_queue").where("status", "in", ["PENDING","RETRYING","RATE_LIMITED"]).count().get(),
+      db.collection("telegram_update_deliveries").where("status", "in", ["UNCONFIRMED","SENDING"]).count().get(),
+      db.collection("discovery_execution_logs").orderBy("actualExecutionTime","desc").limit(1).get()
     ]);
     const run = runs.docs[0]?.data();
     const timestamp = Date.parse(String(run?.timestamp || ""));
     const recent = Number.isFinite(timestamp) && Date.now() - timestamp < 36 * 60 * 60 * 1000;
     return [
       { area: "Firestore", state: "OK", detail: "Production collections readable", latencyMs: Date.now() - start },
-      { area: "Job discovery", state: recent ? "OK" : "WARNING", detail: run ? `Last recorded run ${String(run.timestamp)}` : "No recorded discovery run" },
+      { area: "Job discovery", state: recent && !run?.sourceErrors?.length ? "OK" : "WARNING",
+        detail: run ? `${run.timestamp} · ${run.totalDiscovered} found · ${run.verifiedCount} verified · ${run.sourceErrors?.length ?? 0} source errors` : "No recorded discovery run" },
+      { area: "Scheduled scan", state: Date.now() - Date.parse(scheduled.docs[0]?.data()?.actualExecutionTime || "") < 36 * 3600000 ? "OK" : "WARNING",
+        detail: scheduled.docs[0]?.data()?.actualExecutionTime || "No scheduled scan recorded" },
+      { area: "Jobs awaiting approval", state: "OK", detail: String(pending.data().count) },
+      { area: "Queued jobs", state: "OK", detail: String(queued.data().count) },
+      { area: "Result deliveries needing review", state: uncertain.data().count ? "WARNING" : "OK", detail: String(uncertain.data().count) },
       { area: "Publishing queue", state: failed.empty ? "OK" : "WARNING", detail: failed.empty ? "No failed or uncertain deliveries in checked records" : `${failed.size}${failed.size === 10 ? "+" : ""} failed or uncertain deliveries need review` }
     ];
   } catch { return [{ area: "Firestore", state: "UNAVAILABLE", detail: "Collection read failed" }]; }

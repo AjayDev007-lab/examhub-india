@@ -29,6 +29,11 @@ export default function PlatformGuardianPage() {
       <div><h1 className="text-2xl font-bold">Platform Guardian</h1><p className="text-slate-300">Live checks for the website, app-facing APIs, storage, discovery and Telegram.</p></div>
       <button disabled={busy} onClick={() => void load(true)} className="rounded-lg bg-blue-600 px-4 py-2 disabled:opacity-50">{busy ? "Checking…" : "Run platform check"}</button>
     </div>
+    <nav className="flex flex-wrap gap-4 text-sm text-blue-300">
+      <Link href="/admin/job-review">Review jobs</Link>
+      <Link href="/admin/telegram-channels">Review results and channels</Link>
+      <Link href="/admin/auto-publishing">Check deliveries</Link>
+    </nav>
     {notice && <p role="alert" className="text-amber-300">{notice}</p>}
     {report ? <>
       <p className="text-sm text-slate-300">Last checked {new Date(report.checkedAt).toLocaleString()} · <strong className={colors[report.state]}>{report.state}</strong></p>

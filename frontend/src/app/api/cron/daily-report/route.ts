@@ -10,7 +10,7 @@ import {
   TELEGRAM_ADMIN_USERNAME,
   TELEGRAM_DEFAULT_ADMIN_CHAT_ID
 } from "@/lib/telegramManager";
-import { runFullSystemHealthCheck, formatDailyHealthReport } from "@/lib/guardianMonitoring";
+import { runFullSystemHealthCheck } from "@/lib/guardianMonitoring";
 import { runGuardianScan } from "@/lib/websiteGuardian";
 import { dbStore } from "@/lib/data";
 import { runPlatformGuardian } from "@/lib/platformGuardian";
@@ -43,16 +43,21 @@ export async function GET(req: NextRequest) {
       retryApprovedJobDeliveries(2).catch(() => null)
     ]);
 
-    const reportText = formatDailyHealthReport(health) + (platformReport
-      ? `\n\n<b>Platform Guardian</b> · ${platformReport.state}\n${platformReport.checks.filter(c => c.state !== "OK").map(c => `• ${c.area}: ${c.state}`).join("\n") || "All configured checks passed."}`
-      : "\n\n<b>Platform Guardian</b> · Report unavailable; check Firestore and runtime logs.");
-    const resultReminder = pendingResults === null
-      ? "\n\n<b>Results review</b> · Feed unavailable"
-      : `\n\n<b>Results review</b> · ${pendingResults} verified notices awaiting review\nhttps://examhub-india.vercel.app/admin/telegram-channels`;
-    const retrySummary = approvedRetries
-      ? `\n<b>Approved job retries</b> · ${approvedRetries.sent} sent / ${approvedRetries.processed} processed`
-      : "\n<b>Approved job retries</b> · Unavailable";
-    const sendRes = await sendTelegramAdminAlert(reportText + resultReminder + retrySummary, { parseMode: "HTML" });
+    const checks = platformReport?.checks || [];
+    const counter = (area: string) => checks.find(c => c.area === area)?.detail ?? "unknown";
+    const problems = checks.filter(c => c.state !== "OK").map(c => c.area);
+    const reportText = [
+      "ExamHub daily report · " + (platformReport?.state || "UNAVAILABLE"),
+      "Jobs awaiting approval: " + counter("Jobs awaiting approval") + " · Queued: " + counter("Queued jobs"),
+      "https://examhub-india.vercel.app/admin/job-review",
+      "Results awaiting review: " + (pendingResults ?? "unknown") + " · Check delivery: " + counter("Result deliveries needing review"),
+      "https://examhub-india.vercel.app/admin/telegram-channels",
+      "Approved retries sent: " + (approvedRetries ? approvedRetries.sent + "/" + approvedRetries.processed : "unknown"),
+      "https://examhub-india.vercel.app/admin/auto-publishing",
+      problems.length ? "Check: " + problems.join(", ") : platformReport ? "Checks passed" : "Checks unavailable",
+      "https://examhub-india.vercel.app/admin/platform-guardian"
+    ].join("\n");
+    const sendRes = await sendTelegramAdminAlert(reportText, { parseMode: "NONE" });
 
     // Record audit log
     if (dbStore.auditLogs) {
@@ -86,7 +91,7 @@ export async function GET(req: NextRequest) {
         pipeline: health.publishingPipeline.status
       },
       message: sendRes.message
-    });
+    }, { status: sendRes.success ? 200 : 502 });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || "Failed to dispatch daily cron report" },

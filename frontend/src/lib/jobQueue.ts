@@ -388,7 +388,14 @@ export async function enqueueVerifiedJob(
     ]
   };
 
-  await db.collection(QUEUE_COLLECTION).doc(docId).set(newItem);
+  const ref = db.collection(QUEUE_COLLECTION).doc(docId);
+  const existing = await db.runTransaction(async tx => {
+    const snapshot = await tx.get(ref);
+    if (snapshot.exists) return snapshot.data() as JobQueueItem;
+    tx.create(ref, newItem);
+    return null;
+  });
+  if (existing) return { queued: false, duplicateBlocked: true, item: existing };
 
   // If immediate dispatch is requested, process via transaction
   if (options?.forceImmediate) {
@@ -438,7 +445,7 @@ export async function claimJobInFirestoreTransaction(
     }
 
     // Check terminal states
-    if (data.status === "SENT" || data.status === "FAILED" || data.status === "EXPIRED_IN_QUEUE") {
+    if (!["PENDING", "RETRYING", "RATE_LIMITED"].includes(data.status)) {
       return { claimed: false, error: `Item already in terminal state: ${data.status}` };
     }
 
@@ -499,6 +506,7 @@ export async function finalizeJobInFirestoreTransaction(
     const doc = await transaction.get(itemRef);
     if (!doc.exists) return;
     const data = doc.data() as JobQueueItem;
+    if (toStatus === "UNCERTAIN_DELIVERY" && (data.status !== "DISPATCHING" || data.lockedBy !== workerId)) return;
     const nowIso = new Date().toISOString();
     const nowMs = Date.now();
 
@@ -514,7 +522,12 @@ export async function finalizeJobInFirestoreTransaction(
       patch.attempts = (data.attempts || 0) + 1;
     }
 
-    if (toStatus === "SENT") {
+    if (toStatus === "UNCERTAIN_DELIVERY") {
+      patch.isUncertain = true;
+      patch.lastError = "No confirmed Telegram response. Check the channel before retrying.";
+      patch.nextRetryAt = null;
+    } else if (toStatus === "SENT") {
+      patch.isUncertain = false;
       patch.completedAt = nowIso;
       patch.telegramMessageId = options.telegramMessageId || null;
       patch.lastError = null;
@@ -589,6 +602,7 @@ export async function processQueueItem(
     };
   }
 
+  let dispatchStarted = false;
   // 1. ATOMIC TRANSACTION: Claim job lock in Firestore
   const claimResult = await claimJobInFirestoreTransaction(db, item.id, workerId);
   if (!claimResult.claimed) {
@@ -665,6 +679,7 @@ export async function processQueueItem(
 
     // 4. Dispatch to Telegram (Real API or injected test harness dispatcher)
     let result: { ok: boolean; status?: number; data?: any; error?: string };
+    dispatchStarted = true;
     if (mockDispatcher) {
       result = await mockDispatcher(claimedItem);
     } else {
@@ -672,8 +687,8 @@ export async function processQueueItem(
     }
 
     // A. SUCCESSFUL DISPATCH
-    if (result.ok) {
-      const msgId = result.data?.result?.message_id || Date.now();
+    const msgId = result.data?.result?.message_id;
+    if (result.ok && Number.isSafeInteger(msgId) && msgId > 0) {
       await finalizeJobInFirestoreTransaction(db, claimedItem.id, "SENT", workerId, {
         telegramMessageId: msgId,
         incrementAttempts: true
@@ -694,6 +709,9 @@ export async function processQueueItem(
       };
     }
 
+    if (result.ok || (!mockDispatcher && result.data?.ok !== false && result.error !== "Missing TELEGRAM_BOT_TOKEN")) {
+      throw new Error("Missing delivery confirmation");
+    }
     // B. RATE LIMITING (HTTP 429)
     const errCode = result.status || result.data?.error_code;
     if (errCode === 429) {
@@ -751,6 +769,10 @@ export async function processQueueItem(
       message: `Temporary dispatch failure: ${result.error || result.data?.description}. Scheduled retry.`
     };
   } catch (err: any) {
+    if (dispatchStarted) {
+      await finalizeJobInFirestoreTransaction(db, claimedItem.id, "UNCERTAIN_DELIVERY", workerId, { incrementAttempts: true });
+      return { success: false, status: "UNCERTAIN_DELIVERY", message: "Check the channel before retrying." };
+    }
     await finalizeJobInFirestoreTransaction(db, claimedItem.id, "RETRYING", workerId, {
       error: `Network failure: ${err.message}`,
       incrementAttempts: true
@@ -778,6 +800,7 @@ async function dispatchJobToTelegramChannel(item: JobQueueItem): Promise<{
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: item.channel,
@@ -997,7 +1020,8 @@ export async function reconcileUncertainDelivery(
   const nowIso = new Date().toISOString();
 
   if (resolution === "CONFIRM_DELIVERED") {
-    const msgId = details?.telegramMessageId || item.telegramMessageId || Date.now();
+    const msgId = details?.telegramMessageId || item.telegramMessageId;
+    if (!msgId || !Number.isSafeInteger(msgId) || msgId < 1) return { success: false, message: "Enter the Telegram message ID.", status: item.status };
     await finalizeJobInFirestoreTransaction(db, item.id, "SENT", `reconcile-${adminUser}`, {
       telegramMessageId: msgId
     });

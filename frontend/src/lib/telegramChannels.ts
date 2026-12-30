@@ -88,6 +88,6 @@ export async function acceptChannelPost(post: any, token: string): Promise<void>
 
 export async function getJobChannel(job: any): Promise<string | null> {
   const category = String(job?.category || "").toUpperCase();
-  if (["PRIVATE_JOB", "IT_PRIVATE", "PRIVATE", "PRIVATE_JOBS"].includes(category)) return getLinkedChannel("privateJobs");
+  if (["PRIVATE", "IT_CAREERS"].includes(String(job?.sector || "").toUpperCase()) || ["IT", "PRIVATE_JOB", "IT_PRIVATE", "PRIVATE", "PRIVATE_JOBS"].includes(category)) return getLinkedChannel("privateJobs");
   return normalizeTelegramChannel(process.env.TELEGRAM_CHANNEL_ID || "");
 }

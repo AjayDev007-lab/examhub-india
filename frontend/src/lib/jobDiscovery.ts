@@ -472,88 +472,38 @@ async function fetchGccLiveNotifications(): Promise<{ jobs: DiscoveredOpportunit
   }
 }
 
-/**
- * Zoho Careers Live Monitor: Validates connectivity to official careers portal
- */
-async function fetchZohoLiveOpportunity(): Promise<{ jobs: DiscoveredOpportunity[]; error?: string; status: number }> {
-  try {
-    const res = await fetch("https://www.zoho.com/careers/", {
-      headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!res.ok) {
-      return { jobs: [], error: `Zoho HTTP ${res.status}`, status: res.status };
-    }
-
-    const job: DiscoveredOpportunity = {
-      id: "real-zoho-sde-rolling",
-      sourceId: "src-zoho",
-      title: "Zoho Software Development Engineer (SDE)",
-      organization_name: "Zoho Corporation",
-      sector: "IT_CAREERS",
-      category: "IT_PRIVATE",
-      location: "Chennai & Remote",
-      qualification: "B.E. / B.Tech / MCA / M.Sc in Computer Science or Equivalent",
-      experience_required: "0 - 2 Years (Freshers eligible)",
-      salary_range: "As per company standards",
-      vacancies_count: null, // Rolling hiring: vacancy count not published
-      application_start_date: "2026-01-01T00:00:00+05:30",
-      application_end_date: null, // Rolling recruitment: held back from public automated broadcast
-      closing_time_ist: null,
-      timezone: "Asia/Kolkata",
-      official_notification_url: "https://www.zoho.com/careers/",
-      official_notification_pdf: null,
-      official_application_url: "https://careers.zohocorp.com/candidateportal",
-      source_website_url: "https://www.zoho.com/careers/",
-      is_genuine_official: true,
-      last_checked_at: new Date().toISOString()
-    };
-    return { jobs: [], error: "Careers page is reachable, but no live vacancy listing was parsed; manual review required", status: res.status };
-  } catch (err: any) {
-    return { jobs: [], error: err.message || "Failed to connect to Zoho Careers", status: 0 };
+// Only accept dated JobPosting records from the employer's own site.
+async function employerJobs(sourceId: string, domain: string) {
+  const src = OFFICIAL_DISCOVERY_SOURCES.find(s => s.id === sourceId)!;
+  const response = await fetch(src.officialPortal, { headers: BROWSER_HEADERS, cache: "no-store", signal: AbortSignal.timeout(10000) });
+  const jobs: DiscoveredOpportunity[] = [];
+  const trusted = (url: URL) => url.protocol === "https:" && !url.username && !url.password &&
+    (url.hostname === domain || url.hostname.endsWith("." + domain));
+  if (!response.ok || !trusted(new URL(response.url))) return { jobs, status: response.status, error: "Employer feed unavailable" };
+  const html = await response.text();
+  for (const match of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const root = JSON.parse(match[1]);
+      for (const row of [root].flat().flatMap(node => node?.["@graph"] || node?.itemListElement || node)) {
+        const post = row?.item || row;
+        if (post?.["@type"] !== "JobPosting" || !post.title || !post.url || !post.hiringOrganization?.name) continue;
+        const link = new URL(post.url, response.url);
+        const address = [post.jobLocation].flat().find(loc => /^(IN|India)$/i.test(loc?.address?.addressCountry?.name || loc?.address?.addressCountry))?.address;
+        if (!address || !trusted(link) || !Number.isFinite(Date.parse(post.datePosted)) || !Number.isFinite(Date.parse(post.validThrough))) continue;
+        if (Date.parse(post.datePosted) > Date.now() || Date.parse(post.validThrough) <= Date.now()) continue;
+        jobs.push({
+          id: link.href, sourceId, title: String(post.title), organization_name: String(post.hiringOrganization.name),
+          sector: "IT_CAREERS", category: "IT_PRIVATE", location: address.addressLocality || "India",
+          qualification: "See employer notice", experience_required: "See employer notice", vacancies_count: null,
+          application_start_date: post.datePosted, application_end_date: post.validThrough, timezone: "Asia/Kolkata",
+          official_notification_url: link.href, official_application_url: link.href, source_website_url: response.url,
+          is_genuine_official: true, last_checked_at: new Date().toISOString()
+        });
+        if (jobs.length >= 5) return { jobs, status: response.status };
+      }
+    } catch { continue; }
   }
-}
-
-/**
- * Infosys Careers Live Monitor: Validates connectivity to official careers portal
- */
-async function fetchInfosysLiveOpportunity(): Promise<{ jobs: DiscoveredOpportunity[]; error?: string; status: number }> {
-  try {
-    const res = await fetch("https://www.infosys.com/careers.html", {
-      headers: BROWSER_HEADERS,
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!res.ok) {
-      return { jobs: [], error: `Infosys HTTP ${res.status}`, status: res.status };
-    }
-
-    const job: DiscoveredOpportunity = {
-      id: "real-infosys-dse-continuous",
-      sourceId: "src-infosys",
-      title: "Infosys Digital Specialist Engineer & Specialist Programmer",
-      organization_name: "Infosys Limited",
-      sector: "IT_CAREERS",
-      category: "IT_PRIVATE",
-      location: "Remote / All India Development Centres",
-      qualification: "B.E. / B.Tech / M.E. / M.Tech / MCA in CS / IT / Electronics",
-      experience_required: "0 - 1 Years",
-      salary_range: "As per company standards",
-      vacancies_count: null, // Continuous registration: vacancy quota not published
-      application_start_date: "2026-01-15T00:00:00+05:30",
-      application_end_date: null, // Continuous registration: held back from public automated broadcast
-      closing_time_ist: null,
-      timezone: "Asia/Kolkata",
-      official_notification_url: "https://www.infosys.com/careers.html",
-      official_notification_pdf: null,
-      official_application_url: "https://career.infosys.com",
-      source_website_url: "https://www.infosys.com/careers.html",
-      is_genuine_official: true,
-      last_checked_at: new Date().toISOString()
-    };
-    return { jobs: [], error: "Careers page is reachable, but no live vacancy listing was parsed; manual review required", status: res.status };
-  } catch (err: any) {
-    return { jobs: [], error: err.message || "Failed to connect to Infosys Careers", status: 0 };
-  }
+  return { jobs, status: response.status, error: jobs.length ? undefined : "No dated India vacancies parsed. Review the employer portal." };
 }
 
 /**
@@ -613,8 +563,8 @@ export async function runAutomatedJobDiscovery(options?: {
     fetchUpscLiveNotifications(),
     fetchTnpscLiveNotifications(),
     fetchGccLiveNotifications(),
-    fetchZohoLiveOpportunity(),
-    fetchInfosysLiveOpportunity(),
+    employerJobs("src-zoho", "zoho.com"),
+    employerJobs("src-infosys", "infosys.com"),
     checkSscLiveStatus()
   ]);
 
@@ -731,10 +681,12 @@ export async function runAutomatedJobDiscovery(options?: {
     }
 
     // Check duplicate within batch
-    if (seenSlugsInBatch.has(slug)) {
+    const listingKey = JSON.stringify([item.organization_name, slug, item.official_notification_url, item.application_end_date]);
+    if (seenSlugsInBatch.has(listingKey)) {
       duplicateCount++;
+      continue;
     } else {
-      seenSlugsInBatch.add(slug);
+      seenSlugsInBatch.add(listingKey);
     }
 
     // 2. Run 5-Pillar AI Verification
@@ -781,9 +733,10 @@ export async function runAutomatedJobDiscovery(options?: {
         closingDeadline: item.application_end_date,
         reasons: verification.reasons
       });
-    } else if (verification.status === "UNVERIFIABLE" || verification.status === "REJECTED" || verification.status === "SUSPICIOUS") {
+    } else if (verification.status === "UNVERIFIABLE" || verification.status === "REJECTED" || verification.status === "SUSPICIOUS" || verification.status === "DUPLICATE") {
       primaryClassification = "UNVERIFIABLE";
-      if (verification.status === "REJECTED") rejectedCount++;
+      if (verification.status === "DUPLICATE") duplicateCount++;
+      else if (verification.status === "REJECTED") rejectedCount++;
       else if (verification.status === "SUSPICIOUS") suspiciousCount++;
       else unverifiableCount++;
       if (src) src.jobsRejectedOrExpired++;

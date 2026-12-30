@@ -7,6 +7,7 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from "next/server";
+import { sendTelegramAdminAlert } from "@/lib/telegramManager";
 import { runAutomatedJobDiscovery } from "@/lib/jobDiscovery";
 import { getFirestoreAdminDb } from "@/lib/firebaseAdmin";
 
@@ -100,6 +101,17 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const errors = discoveryResult.sourceErrors;
+    if (errors.length || discoveryResult.summary.adminNotificationsFailed) {
+      await sendTelegramAdminAlert([
+        "ExamHub discovery needs attention",
+        "Sources with errors: " + errors.map(e => e.sourceName).join(", "),
+        "Failed review alerts: " + discoveryResult.summary.adminNotificationsFailed,
+        "https://examhub-india.vercel.app/admin/job-review",
+        "https://examhub-india.vercel.app/admin/auto-publishing"
+      ].join("\n"), { parseMode: "NONE" }).catch(() => null);
+    }
+
     return NextResponse.json({
       success: true,
       runId,
@@ -121,6 +133,7 @@ export async function GET(req: NextRequest) {
       }))
     });
   } catch (err: any) {
+    if (ownsLock) await sendTelegramAdminAlert("ExamHub discovery failed. Check https://examhub-india.vercel.app/admin/auto-publishing", { parseMode: "NONE" }).catch(() => null);
     return NextResponse.json(
       {
         success: false,

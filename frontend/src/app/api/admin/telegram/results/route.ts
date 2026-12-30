@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
     const dateText = formatTelegramDates(update);
     const text = `<b>ExamHub India — ${escapeHtml(update.category)}</b>\n\n<b>${escapeHtml(update.title)}</b>\n${escapeHtml(update.organization)}${dateText ? `\n\n${dateText}` : ""}\n\nOfficial notice: ${escapeHtml(source)}`;
     const sent = await sendTelegramChannelPost(text, { customChannel: channel });
-    await ref.update({ status: sent.success ? "SENT" : "UNCONFIRMED", messageId: sent.details?.messageId || null, updatedAt: new Date().toISOString() });
-    return NextResponse.json({ success: sent.success, status: sent.success ? "SENT" : "UNCONFIRMED" }, { status: sent.success ? 200 : 502 });
+    const confirmed = sent.success && Number.isSafeInteger(sent.details?.messageId) && sent.details.messageId > 0;
+    await ref.update({ status: confirmed ? "SENT" : "UNCONFIRMED", messageId: sent.details?.messageId || null, updatedAt: new Date().toISOString() });
+    return NextResponse.json({ success: confirmed, status: confirmed ? "SENT" : "UNCONFIRMED" }, { status: confirmed ? 200 : 502 });
   } catch { return NextResponse.json({ error: "Delivery could not be confirmed. Check the delivery record before retrying." }, { status: 503 }); }
 }
