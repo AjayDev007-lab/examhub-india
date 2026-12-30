@@ -3,7 +3,7 @@
 This bridge keeps the existing relational API intact while moving persistence
 to the Firebase project. It is intended for low-traffic serverless deployments:
 each Vercel function instance restores the latest snapshot while holding a
-Firestore lease, and all database requests are serialized across instances.
+Firestore lease, and writers are serialized. Public reads use isolated verified snapshots.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ class FirestoreSQLiteSnapshotStore:
         app = get_firebase_admin_app()
         return firestore.client(app=app)
 
-    def _make_local_snapshot(self) -> bytes:
+    def make_local_snapshot(self) -> bytes:
         if not self.database_path.is_file():
             raise FileNotFoundError(f"SQLite database is missing: {self.database_path}")
 
@@ -77,7 +77,7 @@ class FirestoreSQLiteSnapshotStore:
             except FileNotFoundError:
                 pass
 
-    def _restore_sync(self) -> bool:
+    def _read_bytes_sync(self) -> bytes | None:
         client = self._client()
         state_ref = client.collection(SNAPSHOT_COLLECTION).document("current")
         state_snapshot = state_ref.get()
@@ -85,7 +85,7 @@ class FirestoreSQLiteSnapshotStore:
             orphan = list(client.collection(CHUNKS_COLLECTION).limit(1).stream())
             if orphan:
                 raise RuntimeError("Firestore has snapshot chunks but no current snapshot pointer")
-            return False
+            return None
 
         state = state_snapshot.to_dict() or {}
         slot = state.get("slot")
@@ -115,11 +115,31 @@ class FirestoreSQLiteSnapshotStore:
         if actual_hash != expected_hash:
             raise RuntimeError("Firestore snapshot checksum mismatch")
 
+        return database_bytes
+
+    def _restore_sync(self) -> bool:
+        database_bytes = self._read_bytes_sync()
+        if database_bytes is None:
+            return False
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = self.database_path.with_name(f"{self.database_path.name}.restore")
         temporary_path.write_bytes(database_bytes)
         os.replace(temporary_path, self.database_path)
         return True
+
+    async def read_copy(self, path: Path) -> None:
+        # A writer may recycle the old slot between pointer and chunk reads.
+        # Retry once on integrity failure, never serve unverified bytes.
+        for attempt in range(2):
+            try:
+                data = await asyncio.to_thread(self._read_bytes_sync)
+                if data is None:
+                    raise RuntimeError("Missing current snapshot")
+                await asyncio.to_thread(path.write_bytes, data)
+                return
+            except (RuntimeError, gzip.BadGzipFile, EOFError):
+                if attempt:
+                    raise
 
     def _check_sync(self) -> None:
         self._client().collection(SNAPSHOT_COLLECTION).document("current").get()
@@ -182,7 +202,7 @@ class FirestoreSQLiteSnapshotStore:
             batch.commit()
 
     def _publish_sync(self) -> None:
-        database_bytes = self._make_local_snapshot()
+        database_bytes = self.make_local_snapshot()
         compressed = gzip.compress(database_bytes, compresslevel=6, mtime=0)
         checksum = hashlib.sha256(database_bytes).hexdigest()
         chunks = [compressed[i : i + CHUNK_BYTES] for i in range(0, len(compressed), CHUNK_BYTES)] or [b""]

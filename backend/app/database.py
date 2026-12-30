@@ -1,6 +1,9 @@
 import os
 import asyncio
-from fastapi import HTTPException
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from fastapi import HTTPException, Request
+from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 from app.config import settings
@@ -136,14 +139,38 @@ AsyncSessionLocal = async_sessionmaker(
 
 Base = declarative_base()
 
-async def get_db():
+# Only these audited list/health handlers are side-effect free. In particular
+# GET /api/jobs/{id} increments view counts and must retain the writer lease.
+_READ_PATHS = {"/api/jobs", "/api/exams", "/api/updates", "/api/health"}
+
+
+async def get_db(request: Request):
     """Dependency that provides an asynchronous database session."""
+    if snapshot_store and request.method == "GET" and request.url.path in _READ_PATHS:
+        with TemporaryDirectory(prefix="examhub-read-") as directory:
+            path = Path(directory) / "snapshot.db"
+            try:
+                await snapshot_store.read_copy(path)
+            except Exception as exc:
+                raise HTTPException(503, "Database snapshot unavailable") from exc
+            reader = create_async_engine(URL.create(
+                "sqlite+aiosqlite", database=path.as_uri(),
+                query={"mode": "ro", "uri": "true", "immutable": "1"},
+            ))
+            try:
+                async with AsyncSession(reader, expire_on_commit=False) as session:
+                    yield session
+            finally:
+                await reader.dispose()
+        return
+
     lock_owner = None
     try:
         if snapshot_store:
             lock_owner = await snapshot_store.acquire_request_lock()
             await engine.dispose()
-            await snapshot_store.restore()
+            if not await snapshot_store.restore():
+                raise HTTPException(503, "Database snapshot unavailable")
         else:
             await _ensure_snapshot_durable()
 

@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
@@ -11,7 +12,6 @@ from app.database import (
     restore_firestore_snapshot,
     set_snapshot_writes_enabled,
     publish_firestore_snapshot,
-    check_firestore_snapshot,
     firestore_snapshot_status,
     get_db,
 )
@@ -33,13 +33,16 @@ async def lifespan(app: FastAPI):
             restored = await restore_firestore_snapshot()
             if not restored:
                 raise RuntimeError("Firestore database snapshot is missing; import the authoritative ExamHub database before serving production requests")
+            # Compare SQLite backups so changes in a write-ahead log also count.
+            # Avoid compressing and republishing an unchanged DB on every start.
+            before = await asyncio.to_thread(snapshot_store.make_local_snapshot)
             set_snapshot_writes_enabled(False)
         try:
             await seed_database(allow_demo_data=settings.APP_ENV.lower() != "production")
         finally:
             if snapshot_store:
                 set_snapshot_writes_enabled(True)
-        if snapshot_store:
+        if snapshot_store and await asyncio.to_thread(snapshot_store.make_local_snapshot) != before:
             await publish_firestore_snapshot()
     finally:
         if snapshot_store and lock_owner:
@@ -115,7 +118,7 @@ app.include_router(ai_manager.settings_router)
 async def health_check(db=Depends(get_db)):
     try:
         await db.execute(text("SELECT 1"))
-        await check_firestore_snapshot()
+        # get_db already validated every chunk and the checksum for this read.
         persistence = firestore_snapshot_status()
         if not persistence["healthy"]:
             raise RuntimeError(str(persistence["error"] or "Firestore persistence is unavailable"))
