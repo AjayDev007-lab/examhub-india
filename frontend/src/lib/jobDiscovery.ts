@@ -1,3 +1,4 @@
+import { zohoReviewLinks } from "./zohoReviewLinks";
 import { prioritize, trainReviewModel } from "./guardianLearning";
 // ============================================================================
 // EXAMHUB INDIA — REAL-TIME DYNAMIC OFFICIAL JOB DISCOVERY & INGESTION ENGINE
@@ -26,6 +27,7 @@ export interface DiscoverySource {
   locationScope: JobLocationCategory;
   officialPortal: string;
   careersPortal: string;
+  reviewLinks?: { title: string; url: string }[];
   status: "ACTIVE" | "MONITORING" | "MANUAL_REVIEW" | "MAINTENANCE";
   lastScannedAt?: string;
   lastSuccessfulCheckAt?: string;
@@ -197,7 +199,7 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     name: "Zoho Corporation Tech Careers",
     category: "IT_CAREERS",
     locationScope: "Chennai",
-    officialPortal: "https://www.zoho.com/careers/",
+    officialPortal: "https://careers.zohocorp.com/jobs/careers",
     careersPortal: "https://careers.zohocorp.com/candidateportal",
     status: "MONITORING",
     pagesChecked: 0,
@@ -213,7 +215,7 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     name: "Infosys Limited Talent Portal",
     category: "IT_CAREERS",
     locationScope: "Remote",
-    officialPortal: "https://www.infosys.com/careers.html",
+    officialPortal: "https://career.infosys.com/jobs?countrycode=IN",
     careersPortal: "https://career.infosys.com",
     status: "MONITORING",
     pagesChecked: 0,
@@ -480,7 +482,11 @@ async function employerJobs(sourceId: string, domain: string) {
   const jobs: DiscoveredOpportunity[] = [];
   const trusted = (url: URL) => url.protocol === "https:" && !url.username && !url.password &&
     (url.hostname === domain || url.hostname.endsWith("." + domain));
-  if (!response.ok || !trusted(new URL(response.url))) return { jobs, status: response.status, error: "Employer feed unavailable" };
+  if (!response.ok || !trusted(new URL(response.url))) return {
+    jobs, status: response.status, error: response.status === 403
+      ? "Employer denied automated access (HTTP 403). Review the official listing directly."
+      : "Employer feed unavailable or redirected outside its domain"
+  };
   const html = await response.text();
   for (const match of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
@@ -504,7 +510,12 @@ async function employerJobs(sourceId: string, domain: string) {
       }
     } catch { continue; }
   }
-  return { jobs, status: response.status, error: jobs.length ? undefined : "No dated India vacancies parsed. Review the employer portal." };
+  // Undated openings are evidence for the admin only. Never synthesize dates.
+  const reviewLinks = sourceId === "src-zoho" ? zohoReviewLinks(html).filter(link =>
+    !jobs.some(job => new URL(job.official_application_url).pathname === new URL(link.url).pathname)) : [];
+  return { jobs, status: response.status, reviewLinks,
+    error: jobs.length || reviewLinks.length ? undefined : "No dated India vacancies parsed. Review the employer portal." };
+
 }
 
 /**
@@ -565,7 +576,7 @@ export async function runAutomatedJobDiscovery(options?: {
     fetchUpscLiveNotifications(),
     fetchTnpscLiveNotifications(),
     fetchGccLiveNotifications(),
-    employerJobs("src-zoho", "zoho.com"),
+    employerJobs("src-zoho", "careers.zohocorp.com"),
     employerJobs("src-infosys", "infosys.com"),
     checkSscLiveStatus()
   ]);
@@ -574,7 +585,7 @@ export async function runAutomatedJobDiscovery(options?: {
 
   function processSourceResult(
     sourceId: string,
-    result: PromiseSettledResult<{ jobs: DiscoveredOpportunity[]; error?: string; status: number }>
+    result: PromiseSettledResult<{ reviewLinks?: DiscoverySource["reviewLinks"]; jobs: DiscoveredOpportunity[]; error?: string; status: number }>
   ) {
     const src = activeSources.find(s => s.id === sourceId);
     if (!src) return;
@@ -588,12 +599,17 @@ export async function runAutomatedJobDiscovery(options?: {
         src.lastSuccessfulCheckAt = new Date().toISOString();
       }
       if (data.error) {
+        src.status = "MAINTENANCE";
         src.accessError = data.error;
         if (sourceId === "src-ssc") {
           src.status = "MANUAL_REVIEW";
         } else {
           sourceErrors.push({ sourceId, sourceName: src.name, error: data.error, httpStatus: data.status });
         }
+      } else if (data.reviewLinks?.length) {
+        src.reviewLinks = data.reviewLinks;
+        src.status = "MANUAL_REVIEW";
+        src.accessError = "These openings lack verified dates. Excluded from publishing.";
       } else {
         src.accessError = null;
         src.status = "ACTIVE";

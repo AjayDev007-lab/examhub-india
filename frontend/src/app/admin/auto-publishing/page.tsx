@@ -133,6 +133,7 @@ interface LatestScanSummary {
   unverifiableCount: number;
   sourceErrors: Array<{ sourceId: string; sourceName: string; error: string; httpStatus?: number }>;
   sourceTelemetry: Array<{
+    reviewLinks?: { title: string; url: string }[];
     id: string;
     name: string;
     status: string;
@@ -715,6 +716,12 @@ export default function AdminAutoPublishingPage() {
                   <div className="text-[11px] text-slate-400 font-mono">
                     HTTP {src.httpStatus || "—"} • Found {src.jobsDiscovered} • Verified {src.jobsVerified} • Blocked {src.jobsRejectedOrExpired}
                   </div>
+                  {src.id === "src-infosys" && src.accessError && (
+                    <a className="block text-xs text-sky-300 underline" href="https://career.infosys.com/jobs?countrycode=IN" target="_blank" rel="noopener noreferrer">Review Infosys India jobs</a>
+                  )}
+                  {src.reviewLinks?.filter(link => link.url.startsWith("https://careers.zohocorp.com/jobs/")).map(link => (
+                    <a key={link.url} className="block text-xs text-sky-300 underline" href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a>
+                  ))}
                   {src.accessError && (
                     <div className="text-[11px] text-amber-300/90 leading-snug">{src.accessError}</div>
                   )}

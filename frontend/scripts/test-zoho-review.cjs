@@ -1,0 +1,12 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const ts = require("typescript");
+const source = fs.readFileSync(require.resolve("../src/lib/zohoReviewLinks.ts"), "utf8");
+const lib = {};
+new Function("exports", ts.transpile(source, {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}))(lib);
+const url = "https://careers.zohocorp.com/jobs/careers/193779000024446028/Sales-Executives";
+const listing = '<a href="' + url + '?source=CareerSite">Sales Executives</a>';
+assert.deepEqual(lib.zohoReviewLinks(listing.repeat(2)), [{url, title:"Sales Executives"}]);
+assert.deepEqual(lib.zohoReviewLinks(listing.replace(".com/", ".com.invalid/")), []);
+assert.deepEqual(lib.zohoReviewLinks(listing.replace("https:", "http:")), []);
+assert.deepEqual(lib.zohoReviewLinks("<html></html>"), []);

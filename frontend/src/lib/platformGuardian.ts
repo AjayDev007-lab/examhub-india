@@ -49,12 +49,16 @@ async function storageChecks(): Promise<GuardianCheck[]> {
       db.collection("discovery_execution_logs").orderBy("actualExecutionTime","desc").limit(1).get()
     ]);
     const run = runs.docs[0]?.data();
+    const issues = (run?.sourceTelemetry || []).filter((s: {accessError?: string}) => s.accessError)
+      .map((s: {id: string; httpStatus: number; reviewLinks?: unknown[]}) =>
+        s.id.replace(/^src-/, "").toUpperCase() + (s.reviewLinks?.length ? " " + s.reviewLinks.length + " need date review" :
+          s.httpStatus === 200 ? " needs review" : s.httpStatus ? " HTTP " + s.httpStatus : " unreachable"));
     const timestamp = Date.parse(String(run?.timestamp || ""));
     const recent = Number.isFinite(timestamp) && Date.now() - timestamp < 36 * 60 * 60 * 1000;
     return [
       { area: "Firestore", state: "OK", detail: "Production collections readable", latencyMs: Date.now() - start },
       { area: "Job discovery", state: recent && !run?.sourceErrors?.length ? "OK" : "WARNING",
-        detail: run ? `${run.timestamp} · ${run.totalDiscovered} found · ${run.verifiedCount} verified · ${run.sourceErrors?.length ?? 0} source errors` : "No recorded discovery run" },
+        detail: run ? `${run.timestamp} · ${run.totalDiscovered} found · ${run.verifiedCount} verified · ${run.sourceErrors?.length ?? 0} source errors${issues.length ? " · " + issues.join(", ") : ""}` : "No recorded discovery run" },
       { area: "Scheduled scan", state: Date.now() - Date.parse(scheduled.docs[0]?.data()?.actualExecutionTime || "") < 36 * 3600000 ? "OK" : "WARNING",
         detail: scheduled.docs[0]?.data()?.actualExecutionTime || "No scheduled scan recorded" },
       { area: "Jobs awaiting approval", state: "OK", detail: String(pending.data().count) },
