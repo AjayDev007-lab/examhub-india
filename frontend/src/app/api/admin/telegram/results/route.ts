@@ -10,9 +10,10 @@ export async function GET(request: NextRequest) {
   if (unauthorized) return unauthorized;
   try {
     const [{updates, unavailable}, channel] = await Promise.all([resultFeed(), getLinkedChannel("results")]);
-    const states = await getResultDeliveryStates(updates.map(u => u.id));
+    const recovery = new Map<number | string, {version:string; reason:string}>();
+    const states = await getResultDeliveryStates(updates.map(u => u.id), recovery);
     return NextResponse.json({ unavailable, updates: updates.map(u => ({
-      id: u.id, token: channel ? resultToken(u,channel) : null, noticeDate: u.noticeDate, title: u.title, organization: u.organization, category: u.category,
+      id: u.id, recovery: recovery.get(u.id), token: channel ? resultToken(u,channel) : null, noticeDate: u.noticeDate, title: u.title, organization: u.organization, category: u.category,
       source: u.official_notification_url || u.source_url,
       deliveryStatus: states.get(u.id) || "UNCONFIRMED"
     })) });
@@ -30,6 +31,6 @@ export async function POST(request: NextRequest) {
   if (typeof body?.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
     return NextResponse.json({ error: "Refresh notices and try again." }, { status: 400 });
   }
-  const result = await decideResult(body.token, true);
+  const result = await decideResult(body.token, true, body.checkedMissing === true ? body.retryVersion : undefined);
   return NextResponse.json({ ...result, error: result.success ? undefined : result.message }, { status: result.status });
 }

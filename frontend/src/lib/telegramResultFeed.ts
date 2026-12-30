@@ -56,7 +56,7 @@ export async function resultFeed() {
   return { updates:[...byDocument.values()].sort((a,b)=>b.noticeDate.localeCompare(a.noticeDate)), unavailable };
 }
 
-export async function getResultDeliveryStates(ids: NoticeId[]): Promise<Map<NoticeId, string>> {
+export async function getResultDeliveryStates(ids: NoticeId[], recovery?: Map<NoticeId, {version:string; reason:string}>): Promise<Map<NoticeId, string>> {
   const db = getFirestoreAdminDb();
   if (!db) throw new Error("Review storage unavailable");
   const unique = [...new Set(ids.filter(validNoticeId))];
@@ -65,7 +65,14 @@ export async function getResultDeliveryStates(ids: NoticeId[]): Promise<Map<Noti
     const batch = unique.slice(i, i + 100);
     const refs = batch.map(id => db.collection("telegram_update_deliveries").doc(`results-${id}`));
     const docs = await db.getAll(...refs);
-    docs.forEach((doc, index) => states.set(batch[index], doc.exists ? String(doc.data()?.status || "UNCONFIRMED") : "PENDING_REVIEW"));
+    docs.forEach((doc, index) => {
+      const row = doc.data();
+      const status = doc.exists ? String(row?.status || "UNCONFIRMED") : "PENDING_REVIEW";
+      states.set(batch[index], status);
+      if (["FAILED","UNCONFIRMED"].includes(status) && row?.updatedAt && !row.messageId) {
+        recovery?.set(batch[index], {version:row.updatedAt, reason:row.failure || "No Telegram receipt recorded."});
+      }
+    });
   }
   return states;
 }

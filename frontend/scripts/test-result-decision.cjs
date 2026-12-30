@@ -5,6 +5,7 @@ const item = {id:"board-test", title:"Test notice", category:"RESULT", organizat
 let channel = "-1001", record, posts = 0, valid = true;
 const tx = {
   get: async () => ({ exists: !!record, data: () => record }),
+  update: (_,data) => Object.assign(record,data),
   set: (_, data) => { record = data; }
 };
 const db = {
@@ -51,5 +52,11 @@ new Function("exports","require",ts.transpile(code,{module:ts.ModuleKind.CommonJ
   assert.equal((await lib.decideResult(token,true)).status,409);
   assert.equal(posts,1);
   assert.equal((await lib.pendingResultSummary()).replyMarkup,undefined);
-  console.log("Result approval tests passed");
+  record = {channel, status:"UNCONFIRMED",updatedAt:"v1"};
+  assert.equal((await lib.decideResult(token,true)).status,409);
+  assert.equal((await lib.decideResult(token,true,"stale")).status,409);
+  assert.equal((await lib.decideResult(token,true,"v1")).success,true);
+  assert.equal((await lib.decideResult(token,true,"v1")).status,409);
+  assert.equal(posts,2);
+  console.log("Result approval + guarded retry tests passed");
 })();

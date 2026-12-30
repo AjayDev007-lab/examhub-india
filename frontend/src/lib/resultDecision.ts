@@ -15,7 +15,7 @@ export function resultToken(item: any, channel: string) {
   return createHash("sha256").update(JSON.stringify(content)).digest("base64url");
 }
 
-export async function decideResult(token: string, approve: boolean) {
+export async function decideResult(token: string, approve: boolean, retryVersion?: string) {
   const fail = (status: number, message: string) => ({ success:false, status, message });
   const db = getFirestoreAdminDb();
   if (!db) return fail(503, "Delivery storage unavailable");
@@ -31,7 +31,14 @@ export async function decideResult(token: string, approve: boolean) {
 
     const reserved = await db.runTransaction(async tx => {
       const existing = await tx.get(ref);
-      if (existing.exists) return String(existing.data()?.status || "UNCONFIRMED");
+      const prior = existing.data();
+      if (retryVersion) {
+        if (!approve || !prior || !["UNCONFIRMED","FAILED"].includes(prior.status) ||
+            prior.channel !== channel || prior.messageId || prior.updatedAt !== retryVersion) return "changed, refresh required";
+        tx.update(ref, { status:"SENDING", retryOf:retryVersion, updatedAt:new Date().toISOString() });
+        return null;
+      }
+      if (existing.exists) return String(prior?.status || "UNCONFIRMED");
       tx.set(ref, { status: approve ? "SENDING" : "REJECTED", createdAt: new Date().toISOString(), channel });
       return null;
     });
@@ -40,12 +47,20 @@ export async function decideResult(token: string, approve: boolean) {
     const source = update.official_notification_url || update.source_url;
     const dateText = formatTelegramDates(update);
     const text = `<b>ExamHub India — ${escapeHtml(update.category)}</b>\n\n<b>${escapeHtml(update.title)}</b>\n${escapeHtml(update.organization)}\nNotice dated ${escapeHtml(update.noticeDate)}${dateText ? `\n\n${dateText}` : ""}\n\nOfficial notice: ${escapeHtml(source)}`;
-    const sent = await sendTelegramChannelPost(text, { customChannel: channel });
+    const sent = await sendTelegramChannelPost(text, { customChannel: channel, disablePreview:true });
     const confirmed = sent.success && Number.isSafeInteger(sent.details?.messageId) && sent.details.messageId > 0;
-    await ref.update({ status: confirmed ? "SENT" : "UNCONFIRMED", messageId: sent.details?.messageId || null, updatedAt: new Date().toISOString() });
+    const code = Number(sent.details?.error_code);
+    const rejected = sent.details?.ok === false && code >= 400 && code < 500;
+    const status = confirmed ? "SENT" : rejected ? "FAILED" : "UNCONFIRMED";
+    const reason = sent.status === "FORBIDDEN" ? "Check the channel ID and bot posting rights." :
+      code === 429 ? "Telegram rate limit. Wait before trying again." :
+      rejected ? "Telegram rejected this message (HTTP " + code + ")." :
+      "Telegram did not confirm delivery. Check the channel before trying again.";
+    await ref.update({ status, messageId: confirmed ? sent.details.messageId : null,
+      failure: confirmed ? null : reason, updatedAt: new Date().toISOString() });
     return confirmed
       ? { success:true, status:200, message:"Published to Results & Dates. Telegram message #" + sent.details.messageId }
-      : fail(502, "Delivery unconfirmed. Check the channel before retrying.");
+      : fail(502, reason);
   } catch {
     return fail(503, "Unable to confirm this decision. Check the delivery status.");
   }
@@ -55,9 +70,11 @@ export async function pendingResultSummary() {
   const [{updates, unavailable}, channel] = await Promise.all([resultFeed(), getLinkedChannel("results")]);
   const states = await getResultDeliveryStates(updates.map(item => item.id));
   const pending = updates.filter(item => states.get(item.id) === "PENDING_REVIEW");
+  const review = [...states.values()].filter(state => ["FAILED","UNCONFIRMED","SENDING"].includes(state)).length;
   const visible = pending.slice(0, 4);
   const text = [
     "Results & dates awaiting review: " + pending.length,
+    ...(review ? [review + " deliveries need checking. Open the admin page below to review."] : []),
     ...visible.map((item,i) => (i+1) + ". " + item.organization + " · " + item.noticeDate + " · " + item.title.slice(0,180)),
     ...(unavailable.length ? ["Unavailable: " + unavailable.join(", ")] : []),
     ...(!channel ? ["Results channel not linked."] : visible.length ? ["Check the official notice before approving publication to Results & Dates."] : []),

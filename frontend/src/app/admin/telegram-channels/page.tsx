@@ -13,7 +13,7 @@ export default function TelegramChannelsPage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [updates, setUpdates] = useState<{ id: number | string; token: string | null; noticeDate: string; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
+  const [updates, setUpdates] = useState<{ id: number | string; token: string | null; recovery?: {version:string; reason:string}; noticeDate: string; title: string; organization: string; category: string; source: string; deliveryStatus: string }[]>([]);
 
   async function refresh() {
     try {
@@ -57,12 +57,15 @@ export default function TelegramChannelsPage() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Updates unavailable."); }
   }
 
-  async function publishUpdate(token: string) {
+  async function publishUpdate(token: string, retryVersion?: string) {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/telegram/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const res = await fetch("/api/admin/telegram/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, retryVersion, checkedMissing: !!retryVersion }) });
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || data.detail || "Delivery was not confirmed. Check the channel before retrying.");
+      if (!res.ok || !data.success) {
+        await loadUpdates();
+        throw new Error(data.error || data.detail || "Delivery was not confirmed. Check the channel before retrying.");
+      }
       setUpdates(items => items.filter(item => item.token !== token));
       setNotice(data.message || "Notice delivered to Telegram.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "Delivery unconfirmed."); }
@@ -95,15 +98,16 @@ export default function TelegramChannelsPage() {
       {updates.map(item => <article key={item.id} className="space-y-2 rounded-lg bg-slate-800 p-3">
         <p className="font-medium">{item.title}</p><p className="text-sm text-slate-300">{item.organization} · {item.category} · Notice dated {item.noticeDate}</p>
         <a href={item.source} target="_blank" rel="noreferrer" className="text-sm text-blue-400">Review official notice</a>
-        {item.deliveryStatus !== "PENDING_REVIEW"
+        {item.recovery && <p className="text-amber-300">{item.recovery.reason} Check the channel first to prevent duplicates.</p>}
+        {item.deliveryStatus !== "PENDING_REVIEW" && !item.recovery
           ? <p className="text-sm text-slate-300">Delivery status: {item.deliveryStatus}</p>
           : !item.token ? <p>Link the Results channel first.</p>
           : confirming === item.token ? <div className="space-y-2 rounded-lg border border-amber-400 p-3">
             <p>Checked the official dates? This will post to Results &amp; Dates.</p>
-            <button disabled={busy} onClick={() => void publishUpdate(item.token!)} className="rounded-lg bg-green-700 px-3 py-2">{busy ? "Sending…" : "Confirm publication"}</button>
+            <button disabled={busy} onClick={() => void publishUpdate(item.token!, item.recovery?.version)} className="rounded-lg bg-green-700 px-3 py-2">{busy ? "Sending…" : item.recovery ? "I checked it is missing — retry once" : "Confirm publication"}</button>
             <button disabled={busy} onClick={() => setConfirming(null)} className="ml-3 px-3 py-2">Cancel</button>
           </div>
-          : <button disabled={busy} onClick={() => setConfirming(item.token)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">Approve and publish</button>}
+          : <button disabled={busy} onClick={() => setConfirming(item.token)} className="block rounded-lg bg-blue-600 px-3 py-2 disabled:opacity-50">{item.recovery ? "Review missing post" : "Approve and publish"}</button>}
       </article>)}
     </section>
   </main>;
