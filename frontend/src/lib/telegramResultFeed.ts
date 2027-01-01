@@ -1,7 +1,7 @@
 import { getBackendUrl } from "./backendUrl";
 import { getFirestoreAdminDb } from "./firebaseAdmin";
 
-import { boardNotices } from "./resultBoards";
+import { boardNames, boardNotices, reviewPriority } from "./resultBoards";
 
 type NoticeId = number | string;
 export function validNoticeId(id: unknown): id is NoticeId {
@@ -41,8 +41,8 @@ async function storedNotices(feed: "updates" | "announcements") {
 }
 
 export async function resultFeed() {
-  const labels = ["Daily updates", "Announcements", "NTA", "CBSE"];
-  const feeds = await Promise.allSettled([storedNotices("updates"), storedNotices("announcements"), boardNotices("NTA"), boardNotices("CBSE")]);
+  const labels = ["Daily updates", "Announcements", ...boardNames];
+  const feeds = await Promise.allSettled([storedNotices("updates"), storedNotices("announcements"), ...boardNames.map(boardNotices)]);
   const unavailable: string[] = [];
   const byDocument = new Map<string, any>();
   feeds.forEach((feed,index) => {
@@ -53,7 +53,9 @@ export async function resultFeed() {
     }
   });
   if (unavailable.length === labels.length) throw new Error("No feeds available");
-  return { updates:[...byDocument.values()].sort((a,b)=>b.noticeDate.localeCompare(a.noticeDate)), unavailable };
+  const now = Date.now();
+  return { updates:[...byDocument.values()].sort((a,b)=>reviewPriority(b,now)-reviewPriority(a,now) ||
+    b.noticeDate.localeCompare(a.noticeDate)), unavailable };
 }
 
 export async function getResultDeliveryStates(ids: NoticeId[], recovery?: Map<NoticeId, {version:string; reason:string}>): Promise<Map<NoticeId, string>> {

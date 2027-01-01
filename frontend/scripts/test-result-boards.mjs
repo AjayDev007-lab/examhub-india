@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseBoard} from "../src/lib/resultBoards.ts";
+import {parseBoard,reviewPriority} from "../src/lib/resultBoards.ts";
 const now = Date.parse("2026-12-30T10:00:00Z");
 const nta = (title, date) => '<content>'+title+'</content> <a href="/Download/Notice/Notice_'+date+'203515.pdf">Read More</a>';
 const current = nta("Release of Admit Cards", "20261228");
@@ -13,3 +13,19 @@ assert.throws(()=>parseBoard("NTA",current.replace("/Download","https://example.
 const cbse=parseBoard("CBSE",'<a href="documents/Date_Sheet_28122026.pdf"><i></i>Date Sheet 2027</a>',now);
 assert.equal(cbse[0].category,"EXAM");
 assert.equal(cbse[0].noticeDate,"2026-12-28");
+const row = {postName:"Test post",vacancyNumber:"123",documentEnglishUrl:"https://www.upsc.gov.in/uploads/2026/12/RT-WR-test.pdf",documentDate:"28/12/2026"};
+const html=JSON.stringify([row,row]).replaceAll('"','\\"');
+const results=parseBoard("UPSC results",html,now);
+assert.equal(results.length,1);
+assert.equal(results[0].category,"RESULT");
+assert.match(results[0].title,/Written result/);
+assert.equal(parseBoard("UPSC schedules",html,now)[0].category,"EXAM");
+assert.throws(()=>parseBoard("UPSC results",html.replaceAll("www.upsc.gov.in","example.org"),now));
+assert.equal(parseBoard("UPSC results",JSON.stringify({...row,availableUpTo:"29/12/2026"}),now).length,0);
+const schedule=(title,date="20261229")=>parseBoard("NTA",nta(title,date),now);
+assert.equal(schedule("Revised schedule held on 31st December 2026","20261219")[0].important_dates.exam_date,"2026-12-31");
+assert.equal(schedule("Exam date: 29/12/2026").length,0);
+assert.equal(schedule("Exam date: 31/02/2027").length,0);
+assert.equal(schedule("Schedule held on 31 December 2026 and 1 January 2027")[0].important_dates,undefined);
+assert.equal(schedule("Declaration of results of exam held on 10 December 2026")[0].category,"RESULT");
+assert.ok(reviewPriority(schedule("Revised schedule","20261227")[0],now)>reviewPriority(results[0],now));
