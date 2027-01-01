@@ -1,3 +1,4 @@
+import { employerStillOpen } from "./indiaEmployers";
 // ============================================================================
 // EXAMHUB INDIA — DURABLE FIRESTORE PUBLISHING QUEUE & RELIABILITY ENGINE
 // Cloud Firestore Production Queue (Project: examhub-india-6ba59)
@@ -652,6 +653,12 @@ export async function processQueueItem(
         error: errorMsg
       });
       return { success: false, status: "RATE_LIMITED", message: errorMsg };
+    }
+
+    if (!expiryCheck.valid || !await employerStillOpen(claimedItem.jobData)) {
+      const error = "Missing deadline or employer listing changed or unavailable. Review before publishing.";
+      await finalizeJobInFirestoreTransaction(db, claimedItem.id, "FAILED", workerId, {error});
+      return {success:false, status:"FAILED", message:error};
     }
 
     // 3.5. PRE-DISPATCH INTENT REGISTRATION (Crash Recovery Guard)

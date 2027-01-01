@@ -1,3 +1,4 @@
+import { indiaEmployers, scanEmployer } from "./indiaEmployers";
 import { zohoReviewLinks } from "./zohoReviewLinks";
 import { prioritize, trainReviewModel } from "./guardianLearning";
 // ============================================================================
@@ -225,7 +226,12 @@ export const OFFICIAL_DISCOVERY_SOURCES: DiscoverySource[] = [
     jobsPublished: 0,
     accessError: null,
     httpStatus: 0
-  }
+  },
+  ...indiaEmployers.map(({id,name,portal}): DiscoverySource => ({
+    id, name, officialPortal:portal, careersPortal:portal, category:"IT_CAREERS", locationScope:"All India",
+    status:"MONITORING", pagesChecked:0, jobsDiscovered:0, jobsVerified:0, jobsRejectedOrExpired:0,
+    jobsPublished:0, accessError:null, httpStatus:0
+  }))
 ];
 
 const BROWSER_HEADERS = {
@@ -572,20 +578,24 @@ export async function runAutomatedJobDiscovery(options?: {
 
   // 1. Fetch live notifications from all official sources in parallel
   const training = trainReviewModel();
-  const [upscRes, tnpscRes, gccRes, zohoRes, infosysRes, sscRes] = await Promise.allSettled([
-    fetchUpscLiveNotifications(),
-    fetchTnpscLiveNotifications(),
-    fetchGccLiveNotifications(),
-    employerJobs("src-zoho", "careers.zohocorp.com"),
-    employerJobs("src-infosys", "infosys.com"),
-    checkSscLiveStatus()
-  ]);
+  type SourceResult = { reviewLinks?: DiscoverySource["reviewLinks"]; pagesChecked?: number;
+    jobs: DiscoveredOpportunity[]; error?: string; status: number };
+  const collectors: Record<string, () => Promise<SourceResult>> = {
+    "src-upsc": fetchUpscLiveNotifications,
+    "src-tnpsc": fetchTnpscLiveNotifications,
+    "src-gcc": fetchGccLiveNotifications,
+    "src-zoho": () => employerJobs("src-zoho", "careers.zohocorp.com"),
+    "src-infosys": () => employerJobs("src-infosys", "infosys.com"),
+    "src-ssc": checkSscLiveStatus,
+  };
+  for (const employer of indiaEmployers) collectors[employer.id] = () => scanEmployer(employer);
+  const fetched = await Promise.allSettled(activeSources.map(async source => collectors[source.id]()));
 
   const allDiscoveredJobs: DiscoveredOpportunity[] = [];
 
   function processSourceResult(
     sourceId: string,
-    result: PromiseSettledResult<{ reviewLinks?: DiscoverySource["reviewLinks"]; jobs: DiscoveredOpportunity[]; error?: string; status: number }>
+    result: PromiseSettledResult<SourceResult>
   ) {
     const src = activeSources.find(s => s.id === sourceId);
     if (!src) return;
@@ -595,19 +605,20 @@ export async function runAutomatedJobDiscovery(options?: {
     if (result.status === "fulfilled") {
       const data = result.value;
       src.httpStatus = data.status;
+      src.pagesChecked = data.pagesChecked ?? 1;
+      if (data.reviewLinks?.length) src.reviewLinks = data.reviewLinks;
       if (data.status === 200) {
         src.lastSuccessfulCheckAt = new Date().toISOString();
       }
       if (data.error) {
         src.status = "MAINTENANCE";
         src.accessError = data.error;
-        if (sourceId === "src-ssc") {
+        if (sourceId === "src-ssc" && data.status === 200) {
           src.status = "MANUAL_REVIEW";
         } else {
           sourceErrors.push({ sourceId, sourceName: src.name, error: data.error, httpStatus: data.status });
         }
       } else if (data.reviewLinks?.length) {
-        src.reviewLinks = data.reviewLinks;
         src.status = "MANUAL_REVIEW";
         src.accessError = "These openings lack verified dates. Excluded from publishing.";
       } else {
@@ -627,12 +638,7 @@ export async function runAutomatedJobDiscovery(options?: {
     }
   }
 
-  processSourceResult("src-upsc", upscRes);
-  processSourceResult("src-tnpsc", tnpscRes);
-  processSourceResult("src-gcc", gccRes);
-  processSourceResult("src-zoho", zohoRes);
-  processSourceResult("src-infosys", infosysRes);
-  processSourceResult("src-ssc", sscRes);
+  fetched.forEach((result,index) => processSourceResult(activeSources[index].id,result));
 
   prioritize(allDiscoveredJobs, await training, job => job);
   let totalDiscovered = allDiscoveredJobs.length;
@@ -664,6 +670,7 @@ export async function runAutomatedJobDiscovery(options?: {
     const newJob: any = {
       id: existingJobs.length > 0 ? Math.max(...existingJobs.map((j: any) => j.id)) + 1 : 1,
       title: item.title,
+      sourceId: item.sourceId,
       slug,
       organization_name: item.organization_name,
       sector: item.sector,

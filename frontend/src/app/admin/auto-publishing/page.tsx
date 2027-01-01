@@ -719,7 +719,7 @@ export default function AdminAutoPublishingPage() {
                   {src.id === "src-infosys" && src.accessError && (
                     <a className="block text-xs text-sky-300 underline" href="https://career.infosys.com/jobs?countrycode=IN" target="_blank" rel="noopener noreferrer">Review Infosys India jobs</a>
                   )}
-                  {src.reviewLinks?.filter(link => link.url.startsWith("https://careers.zohocorp.com/jobs/")).map(link => (
+                  {src.reviewLinks?.filter(link => ["https://careers.zohocorp.com/jobs/", "https://careers.unilever.com/en/job/", "https://jobs.citi.com/job/", "https://careers.astrazeneca.com/job/"].some(prefix => link.url.startsWith(prefix))).map(link => (
                     <a key={link.url} className="block text-xs text-sky-300 underline" href={link.url} target="_blank" rel="noopener noreferrer">{link.title}</a>
                   ))}
                   {src.accessError && (

@@ -11,13 +11,13 @@ export type PlatformReport = { id: string; checkedAt: string; state: State; chec
 const REPORTS = "platform_guardian_reports";
 const SITE = "https://examhub-india.vercel.app";
 
-async function probe(history: PlatformReport[], area: string, url: string, shape?: "json" | "jobs" | "updates" | "exams" | "protected"): Promise<GuardianCheck> {
+async function probe(history: PlatformReport[], area: string, url: string, shape?: "json" | "jobs" | "updates" | "exams" | "protected", retry = true): Promise<GuardianCheck> {
   const start = Date.now();
   try {
     const samples = history.flatMap(report => report.checks || []).filter(check => check.area === area && check.state !== "UNAVAILABLE" && check.latencyMs !== undefined)
       .map(check => check.latencyMs!).sort((a,b) => a-b);
     const budget = samples.length >= 5 ? Math.max(8000, Math.min(20000, 2 * samples[Math.ceil(samples.length * 0.9) - 1])) : 12000;
-    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(budget) });
+    const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(retry ? budget : 8000) });
     const latencyMs = Date.now() - start;
     if (shape === "protected") {
       const guarded = [401, 403, 307, 308].includes(response.status);
@@ -26,13 +26,23 @@ async function probe(history: PlatformReport[], area: string, url: string, shape
     if (!response.ok) return { area, state: "UNAVAILABLE", detail: `HTTP ${response.status}`, latencyMs };
     if (shape) {
       const data = await response.json();
+      if (shape === "json" && (data?.status !== "healthy" || data?.database !== "connected")) {
+        return {area,state:"UNAVAILABLE",detail:"Backend did not confirm database health",latencyMs};
+      }
       if (shape !== "json" && !Array.isArray(data?.[shape])) {
         // Some API versions return a plain array.
         if (!Array.isArray(data)) return { area, state: "WARNING", detail: "Unexpected response format", latencyMs };
       }
     }
     return { area, state: latencyMs > 5000 ? "WARNING" : "OK", detail: latencyMs > 5000 ? "Responding slowly" : "Responding", latencyMs };
-  } catch { return { area, state: "UNAVAILABLE", detail: "Request timed out or response was invalid", latencyMs: Date.now() - start }; }
+  } catch (err) {
+    if (retry && shape && shape !== "protected" && err instanceof Error && err.name === "TimeoutError") {
+      const second = await probe(history, area, url, shape, false);
+      return {area, latencyMs:Date.now()-start, state:second.state === "OK" ? "WARNING" : second.state,
+        detail:second.state === "UNAVAILABLE" ? "Timeout followed by " + second.detail : "First request timed out. Retry: " + second.detail};
+    }
+    return {area,state:"UNAVAILABLE",detail: err instanceof SyntaxError ? "Invalid JSON response" : "Request failed or timed out",latencyMs:Date.now()-start};
+  }
 }
 
 async function storageChecks(): Promise<GuardianCheck[]> {
@@ -45,7 +55,7 @@ async function storageChecks(): Promise<GuardianCheck[]> {
       db.collection("telegram_publishing_queue").where("status", "in", ["FAILED", "UNCERTAIN_DELIVERY"]).limit(10).get(),
       db.collection("job_review_proposals").where("status", "==", "PENDING_APPROVAL").count().get(),
       db.collection("telegram_publishing_queue").where("status", "in", ["PENDING","RETRYING","RATE_LIMITED"]).count().get(),
-      db.collection("telegram_update_deliveries").where("status", "in", ["UNCONFIRMED","SENDING"]).count().get(),
+      db.collection("telegram_update_deliveries").where("status", "in", ["UNCONFIRMED","SENDING","FAILED"]).count().get(),
       db.collection("discovery_execution_logs").orderBy("actualExecutionTime","desc").limit(1).get()
     ]);
     const run = runs.docs[0]?.data();
@@ -80,6 +90,23 @@ async function telegramChecks(): Promise<GuardianCheck[]> {
         const data = await response.json();
         return { area: "Telegram bot", state: data.ok ? "OK" : "UNAVAILABLE", detail: data.ok ? "Bot API authenticated" : "Bot API rejected authentication" };
       } catch { return { area: "Telegram bot", state: "UNAVAILABLE", detail: "Bot API unreachable" }; }
+    })(),
+    (async (): Promise<GuardianCheck> => {
+      const area = "Telegram admin webhook";
+      if (!process.env.TELEGRAM_WEBHOOK_SECRET) return {area,state:"UNAVAILABLE",detail:"Webhook secret missing"};
+      try {
+        const res = await fetch("https://api.telegram.org/bot"+token+"/getWebhookInfo", {cache:"no-store",signal:AbortSignal.timeout(8000)});
+        const {ok,result} = await res.json();
+        if (!ok || result?.url !== SITE + "/api/telegram/webhook") return {area,state:"UNAVAILABLE",detail:"Production webhook registration not confirmed"};
+        const allowed = result.allowed_updates;
+        if (allowed?.length && !["message","callback_query","channel_post"].every(key => allowed.includes(key))) {
+          return {area,state:"WARNING",detail:"Webhook is missing message, button or channel events"};
+        }
+        const pending = Number(result.pending_update_count || 0);
+        const recentError = Date.now()/1000 - Number(result.last_error_date || 0) < 3600;
+        return {area,state:recentError || pending > 5 ? "WARNING" : "OK",
+          detail:"Registered · " + pending + " pending" + (recentError ? " · Delivery error within the last hour" : "")};
+      } catch { return {area,state:"UNAVAILABLE",detail:"Could not read webhook registration"}; }
     })(),
     ...["government", ...roles].map(async (role): Promise<GuardianCheck> => {
       const area = role === "government" ? "Government channel" : role === "results" ? "Results channel" : "Private Jobs channel";
