@@ -27,6 +27,17 @@ from app.routers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Most serverless workers start against an already provisioned database.
+    # Only run initialization under the lease if the schema or admin is missing.
+    if snapshot_store and settings.APP_ENV.lower() == "production" and await snapshot_store.initialized(
+        set(Base.metadata.tables), settings.SUPERADMIN_EMAIL
+    ):
+        set_snapshot_writes_enabled(True)
+        try:
+            yield
+        finally:
+            await engine.dispose()
+        return
     lock_owner = await snapshot_store.acquire_request_lock() if snapshot_store else None
     try:
         if snapshot_store:

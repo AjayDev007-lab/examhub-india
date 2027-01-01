@@ -16,6 +16,7 @@ import sqlite3
 import tempfile
 import time
 import uuid
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,7 @@ class FirestoreSQLiteSnapshotStore:
         if not database_path.is_absolute():
             database_path = Path.cwd() / database_path
         self.database_path = database_path.resolve()
+        self._verified: tuple[str, bytes] | None = None
         self.project_id = (
             project_id
             or os.getenv("GOOGLE_CLOUD_PROJECT", "")
@@ -94,6 +96,11 @@ class FirestoreSQLiteSnapshotStore:
         if slot not in {"A", "B"} or not isinstance(chunk_count, int) or chunk_count < 1:
             raise RuntimeError("Firestore snapshot metadata is invalid")
 
+        # Read the authoritative pointer on every request. Reuse only immutable
+        # bytes previously verified against this exact database checksum.
+        cached = self._verified
+        if cached and cached[0] == expected_hash:
+            return cached[1]
         snapshots = (
             client.collection(CHUNKS_COLLECTION)
             .where("slot", "==", slot)
@@ -115,7 +122,25 @@ class FirestoreSQLiteSnapshotStore:
         if actual_hash != expected_hash:
             raise RuntimeError("Firestore snapshot checksum mismatch")
 
+        if len(database_bytes) <= 16 * 1024 * 1024:
+            self._verified = (actual_hash, database_bytes)
         return database_bytes
+
+    async def initialized(self, tables: set[str], email: str) -> bool:
+        """Check bootstrap requirements on a private copy without taking the writer lease."""
+        with tempfile.TemporaryDirectory(prefix="examhub-init-") as directory:
+            path = Path(directory) / "check.db"
+            await self.read_copy(path)
+            with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as conn:
+                existing = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if not tables.issubset(existing):
+                    return False
+                return bool(conn.execute("""
+                    SELECT 1 FROM admin_roles r JOIN admin_permissions p ON r.id=p.role_id
+                    WHERE r.name='SUPER_ADMIN' AND p.permission_name='*'
+                    AND EXISTS (SELECT 1 FROM admin_users WHERE email=?)
+                    LIMIT 1
+                """, (email.strip().lower(),)).fetchone())
 
     def _restore_sync(self) -> bool:
         database_bytes = self._read_bytes_sync()

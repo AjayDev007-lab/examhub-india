@@ -141,7 +141,10 @@ Base = declarative_base()
 
 # Only these audited list/health handlers are side-effect free. In particular
 # GET /api/jobs/{id} increments view counts and must retain the writer lease.
-_READ_PATHS = {"/api/jobs", "/api/exams", "/api/updates", "/api/health"}
+_READ_PATHS = {
+    "/api/jobs", "/api/exams", "/api/updates", "/api/health",
+    "/api/admin/me", "/api/announcements",
+}
 
 
 async def get_db(request: Request):
